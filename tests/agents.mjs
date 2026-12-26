@@ -1,0 +1,486 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { DatabaseSync } from "node:sqlite";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
+import { chromium } from "playwright-core";
+// prettier-ignore
+import { addMember, end, endAll, project, start } from "./server.mjs";
+
+const home = mkdtempSync(join(tmpdir(), "lit-agents-"));
+const password = randomUUID();
+const admin = "admin@literalo.invalid";
+const member = "member@literalo.test";
+const browser = await chromium.launch({ channel: "chrome" });
+const shot = (page, name) =>
+  process.env.SMOKE_SHOTS &&
+  page.screenshot({
+    path: join(process.env.SMOKE_SHOTS, name + ".png"),
+    fullPage: true,
+  });
+
+/** What a harness keeps between sessions, and nothing else. */
+function harness(name, callback) {
+  const kept = {};
+  return {
+    kept,
+    asked: undefined,
+    get redirectUrl() {
+      return callback;
+    },
+    get clientMetadata() {
+      return {
+        client_name: name,
+        redirect_uris: [callback],
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+        token_endpoint_auth_method: "none",
+      };
+    },
+    clientInformation: () => kept.client,
+    saveClientInformation: (value) => void (kept.client = value),
+    tokens: () => kept.tokens,
+    saveTokens: (value) => void (kept.tokens = value),
+    saveCodeVerifier: (value) => void (kept.verifier = value),
+    codeVerifier: () => kept.verifier,
+    invalidateCredentials: () => void delete kept.tokens,
+    redirectToAuthorization(url) {
+      this.asked = String(url);
+    },
+  };
+}
+async function connect(origin, options) {
+  const transport = new StreamableHTTPClientTransport(
+    new URL(options.path ?? "/mcp", origin),
+    options,
+  );
+  const client = new Client({ name: "test-harness", version: "1.0.0" });
+  try {
+    await client.connect(transport);
+    return { client, transport };
+  } catch (error) {
+    return { error, transport };
+  }
+}
+const toolNames = async ({ client, error }) => {
+  if (error) throw error;
+  return (await client.listTools()).tools.map(({ name }) => name).sort();
+};
+const tool = async ({ client, error }, name, args = {}) => {
+  if (error) throw error;
+  return (await client.callTool({ name, arguments: args })).structuredContent;
+};
+const save = (connection, record) =>
+  connection.client.callTool({
+    name: "save_project",
+    arguments: { requestKey: randomUUID(), record },
+  });
+
+try {
+  let server = await start(home, 4379);
+  const { origin } = server;
+  const boss = server.client();
+  await boss.post("/account/setup", { token: server.setup, password });
+  const memberId = addMember(home, member);
+  assert.equal(await boss.signIn(admin, password), 200);
+  const person = server.client();
+  assert.equal(await person.signIn(member, password), 200);
+  const list = async (client = boss) =>
+    (await (await client.call("/service-accounts")).json()).accounts;
+  const access = { projects: "*", days: 7 };
+
+  // Off by default, and only the administrator turns it on.
+  const callbackServer = createServer((_, response) => response.end("done"));
+  callbackServer.listen(0, "127.0.0.1");
+  await once(callbackServer, "listening");
+  const callback = `http://localhost:${callbackServer.address().port}/callback`;
+  const early = harness("Early agent", callback);
+  assert.ok((await connect(origin, { authProvider: early })).error);
+  assert.equal(early.asked, undefined);
+  const settings = {
+    settings: {
+      enabled: true,
+      scopes: ["Project:read", "Project:write", "Ticket:read"],
+      all: true,
+      days: 30,
+    },
+  };
+  assert.equal((await person.post("/self-registration", settings)).status, 403);
+  const createToken = (client, extra = {}) =>
+    client.post("/self-registration", {
+      name: "Nightly",
+      ...access,
+      scopes: ["Project:read", "Project:write"],
+      valid: 7,
+      capacity: 2,
+      ...extra,
+    });
+  assert.equal((await createToken(boss)).status, 403);
+  assert.equal((await boss.post("/self-registration", settings)).status, 200);
+  console.log("Self-registration is off until the administrator allows it");
+
+  // A person approves in the browser. The harness then stays signed in.
+  const agent = harness("Demo Harness", callback);
+  const first = await connect(origin, { authProvider: agent });
+  assert.ok(first.error && agent.asked, String(first.error));
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  page.on("pageerror", console.error);
+  const signIn = async () => {
+    await page.getByText("Sign in to answer the agent.").waitFor();
+    await page.getByLabel("Email *", { exact: true }).fill(admin);
+    await page.getByLabel("Password *", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  };
+  await page.goto(agent.asked);
+  await signIn();
+  await page.getByRole("heading", { name: "Let this agent in?" }).waitFor();
+  await page.getByText(/The agent Demo Harness wants to work/).waitFor();
+  await page.getByLabel("Ticket Read", { exact: true }).uncheck();
+  await shot(page, "agent-approval");
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await page.waitForURL(callback + "?*");
+  await first.transport.finishAuth(new URL(page.url()).searchParams);
+  const signed = await connect(origin, { authProvider: agent });
+  assert.deepEqual(await toolNames(signed), [
+    "find_tool",
+    "get_project",
+    "list_projects",
+    "resume_account",
+    "save_project",
+    "who_am_i",
+  ]);
+  const { account: demoId } = await tool(signed, "who_am_i");
+  assert.match(signed.client.getInstructions(), new RegExp(demoId));
+  const made = project("Made by an agent");
+  await save(signed, made);
+  await end(server);
+  server = await start(home, 4379);
+  // Signing out of the browser does not sign out the agent.
+  await page.goto(origin);
+  await page.evaluate(() =>
+    fetch("/api/auth/sign-out", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }),
+  );
+  agent.kept.tokens.access_token = "outdated";
+  agent.asked = undefined;
+  const later = await connect(origin, { authProvider: agent });
+  assert.equal((await tool(later, "who_am_i")).account, demoId);
+  assert.equal(agent.asked, undefined, "no question in a later session");
+  assert.equal(
+    (await boss.items()).find(({ id }) => id === made.id).createdBy.name,
+    "Demo Harness",
+  );
+  const [demo] = await list();
+  assert.ok(demo.agent && demo.seen && demo.name === "Demo Harness");
+  await boss.post("/service-accounts", { revoke: demo.id });
+  assert.ok((await connect(origin, { authProvider: agent })).error);
+  assert.ok(agent.asked, "a revoked agent has to ask again");
+  await page.goto(agent.asked);
+  await signIn();
+  await page.getByRole("heading", { name: "Let this agent in?" }).waitFor();
+  await page.getByRole("button", { name: "Refuse", exact: true }).click();
+  await page.waitForURL(callback + "?*error=access_denied*");
+  assert.equal((await list())[0].expires, 0, "refusing grants nothing");
+  const approve = async (provider, choose) => {
+    const { transport } = await connect(origin, { authProvider: provider });
+    await page.goto(provider.asked);
+    const account = page.getByRole("combobox", { name: "Account" });
+    await account.waitFor();
+    if (choose) await account.selectOption(choose);
+    await page.getByText(/continues as Demo Harness/).waitFor();
+    await shot(page, "agent-continues");
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await page.waitForURL(callback + "?code=*");
+    await transport.finishAuth(new URL(page.url()).searchParams);
+    return connect(origin, { authProvider: provider });
+  };
+  // The same harness, then one that lost everything it kept.
+  const back = await approve(agent);
+  assert.equal((await tool(back, "who_am_i")).account, demoId);
+  const lost = harness("Reinstalled", callback);
+  const moved = await approve(lost, demoId);
+  assert.equal((await tool(moved, "who_am_i")).account, demoId);
+  assert.ok((await connect(origin, { authProvider: agent })).error);
+  await save(moved, { ...made, title: "Made by an agent", revision: 1 });
+  const record = (await boss.items()).find(({ id }) => id === made.id);
+  assert.equal(record.createdBy.id, demoId);
+  assert.equal(record.changedBy.id, demoId);
+  assert.equal((await list()).length, 1, "still one account");
+  console.log("Approved agents are remembered and can return to their account");
+
+  // Tokens register unattended agents under their address name.
+  const issued = await (await createToken(boss)).json();
+  const headers = { Authorization: "Bearer " + issued.token };
+  const join_ = (name, extra = {}) =>
+    connect(origin, {
+      path: "/mcp?agent=" + name,
+      requestInit: { headers: { ...headers, ...extra } },
+    });
+  assert.equal((await toolNames(await join_("alpha"))).length, 6);
+  assert.equal((await toolNames(await join_("alpha"))).length, 6);
+  assert.equal((await toolNames(await join_("beta"))).length, 6);
+  assert.ok((await join_("gamma")).error, "the token is full");
+  const agents = (await list()).filter((x) => x.expires > 0 && x.id !== demoId);
+  assert.deepEqual(agents.map((x) => x.name).sort(), ["alpha", "beta"]);
+  assert.ok(!JSON.stringify(await list()).includes(issued.token));
+  const alpha = agents.find((x) => x.name === "alpha");
+  await boss.post("/service-accounts", { revoke: alpha.id });
+  assert.ok((await join_("alpha")).error, "revoked agents stay out");
+  await boss.post("/self-registration", {
+    settings: { ...settings.settings, enabled: false },
+  });
+  assert.equal(
+    (await toolNames(await join_("beta"))).length,
+    6,
+    "existing agents keep working when registration is off",
+  );
+  await boss.post("/self-registration", settings);
+  await boss.post("/self-registration", { revoke: issued.id });
+  assert.ok((await join_("beta")).error, "revoking a token stops its agents");
+  assert.equal((await list()).length, 3, "accounts stay as authors");
+  const old = await (await createToken(boss)).json();
+  const db = new DatabaseSync(join(home, "service-accounts.sqlite"));
+  db.exec("PRAGMA busy_timeout=5000; UPDATE registration_tokens SET expires=1");
+  db.close();
+  headers.Authorization = "Bearer " + old.token;
+  assert.ok((await join_("late")).error, "expired tokens register nobody");
+  console.log("Tokens register, limit and revoke unattended agents");
+
+  // An agent finds its account with what it noted, in any harness or session.
+  const shared = await (await createToken(boss, { capacity: 3 })).json();
+  headers.Authorization = "Bearer " + shared.token;
+  const id = async (connection) =>
+    (await tool(await connection, "who_am_i")).account;
+  const resume = async (connection, account) =>
+    (await tool(await connection, "resume_account", { account })).result;
+  const noted = await id(join_("first"));
+  assert.notEqual(await id(join_("second")), noted);
+  assert.equal(await resume(join_("second"), noted), "resumed");
+  assert.equal(await id(join_("second")), noted);
+  assert.equal(await id(join_("first")), noted, "both harnesses keep working");
+  const session = { "X-Literalo-Session": randomUUID() };
+  const third = await id(join_("one-name", session));
+  assert.equal(await id(join_("other-name", session)), third);
+  assert.notEqual(third, noted);
+  const wider = await (
+    await boss.post("/service-accounts", {
+      name: "Wider",
+      ...access,
+      scopes: ["Project:read", "Project:write", "Ticket:write"],
+    })
+  ).json();
+  const foreign = await (
+    await person.post("/service-accounts", {
+      name: "Foreign",
+      ...access,
+      scopes: ["Project:read"],
+    })
+  ).json();
+  for (const other of [wider.id, foreign.id, randomUUID()])
+    assert.equal(await resume(join_("one-name", session), other), "refused");
+  await boss.post("/service-accounts", { revoke: noted });
+  for (const name of ["first", "second"])
+    assert.ok((await join_(name)).error, "revoking reaches every sign-in");
+  // A person can hand the same account a new token.
+  assert.equal(
+    (await person.post("/service-accounts", { renew: noted })).status,
+    404,
+  );
+  const renewed = await (
+    await boss.post("/service-accounts", { renew: noted })
+  ).json();
+  const again = await connect(origin, {
+    requestInit: { headers: { Authorization: "Bearer " + renewed.token } },
+  });
+  assert.equal(await id(again), noted);
+  assert.ok((await join_("first")).error, "the old sign-in stays out");
+  for (const { id } of (await list(person)).concat({ id: wider.id }))
+    for (const owner of [boss, person])
+      await owner.post("/service-accounts", { revoke: id });
+  console.log("Noted account IDs, sessions and new tokens lead back");
+
+  // Members manage only what is theirs.
+  headers.Authorization = "Bearer ";
+  const own = await (await createToken(person)).json();
+  headers.Authorization = "Bearer " + own.token;
+  const helper = await join_("helper");
+  await save(helper, project("Member project"));
+  assert.deepEqual(
+    (await person.items()).map(({ title }) => title),
+    ["Member project"],
+  );
+  const mine = (await list(person)).filter((x) => x.expires > 0);
+  assert.deepEqual(
+    mine.map(({ name }) => name),
+    ["helper"],
+  );
+  const service = await (
+    await boss.post("/service-accounts", {
+      name: "Reporter",
+      ...access,
+      scopes: ["Project:read"],
+    })
+  ).json();
+  const people = await (await person.call("/people")).json();
+  assert.deepEqual(
+    people.map(({ email }) => email),
+    [member],
+  );
+  for (const [path, body, status] of [
+    ["/impersonate", { user: memberId }, 403],
+    ["/mcp-test", { account: service.id }, 404],
+    ["/mcp-test", { user: demo.owner }, 404],
+  ])
+    assert.equal((await person.post(path, body)).status, status, path);
+  await person.post("/service-accounts", { revoke: service.id });
+  await person.post("/self-registration", { revoke: old.id });
+  assert.ok((await list()).some((x) => x.id === service.id && x.expires > 0));
+  for (const path of ["/people", "/service-accounts", "/self-registration"])
+    assert.equal((await server.client().call(path)).status, 401);
+  console.log("Members reach only their own accounts");
+
+  // The administrator acts as a member, without touching their sign-in.
+  await page.goto(origin);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByText("helper", { exact: true }).waitFor();
+  await shot(page, "accounts");
+  await page
+    .getByRole("button", { name: "Test MCP as Reporter", exact: true })
+    .click();
+  await page
+    .getByRole("combobox", { name: "Tool" })
+    .selectOption("list_projects");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await page
+    .locator(".mcp-result")
+    .filter({ hasText: "Made by an agent" })
+    .waitFor();
+  assert.equal(
+    await page.getByRole("option", { name: "save_project" }).count(),
+    0,
+  );
+  await shot(page, "mcp-test");
+  await page
+    .getByRole("button", { name: "Act as Member", exact: true })
+    .click();
+  await page.getByText("You are acting as Member.").waitFor();
+  await page.getByText("Member project").first().waitFor();
+  assert.equal(await page.getByText("Made by an agent").count(), 0);
+  await shot(page, "acting");
+  const inside = (path, body) =>
+    page.evaluate(
+      async ([path, body]) =>
+        (
+          await fetch(path, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          })
+        ).status,
+      [path, body],
+    );
+  for (const path of [
+    "/service-accounts",
+    "/self-registration",
+    "/impersonate",
+    "/api/auth/change-password",
+    "/api/auth/oauth2/consent",
+    "/account/avatar",
+  ])
+    assert.equal(
+      await inside(path, {
+        name: "x",
+        ...access,
+        scopes: ["Project:read"],
+        user: "nobody",
+      }),
+      path === "/impersonate" ? 404 : 403,
+      path,
+    );
+  assert.equal(
+    await inside("/rpc/save", {
+      json: { key: randomUUID(), item: project("Helped") },
+    }),
+    200,
+  );
+  assert.equal(
+    (await person.items()).find(({ title }) => title === "Helped").createdBy
+      .name,
+    "Administrator",
+  );
+  await page.getByRole("button", { name: "Back to my account" }).click();
+  await page.getByText("Made by an agent").first().waitFor();
+  assert.equal(await page.getByText("You are acting as").count(), 0);
+  console.log("Acting as a member is visible, limited and reversible");
+
+  // The settings tab.
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("tab", { name: "Self-registration" }).click();
+  await page.getByRole("button", { name: "New token", exact: true }).click();
+  const form = page.locator("lit-self-registration form").last();
+  await form.getByLabel("Name", { exact: true }).fill("Codex agents");
+  await page.getByRole("button", { name: "Create token", exact: true }).click();
+  const snippet = page.locator("lit-self-registration .mcp-result");
+  await snippet.filter({ hasText: "agent=claude-code" }).waitFor();
+  const command = await snippet.innerText();
+  await page.getByRole("combobox", { name: "Harness" }).selectOption("codex");
+  await snippet.filter({ hasText: "[mcp_servers.literalo]" }).waitFor();
+  await snippet.evaluate((element) => {
+    element.textContent = element.textContent.replace(/reg_[\w-]+/, "reg_…");
+  });
+  await shot(page, "self-registration");
+  await page.setViewportSize({ width: 375, height: 700 });
+  for (const tab of ["Accounts", "Self-registration"]) {
+    await page.getByRole("tab", { name: tab, exact: true }).click();
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      tab + " fits a phone",
+    );
+  }
+  await shot(page, "agents-phone");
+  console.log("Tokens come with a ready configuration");
+
+  // The real Claude Code, with its own empty configuration.
+  const run = promisify(execFile);
+  const env = {
+    ...process.env,
+    HOME: home,
+    CLAUDE_CONFIG_DIR: join(home, "claude"),
+  };
+  if (await run("claude", ["--version"], { env }).catch(() => null)) {
+    await run(
+      "sh",
+      ["-c", command.replace("mcp add", "mcp add --scope user")],
+      {
+        env,
+        cwd: home,
+      },
+    );
+    const { stdout } = await run("claude", ["mcp", "list"], { env, cwd: home });
+    assert.match(stdout, /literalo.*Connected/);
+    assert.ok((await list()).some(({ name }) => name === "claude-code"));
+    console.log("Claude Code registers itself with the shown command");
+  } else console.log("Skipped Claude Code, it is not installed");
+  callbackServer.close();
+} finally {
+  await browser.close();
+  await endAll();
+  rmSync(home, { recursive: true, force: true });
+}
+process.exit();

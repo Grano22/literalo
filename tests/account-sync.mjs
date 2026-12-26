@@ -241,12 +241,12 @@ try {
       0,
     );
   });
-  const mcp = async (server) =>
+  const mcp = async (server, path = "/mcp", token = issued.token) =>
     (
-      await fetch(server.origin + "/mcp", {
+      await fetch(server.origin + path, {
         method: "POST",
         headers: {
-          Authorization: "Bearer " + issued.token,
+          Authorization: "Bearer " + token,
           "Content-Type": "application/json",
           Accept: "application/json, text/event-stream",
         },
@@ -288,6 +288,31 @@ try {
   assert.ok((await westAdmin.json("/account")).user, "other users stay in");
   await eastAdmin.post("/service-accounts", { revoke: issued.id });
   await until(async () => (await mcp(west)) === 401, "the revocation");
+
+  // Self-registered agents are known everywhere and stay after revoking.
+  const read = { scopes: ["Project:read"], days: 7 };
+  await westAdmin.post("/self-registration", {
+    settings: { ...read, enabled: true, all: true },
+  });
+  const invite = await (
+    await westAdmin.post("/self-registration", {
+      ...read,
+      name: "Nightly",
+      projects: "*",
+      valid: 7,
+      capacity: 1,
+    })
+  ).json();
+  const roaming = (server) => mcp(server, "/mcp?agent=roaming", invite.token);
+  assert.equal(await roaming(west), 200);
+  await until(async () => (await roaming(east)) === 200, "the agent");
+  const agents = async (client) =>
+    (await client.json("/service-accounts")).accounts.filter((x) => x.agent);
+  const [here] = await agents(westAdmin);
+  assert.equal((await agents(eastAdmin))[0].id, here.id);
+  await eastAdmin.post("/self-registration", { revoke: invite.id });
+  await until(async () => (await roaming(west)) === 401, "the revoked token");
+  assert.equal((await agents(westAdmin))[0].id, here.id);
   await eastAdmin.call("/account/avatar", { method: "DELETE" });
   await until(
     async () => !(await westAdmin.json("/account")).user.avatar,

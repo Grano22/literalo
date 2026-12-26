@@ -7,7 +7,7 @@ import { BunSqliteDialect } from "kysely-bun-sqlite";
 import { Queue, Worker } from "bunqueue/client";
 import { implement, ORPCError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { contract, type Item } from "../../../packages/shared";
+import { contract, type Author, type Item } from "../../../packages/shared";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
 
@@ -143,7 +143,12 @@ export async function workspace(
         (!x.source ||
           (source?.kind === "Discussion" && source.parent === x.parent));
       if (valid) {
-        const body = JSON.stringify({ ...x, revision: x.revision + 1 });
+        const body = JSON.stringify({
+          ...x,
+          // Records from before authors were kept stay without a creator.
+          createdBy: old ? old.createdBy : x.changedBy,
+          revision: x.revision + 1,
+        });
         await tx
           .insertInto("items")
           .values({ id: x.id, body, owner })
@@ -230,6 +235,7 @@ export async function workspace(
     owner: string,
     requestKey: string,
     item: Item,
+    by: Author,
   ): Promise<Result> {
     if (
       item.kind === "Project" &&
@@ -238,8 +244,8 @@ export async function workspace(
     )
       return "conflict";
     const key = owner + ":" + requestKey;
-    const { storage, ...record } = item;
-    const body = JSON.stringify(record);
+    const { storage, createdBy, changedBy, ...record } = item;
+    const body = JSON.stringify({ ...record, changedBy: by });
     // Refuse before accepting, so every accepted save is also finished.
     if (pendingSaves.get()!.n >= 200) throw new Busy(2);
     await db
@@ -257,7 +263,7 @@ export async function workspace(
     }
     return "pending";
   }
-  const api = implement(contract).$context<{ owner: string }>();
+  const api = implement(contract).$context<{ owner: string; by: Author }>();
   const handler = new RPCHandler(
     api.router({
       list: api.list.handler(async ({ context: { owner } }) => {
@@ -273,11 +279,13 @@ export async function workspace(
         };
       }),
       save: api.save.handler(({ input, context }) =>
-        save(context.owner, input.key, input.item).catch((error) => {
-          throw error instanceof Busy
-            ? new ORPCError("SERVICE_UNAVAILABLE", { status: 503 })
-            : error;
-        }),
+        save(context.owner, input.key, input.item, context.by).catch(
+          (error) => {
+            throw error instanceof Busy
+              ? new ORPCError("SERVICE_UNAVAILABLE", { status: 503 })
+              : error;
+          },
+        ),
       ),
     }),
   );

@@ -141,6 +141,8 @@ export type StyleEntry = z.infer<typeof styleEntry>;
 export function canRepeat(type: (typeof styleTypes)[number]) {
   return type === "Brand color" || type === "Text font";
 }
+const author = z.object({ id: z.string(), name: z.string() });
+export type Author = z.infer<typeof author>;
 export const item = z
   .object({
     styleGuide: z
@@ -154,6 +156,9 @@ export const item = z
       )
       .optional(),
     storage: z.enum(["internal", "both"]).optional(),
+    /** People and agents. The server sets both and ignores received values. */
+    createdBy: author.optional(),
+    changedBy: author.optional(),
     file: attachment.optional(),
     assets: z
       .strictObject({

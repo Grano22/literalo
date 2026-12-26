@@ -862,7 +862,7 @@ footer .primary {
 .settings-card form ~ * {
   margin-top: 18px;
 }
-.settings-card :is(form > label, form ~ label) {
+.settings-card :is(form > label, form ~ label):not(.switch-row) {
   display: block;
 }
 .settings-card .asset-row strong {
@@ -953,4 +953,91 @@ footer .primary {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+.settings-panel {
+  display: block;
+  border: 1px solid #e3ebe9;
+  border-radius: 12px;
+  background: #fafcfb;
+  margin: 16px 0;
+  padding: 18px;
+}
+.account-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.account-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  border: 1px solid #e3ebe9;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.account-list .flex-1 {
+  min-width: min(260px, 100%);
+}
+.account-list p {
+  color: #506460;
+  font-size: 13px;
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.account-list .badge {
+  font-size: 12px;
+  margin-left: 6px;
+  padding: 2px 9px;
+}
+.account-list button {
+  font-size: 14px;
+}
+.account-mark {
+  width: 36px;
+  height: 36px;
+  font-weight: 700;
+}
+.mcp-result {
+  max-height: 360px;
+  overflow: auto;
+  border-radius: 10px;
+  background: #12302a;
+  color: #e9f4ef;
+  font-size: 13px;
+  margin: 12px 0 0;
+  padding: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.acting {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #5c4708;
+  color: white;
+  font-weight: 600;
+  padding: 8px 16px;
+}
+.account-list strong {
+  color: #162c30;
+  font-size: 15px;
+  letter-spacing: normal;
+}
+#mcp-test-title:focus {
+  outline: none;
+}
+.acting button {
+  color: #162c30;
+}
+.settings-card form > lit-grant-fields {
+  display: block;
+}
+.account-panel p {
+  white-space: normal;
 }

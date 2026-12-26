@@ -38,11 +38,22 @@ const gate = traffic(() => {
 const browserDir = Bun.embeddedFiles.length
   ? join(import.meta.dir, "browser")
   : join(import.meta.dir, "dist/browser");
+const authorize = "/api/auth/oauth2/authorize";
+const agentPages = ["/agent-sign-in", "/agent-approve", "/agent-closed"];
+// Harnesses call these without a browser, so they send no Origin.
+const harnessPaths = [
+  "/mcp",
+  "/api/auth/oauth2/token",
+  "/api/auth/oauth2/register",
+  "/api/auth/oauth2/revoke",
+];
 async function serve(req: Request) {
   const path = new URL(req.url).pathname;
   const navigation =
     req.method === "GET" &&
     (path === "/" ||
+      agentPages.includes(path) ||
+      path === authorize ||
       path === "/api/auth/callback/google" ||
       path === "/api/auth/callback/sso");
   if (
@@ -53,32 +64,71 @@ async function serve(req: Request) {
       ) ||
         (req.method !== "GET" &&
           req.headers.get("origin") !== origin &&
-          !(path === "/mcp" && !req.headers.has("origin"))) ||
+          !(harnessPaths.includes(path) && !req.headers.has("origin"))) ||
         ![null, origin].includes(req.headers.get("origin"))))
   )
     return new Response(null, { status: 403 });
   if (path === "/mcp") {
-    const owner = mcp.owner(req);
-    return gate.perClient(owner && "mcp:" + owner, () => mcp.fetch(req));
+    const found = await mcp.identify(req, async () => {
+      const signed = await identity.agent(req);
+      // Otherwise a revoked agent renews its sign-in instead of asking again.
+      if (
+        !(signed instanceof Response) &&
+        !mcp.known(signed.client, signed.user)
+      )
+        identity.endSignIn(signed.client, signed.user);
+      return signed;
+    });
+    if (!found || found instanceof Response)
+      return gate.perClient(
+        undefined,
+        async () => found ?? ((await identity.agent(req, false)) as Response),
+      );
+    return gate.perClient("mcp:" + found.id, () => mcp.fetch(req, found));
   }
-  const name = path === "/" ? "index.html" : path.slice(1);
+  const name =
+    path === "/" || agentPages.includes(path) ? "index.html" : path.slice(1);
   if (/^[\w.-]+\.(js|css|html|txt|md)$/.test(name)) {
     const file = Bun.file(join(browserDir, name));
     if (await file.exists())
       return new Response(file, { status: name === "410.html" ? 410 : 200 });
   }
   const user = await identity.session(req);
-  return gate.perClient(user?.id, () => route(req, path, user?.id));
+  return gate.perClient(user?.id, () => route(req, path, user));
 }
-async function route(req: Request, path: string, owner?: string) {
+type User = NonNullable<Awaited<ReturnType<typeof identity.session>>>;
+async function route(req: Request, path: string, user: User | null) {
+  const owner = user?.id;
+  const admin = owner === identity.adminId;
+  if (path === authorize && user) {
+    const client = new URL(req.url).searchParams.get("client_id") ?? "";
+    if (!mcp.known(client, user.id)) {
+      if (!mcp.open()) return Response.redirect(origin + "/agent-closed", 303);
+      identity.endSignIn(client, user.id);
+    }
+  }
+  if (path === "/api/auth/oauth2/register" && !mcp.open())
+    return new Response(null, { status: 403 });
   if (path === "/sync-settings")
     return owner
       ? workspaces.syncSettings(req, owner)
       : new Response(null, { status: 401 });
-  if (path === "/service-accounts")
-    return owner ? mcp.manage(req, owner) : new Response(null, { status: 401 });
+  if (["/service-accounts", "/self-registration", "/mcp-test"].includes(path)) {
+    if (!user) return new Response(null, { status: 401 });
+    if (path === "/mcp-test")
+      return mcp.test(req, user, admin, identity.isVerifiedUser);
+    // Credentials outlive the visit, so only the person creates them.
+    if (user.actor && req.method !== "GET")
+      return new Response(null, { status: 403 });
+    return path === "/service-accounts"
+      ? mcp.manage(req, user, admin)
+      : mcp.registration(req, user, admin, identity.client);
+  }
   if (
     path.startsWith("/api/auth/") ||
+    path.startsWith("/.well-known/oauth-") ||
+    path === "/people" ||
+    path === "/impersonate" ||
     path === "/account" ||
     path === "/account/setup" ||
     path === "/account/avatar" ||
@@ -102,7 +152,7 @@ async function route(req: Request, path: string, owner?: string) {
       ? workspaces.attachment(owner, attachment[1], attachment[2])
       : new Response(null, { status: 401 });
   if (path.startsWith("/rpc") || path === "/events") {
-    if (!owner) return new Response(null, { status: 401 });
+    if (!user || !owner) return new Response(null, { status: 401 });
     if (path === "/events") {
       const release = gate.stream(owner);
       if (!release) return gate.refuse(429, 5);
@@ -150,8 +200,15 @@ async function route(req: Request, path: string, owner?: string) {
     if (req.method !== "POST" || req.headers.get("origin") !== origin)
       return new Response(null, { status: 403 });
     return (
-      (await handler.handle(req, { prefix: "/rpc", context: { owner } }))
-        .response ?? new Response(null, { status: 404 })
+      (
+        await handler.handle(req, {
+          prefix: "/rpc",
+          context: {
+            owner,
+            by: user.actor ?? { id: owner, name: user.name },
+          },
+        })
+      ).response ?? new Response(null, { status: 404 })
     );
   }
   return new Response(null, { status: 404 });

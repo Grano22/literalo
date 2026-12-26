@@ -17,3 +17,7 @@
 - Governance, costs, market data, LLM integrations and signed cross-platform releases remain open.
 - The local build targets the host platform. Bun embeds the Angular browser directory as browser/ and ignores project .env and bunfig.toml files at launch. Use explicit environment variables for PORT and LITERALO_HOME.
 - Project Owner is optional and stores a verified account ID. Account search returns at most 10 verified matches; exact owner lookups are restricted to at most 20 requested IDs per request.
+- Records store `createdBy` and `changedBy` as ID and name at that time. Service accounts are only deactivated and never deleted, because records point to them. Decide on retention and on renaming accounts.
+- Harness configurations depend on the `/mcp` address and on `?agent=`, `?session=`, `X-Literalo-Session`, `who_am_i` and `resume_account`. Changing the name or session registers another agent.
+- Agents are asked to write their account ID into memory or agent files. IDs must stay valid and must never open anything alone.
+- Dynamic client registration is open to every local program while self-registration is on. Unused registrations are deleted after a day. Decide on client metadata documents when harnesses drop the older way.

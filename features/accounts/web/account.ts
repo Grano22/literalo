@@ -18,6 +18,8 @@ type User = {
   email: string;
   admin: boolean;
   avatar: string | null;
+  /** The administrator who is acting as this person. */
+  actor: string | null;
 };
 type Info = {
   user: User | null;
@@ -41,6 +43,24 @@ const headings = {
   change: $localize`Change password`,
 };
 type Screen = keyof typeof headings;
+// The rest of a signed request is added again by the server.
+const authorization = (search: string) => {
+  const from = new URLSearchParams(search);
+  const to = new URLSearchParams();
+  for (const key of [
+    "response_type",
+    "client_id",
+    "redirect_uri",
+    "scope",
+    "state",
+    "code_challenge",
+    "code_challenge_method",
+    "resource",
+    "nonce",
+  ])
+    for (const value of from.getAll(key)) to.append(key, value);
+  return "/api/auth/oauth2/authorize?" + to;
+};
 class RateLimited extends Error {}
 class AdminExists extends Error {}
 async function request(path: string, body?: object) {
@@ -96,6 +116,10 @@ export class Account {
   notice = signal("");
   busy = signal(false);
   keys = signal<{ id: string; name: string }[]>([]);
+  /** The agent request to answer. Empty when registration is off. */
+  approving = signal<string | null>(null);
+  /** Where to go after signing in. Always a path of this application. */
+  private next = "/";
   private token = "";
   private updates = new BroadcastChannel("literalo-account");
   constructor() {
@@ -103,9 +127,18 @@ export class Account {
   }
   async init() {
     const params = new URLSearchParams(location.hash.slice(1));
+    const { pathname: page, search } = location;
     const failed = new URLSearchParams(location.search).has("error");
     history.replaceState(null, "", "/");
     const info: Info = await request("/account");
+    if (page === "/agent-closed") this.approving.set("");
+    if (page === "/agent-sign-in" || page === "/agent-approve") {
+      this.next = authorization(search);
+      if (info.user && page === "/agent-approve")
+        this.approving.set(search.slice(1));
+      else if (info.user) location.replace(this.next);
+      else this.notice.set($localize`Sign in to answer the agent.`);
+    }
     if (params.has("verify")) {
       try {
         await request(
@@ -149,7 +182,11 @@ export class Account {
   }
   reload() {
     this.updates.postMessage("session");
-    location.replace("/");
+    location.replace(this.next);
+  }
+  async stopActing() {
+    await fetch("/impersonate", { method: "DELETE" });
+    location.assign("/");
   }
   async settings() {
     this.screen.set("settings");
@@ -274,7 +311,7 @@ export class Account {
       async () => {
         const result = await request("sign-in/social", {
           provider,
-          callbackURL: location.origin + "/",
+          callbackURL: location.origin + this.next,
           errorCallbackURL: location.origin + "/?error=1",
           disableRedirect: true,
         });

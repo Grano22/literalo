@@ -1,4 +1,17 @@
-@if (
+@if (account.info()?.user?.actor) {
+  <div class="acting" role="status">
+    <span i18n>You are acting as {{ account.info()?.user?.name }}.</span>
+    <button type="button" (click)="account.stopActing()" i18n>
+      Back to my account
+    </button>
+  </div>
+}
+@if (account.info()?.user && account.approving() !== null) {
+  <lit-agent-approval
+    [query]="account.approving()!"
+    [user]="account.info()!.user!.name"
+  />
+} @else if (
   !account.info()?.user ||
   (account.screen() !== "login" && account.screen() !== "preferences")
 ) {
@@ -28,7 +41,12 @@
       >
         Settings
       </button>
-      <button type="button" class="user-button" (click)="account.settings()">
+      <button
+        type="button"
+        class="user-button"
+        [disabled]="!!account.info()?.user?.actor"
+        (click)="account.settings()"
+      >
         @if (account.avatarUrl(); as url) {
           <img class="avatar" [src]="url" alt="" />
         } @else {
@@ -55,7 +73,11 @@
   </header>
   @if (account.screen() === "preferences") {
     <lit-settings [admin]="!!account.info()?.user?.admin">
-      <lit-service-accounts service />
+      <lit-accounts accounts />
+      <lit-self-registration
+        registration
+        [admin]="!!account.info()?.user?.admin"
+      />
       @if (account.info()?.user?.admin) {
         <lit-email-settings email />
       }
@@ -63,7 +85,7 @@
         <lit-email-outbox outbox />
       }
       @if (account.info()?.user?.admin) {
-        <lit-account-sync accounts />
+        <lit-account-sync sync />
       }
     </lit-settings>
   }
@@ -331,6 +353,12 @@
           }
         }
       }
+      @if (x.createdBy) {
+        <small i18n>Created by {{ x.createdBy.name }}</small>
+      }
+      @if (x.changedBy && x.changedBy.id !== x.createdBy?.id) {
+        <small i18n>Last changed by {{ x.changedBy.name }}</small>
+      }
       @if (x.file) {
         @if (x.file.content && x.file.type.startsWith("image/")) {
           <img
@@ -350,6 +378,9 @@
         @for (c of comments(x.id); track c.id) {
           <blockquote>
             {{ c.title }}
+            @if (c.createdBy) {
+              <small i18n>By {{ c.createdBy.name }}</small>
+            }
             @if (c.file) {
               <button (click)="download(c.file, c.id)">
                 <ng-container i18n>Download {{ c.file.name }}</ng-container>

@@ -57,13 +57,32 @@ Mark template text with `i18n` and strings in code with `$localize`. `npm run ch
 
 ## MCP and service accounts
 
-Open **Settings → Service accounts**, name the credential, pick the projects and check each read or write permission it needs. Copy the token when it appears. Tokens expire after 30 days by default and can be revoked from the same screen. Choosing all projects includes future projects and permits project creation when Project write is enabled.
+Open **Settings → Accounts → New service account**, name the credential, pick the projects and check each read or write permission it needs. Copy the token when it appears. Tokens expire after 30 days by default and can be revoked from the same screen. Choosing all projects includes future projects and permits project creation when Project write is enabled.
 
 The server prints its MCP address at startup. Connect your MCP client using Streamable HTTP at `http://localhost:4310/mcp` and set the `Authorization` header to `Bearer <token>`. Use your running port, such as 4312 for `task dev`. Keep the token in the client's secret store or environment.
 
 Use `tools/list` and its cursor to discover allowed tools. `find_tool` supports exact and partial names. `create_ticket` defaults to Draft. Use `list_tickets` with `projectId`, `status`, `query`, `filters`, `sort`, `limit` and the returned cursor. The other kinds have equivalent list and get tools, plus save tools for creation and updates. Preserve the same record ID and request key across write retries. An update requires the current revision. Get tools include file bytes only when requested.
 
 Run `npm run test:mcp` against an isolated workspace on port 4396.
+
+### Accounts and self-registration
+
+**Settings → Accounts** lists people, service accounts and agents. The administrator can act as a member for up to an hour and test MCP calls as any account. Test calls are real and may change records.
+
+**Settings → Self-registration** lets agents register themselves. It is off until the administrator turns it on.
+
+- Without a token: add only the MCP address to the harness. The browser opens once and asks you to approve.
+- With a registration token: copy the configuration Literalo shows. Each agent name gets its own account, without asking.
+
+Every agent learns its account ID and is asked to note it in its memory or agent file. You can also add it yourself, for example to `AGENTS.md`:
+
+```md
+Your Literalo account ID is <account ID>. If who_am_i returns another ID, call resume_account with it.
+```
+
+The ID is not a secret and opens nothing without a valid sign-in. Harnesses that can send their session ID may add it as `X-Literalo-Session` next to a registration token. If a harness lost its sign-in, continue its account on the approval page or choose **New token** in the account list. Revoking an agent keeps its account, so records still show who made them.
+
+Run `npm run test:agents` to verify this on port 4379.
 
 ## External workspace sync
 

@@ -142,8 +142,9 @@ try {
     await click("Settings");
     const settingsTab = (name) => p.getByRole("tab", { name, exact: true });
     const panel = p.getByRole("tabpanel");
-    await panel.getByLabel("Ticket Read", { exact: true }).waitFor();
-    await settingsTab("Service accounts").press("ArrowDown");
+    await panel.getByText("admin@literalo.invalid").waitFor();
+    await settingsTab("Accounts").press("ArrowDown");
+    await settingsTab("Self-registration").press("ArrowDown");
     await panel.getByRole("button", { name: "Save email settings" }).waitFor();
     assert.equal(await panel.count(), 1);
     assert.equal(await p.getByRole("heading", { name: "Passkeys" }).count(), 0);
@@ -391,6 +392,7 @@ try {
     );
     await p.goto(await start({ LITERALO_SYNC_FILE: settingsFile }));
     await click("Settings");
+    await click("New service account");
     await panel.getByLabel("Name", { exact: true }).fill("Assistant");
     await panel.getByLabel("All projects, including future projects").check();
     await panel.getByLabel("Ticket Read", { exact: true }).check();

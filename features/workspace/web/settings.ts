@@ -10,8 +10,14 @@ import { SyncSettings } from "./sync-settings";
 
 const tabs = [
   {
-    id: "service",
-    label: $localize`Service accounts`,
+    id: "accounts",
+    label: $localize`Accounts`,
+    icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14.5a6.5 6.5 0 0 1 3.5 5.5",
+    admin: false,
+  },
+  {
+    id: "registration",
+    label: $localize`Self-registration`,
     icon: "M8 15a4 4 0 1 1 3.5-6H21v4h-2v3h-4v-3h-3.5A4 4 0 0 1 8 15zM8 11h.01",
     admin: false,
   },
@@ -91,8 +97,11 @@ const tabs = [
               [hidden]="tab() !== item.id"
             >
               @switch (item.id) {
-                @case ("service") {
-                  <ng-content select="[service]" />
+                @case ("accounts") {
+                  <ng-content select="[accounts]" />
+                }
+                @case ("registration") {
+                  <ng-content select="[registration]" />
                 }
                 @case ("email") {
                   <ng-content select="[email]" />
@@ -102,7 +111,7 @@ const tabs = [
                 }
                 @case ("sync") {
                   <lit-sync-settings />
-                  <ng-content select="[accounts]" />
+                  <ng-content select="[sync]" />
                 }
               }
             </div>
@@ -116,7 +125,7 @@ export class Settings {
   /** Members see only their own settings. The server checks this too. */
   admin = input.required<boolean>();
   tabs = computed(() => tabs.filter((item) => this.admin() || !item.admin));
-  tab = signal<(typeof tabs)[number]["id"]>("service");
+  tab = signal<(typeof tabs)[number]["id"]>("accounts");
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   move(event: KeyboardEvent) {
     const shown = this.tabs();

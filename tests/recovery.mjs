@@ -287,6 +287,10 @@ async function delta() {
       "the recovered changes to sync",
     );
     const expected = ["Edited offline", "Offline"];
+    await until(
+      async () => (await titles(client)).includes(expected[0]),
+      "the recovered edit",
+    );
     const all = await titles(client);
     assert.ok(
       expected.every((title) => all.includes(title)),

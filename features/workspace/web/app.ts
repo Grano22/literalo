@@ -1,5 +1,5 @@
 import { Settings } from "./settings";
-import { ServiceAccounts } from "../../mcp/web";
+import { Accounts, AgentApproval, SelfRegistration } from "../../mcp/web";
 import { Workspace, client, type OwnerAccount } from "./workspace";
 import {
   Account,
@@ -56,7 +56,9 @@ import {
     EmailSettings,
     EmailOutbox,
     AccountSync,
-    ServiceAccounts,
+    Accounts,
+    AgentApproval,
+    SelfRegistration,
     AccountPanel,
     FormField,
     Assets,

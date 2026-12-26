@@ -22,7 +22,11 @@ Users can upload an avatar. With an account sync key, users, passwords, passkeys
 
 ### Settings
 
-A Settings page with tabs holds everything about managing access and the server: service accounts for every user, and email and sync for the administrator. Agent self-registration belongs there too. The user's own page holds only the profile, passkeys, password and sign-out.
+A Settings page with tabs holds everything about managing access and the server: accounts and agent self-registration for every user, and email and sync for the administrator. The account list holds people, service accounts and agents together. The user's own page holds only the profile, passkeys, password and sign-out.
+
+### Agents
+
+Agents register through MCP after a person approves them, or with a registration token. They keep one account across sessions and harnesses, even when a harness has no memory. Records always show which person or agent created and last changed them. Access can end, authorship does not.
 
 ### Resilience
 

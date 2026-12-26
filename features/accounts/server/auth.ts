@@ -4,6 +4,8 @@ import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { genericOAuth } from "better-auth/plugins/generic-oauth";
 import { passkey } from "@better-auth/passkey";
+import { mcp, requireMcpAuth } from "@better-auth/mcp";
+import { jwt } from "better-auth/plugins/jwt";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -52,12 +54,15 @@ export async function accounts(
     throw Error("OIDC discovery requires HTTPS");
   const delivery = mailSettings(db);
   const registration = delivery.active.mode !== "off";
+  const resource = origin + "/mcp";
   const auth = betterAuth({
     appName: "Literalo",
     baseURL: origin,
     secret,
     database: db,
     trustedOrigins: [origin],
+    // Session tokens must not pass as MCP access tokens.
+    disabledPaths: ["/token"],
     advanced: {
       cookiePrefix: "literalo" + new URL(origin).port,
       ipAddress: { ipAddressHeaders: ["x-literalo-ip"] },
@@ -104,6 +109,19 @@ export async function accounts(
         }
       : {},
     plugins: [
+      jwt({ disableSettingJwtHeader: true }),
+      mcp({
+        loginPage: "/agent-sign-in",
+        consentPage: "/agent-approve",
+        resource,
+        scopes: ["openid", "offline_access"],
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        clientRegistrationDefaultApplicationType: "infer",
+        // Every call also checks the agent, so revoking works at once.
+        accessTokenExpiresIn: 60 * 60 * 24 * 30,
+        refreshTokenExpiresIn: 60 * 60 * 24 * 90,
+      }),
       passkey({
         rpName: "Literalo",
         rpID: "localhost",
@@ -294,9 +312,100 @@ export async function accounts(
   );
   const initialized = () => hasPassword(admin.id);
   let setup = initialized() ? null : random();
-  async function session(req: Request) {
+  type Person = { id: string; name: string; email: string };
+  // In memory, so a restart always returns to the administrator.
+  const acting = new Map<string, { user: string; until: number }>();
+  /** The effective user. `actor` names the administrator acting as them. */
+  async function session(
+    req: Request,
+  ): Promise<(Person & { actor?: { id: string; name: string } }) | null> {
     const current = await auth.api.getSession({ headers: req.headers });
-    return current?.user.emailVerified ? current.user : null;
+    if (!current?.user.emailVerified) return null;
+    const { id, name, email } = current.user;
+    const role = acting.get(current.session.id);
+    if (role && id === admin.id) {
+      const person =
+        role.until > Date.now() && verifiedUserQuery.get(role.user);
+      if (person) return { ...person, actor: { id, name } };
+      acting.delete(current.session.id);
+    }
+    return { id, name, email };
+  }
+  async function impersonate(req: Request) {
+    const current = await auth.api.getSession({ headers: req.headers });
+    if (!current) return new Response(null, { status: 401 });
+    if (current.user.id !== admin.id)
+      return new Response(null, { status: 403 });
+    if (req.method === "DELETE") acting.delete(current.session.id);
+    else if (req.method === "POST") {
+      const body = await req.json().catch(() => null);
+      const user = String(body?.user ?? "");
+      if (user === admin.id || !isVerifiedUser(user))
+        return new Response(null, { status: 404 });
+      for (const [id, { until }] of acting)
+        if (until <= Date.now()) acting.delete(id);
+      acting.set(current.session.id, { user, until: Date.now() + 3_600_000 });
+      console.log("The administrator acts as user", user);
+    } else return new Response(null, { status: 405 });
+    return Response.json({});
+  }
+  /** The administrator sees everyone, other people see themselves. */
+  function people(user: Person) {
+    return db
+      .query<Person & { verified: number }, [string, number]>(
+        'SELECT id,name,email,emailVerified AS verified FROM "user" WHERE id=? OR ?=1 ORDER BY createdAt',
+      )
+      .all(user.id, Number(user.id === admin.id))
+      .map((row) => ({
+        ...row,
+        verified: !!row.verified,
+        admin: row.id === admin.id,
+        self: row.id === user.id,
+      }));
+  }
+  const bearer = requireMcpAuth(
+    // The plugin types only miss that identifiers are stored hashed.
+    auth as unknown as Parameters<typeof requireMcpAuth>[0],
+    async (_, claims) =>
+      Response.json({ client: claims.azp, user: claims.sub }),
+    { resource },
+  );
+  /** Checks an OAuth access token. Otherwise returns the sign-in challenge. */
+  async function agent(req: Request, useToken = true) {
+    const headers = new Headers(req.headers);
+    if (!useToken) headers.delete("authorization");
+    const response = await bearer(
+      new Request(resource, { method: "POST", headers }),
+    );
+    return response.ok
+      ? ((await response.json()) as { client: string; user: string })
+      : response;
+  }
+  /** Ends the sign-in of a client, so its next one asks for approval again. */
+  const endSignIn = db.transaction((client: string, user: string) => {
+    for (const table of [
+      "oauthAccessToken",
+      "oauthRefreshToken",
+      "oauthConsent",
+    ])
+      db.query(`DELETE FROM "${table}" WHERE clientId=? AND userId=?`).run(
+        client,
+        user,
+      );
+  });
+  function client(id: string) {
+    const row = db
+      .query<{ name: string | null; redirectUris: string }, [string]>(
+        'SELECT name,redirectUris FROM "oauthClient" WHERE clientId=?',
+      )
+      .get(id);
+    return row && { name: row.name?.trim() || "Agent" };
+  }
+  /** Registration is open to every local program, so unused clients expire. */
+  function dropUnusedClients() {
+    db.query(
+      `DELETE FROM "oauthClient" WHERE createdAt<? AND clientId NOT IN (SELECT clientId FROM "oauthConsent")`,
+    ).run(new Date(Date.now() - 86_400_000).toISOString());
   }
   const verifiedUserQuery = db.query<
     { id: string; name: string; email: string },
@@ -328,6 +437,15 @@ export async function accounts(
     return !!verifiedUserQuery.get(id);
   }
   async function handle(req: Request, path: string) {
+    if (path === "/impersonate") return impersonate(req);
+    if (path === "/people") {
+      const user = await session(req);
+      if (!user) return new Response(null, { status: 401 });
+      return req.method === "GET"
+        ? Response.json(people(user))
+        : new Response(null, { status: 405 });
+    }
+    if (path.startsWith("/.well-known/")) return forward(req);
     if (path === "/email-settings") {
       const user = await session(req);
       if (!user) return new Response(null, { status: 401 });
@@ -343,9 +461,10 @@ export async function accounts(
     }
     if (path === "/account/avatar") {
       const user = await session(req);
-      return user
-        ? avatar.handle(req, user.id)
-        : new Response(null, { status: 401 });
+      if (!user) return new Response(null, { status: 401 });
+      if (user.actor && req.method !== "GET")
+        return new Response(null, { status: 403 });
+      return avatar.handle(req, user.id);
     }
     if (path === "/accounts/search") {
       if (req.method !== "GET") return new Response(null, { status: 405 });
@@ -373,6 +492,7 @@ export async function accounts(
               email: user.email,
               admin: user.id === admin.id,
               avatar: avatar.version(user.id),
+              actor: user.actor?.name ?? null,
             }
           : null,
       });
@@ -432,9 +552,22 @@ export async function accounts(
       "passkey/verify-authentication",
       "passkey/list-user-passkeys",
       "passkey/delete-passkey",
+      "oauth2/authorize",
+      "oauth2/consent",
+      "oauth2/token",
+      "oauth2/register",
+      "oauth2/revoke",
+      "jwks",
     ];
     if (!path.startsWith("/api/auth/") || !allowed.includes(endpoint))
       return new Response(null, { status: 404 });
+    // These would change the administrator's own account, not the person's.
+    if (
+      !["sign-out", "get-session"].includes(endpoint) &&
+      (await session(req))?.actor
+    )
+      return new Response(null, { status: 403 });
+    if (endpoint === "oauth2/register") dropUnusedClients();
     if (!registration && endpoint === "request-password-reset")
       return new Response(null, { status: 403 });
     if (
@@ -446,6 +579,9 @@ export async function accounts(
       !(await session(req))
     )
       return new Response(null, { status: 401 });
+    return forward(req);
+  }
+  function forward(req: Request) {
     const headers = new Headers(req.headers);
     headers.set("x-literalo-ip", "127.0.0.1");
     return auth.handler(new Request(req, { headers }));
@@ -455,16 +591,17 @@ export async function accounts(
     replicate: sync?.replicate,
     sharesAccounts: () => !!sync?.joined(),
     /** Unsynced account changes, or nothing when accounts only exist here. */
-    snapshot: () =>
-      sync && !sync.refused()
-        ? sync
-            .snapshot()
-            .map((source) =>
-              source.file === "accounts.sqlite"
-                ? { ...source, tables: { installation: "", mail_settings: "" } }
-                : source,
-            )
-        : undefined,
+    snapshot() {
+      if (!sync || sync.refused()) return;
+      // Settings are never synced, so the file carries them as they are.
+      const local: Record<string, Record<string, string>> = {
+        "accounts.sqlite": { installation: "", mail_settings: "" },
+        "service-accounts.sqlite": { registration_settings: "" },
+      };
+      return sync
+        .snapshot()
+        .map((source) => ({ ...source, tables: local[source.file] ?? {} }));
+    },
     restore: (read: ReadRows) => sync?.restore(read) ?? 0,
     flush: () => sync?.cycle(),
     unsynced: () => (sync && !sync.refused() ? sync.waiting() : 0),
@@ -474,6 +611,9 @@ export async function accounts(
       .map(({ id }) => id),
     handle,
     session,
+    agent,
+    client,
+    endSignIn,
     adminId: admin.id,
     launch: setup ? origin + "/#setup=" + setup : origin + "/",
     findVerifiedUsers,
