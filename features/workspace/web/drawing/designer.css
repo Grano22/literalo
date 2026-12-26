@@ -544,6 +544,39 @@ lit-table-tools {
   gap: 4px;
   font-size: 13px;
 }
+.board-field.breaks {
+  word-break: break-all;
+}
+lit-table-text {
+  display: grid;
+  gap: 10px;
+}
+.figure-group lit-table-text {
+  margin-top: 10px;
+}
+/* All places of the text fit beside each other. */
+.board-editor lit-table-text .choices .icon-button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px;
+}
+lit-table-text .choices {
+  gap: 2px;
+}
+lit-table-text :is(.hint, .field-name) {
+  margin: 0;
+  font-size: 13px;
+}
+.font-fields {
+  grid-template-columns: 1fr 72px;
+}
+.long-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.long-field .form-select,
+.size-fields .form-select,
 .size-fields .form-input,
 lit-table-create .form-textarea {
   width: 100%;

@@ -1,7 +1,8 @@
 import { Component, computed, input, output } from "@angular/core";
 import type { TableData } from "../../../../../packages/shared/table";
 import { Swatches, type Swatch } from "../parts";
-import type { Table } from "./layout";
+import { tableText, type Table, type TextLook } from "./layout";
+import { TableText } from "./text-fields";
 import { bandOf, tintOf } from "./look";
 
 type Choice<K extends keyof TableData> = { value: TableData[K]; name: string };
@@ -9,7 +10,7 @@ type Choice<K extends keyof TableData> = { value: TableData[K]; name: string };
 /** The look of a whole table. */
 @Component({
   selector: "lit-table-panel",
-  imports: [Swatches],
+  imports: [Swatches, TableText],
   template: `
     <h2 i18n>Color</h2>
     <lit-swatches
@@ -70,6 +71,15 @@ type Choice<K extends keyof TableData> = { value: TableData[K]; name: string };
         }
       </div>
     }
+    <details class="figure-group">
+      <summary i18n>Text</summary>
+      <lit-table-text
+        [own]="text()"
+        [shown]="shown()"
+        [colors]="colors()"
+        (change)="write.emit($event)"
+      />
+    </details>
     <h2 id="table-bands" i18n>Stripes</h2>
     <div class="choices" role="group" aria-labelledby="table-bands">
       @for (x of bands; track x.name) {
@@ -153,7 +163,13 @@ export class TablePanel {
   colors = input.required<Swatch[]>();
   fills = input.required<Swatch[]>();
   change = output<Partial<TableData>>();
+  /** Changes how the text of the whole table looks. */
+  write = output<TextLook>();
   markdown = output();
+  text = computed(() => tableText(this.table()));
+  shown = computed(
+    () => ({ align: "left", long: "wrap", ...this.text() }) as const,
+  );
   tint = computed(() => tintOf(this.table()));
   band = computed(() => bandOf(this.table()));
   heads: Choice<"headLook">[] = [

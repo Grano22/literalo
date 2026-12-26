@@ -47,7 +47,7 @@ import type { MindData } from "../../../../packages/shared/mind";
 import { settled } from "./mind/layout";
 import { MindSession } from "./mind/session";
 import { Renderer, type Handle, type Overlay } from "./renderer";
-import { settled as laid, type Table } from "./table/layout";
+import { fontsOf, settled as laid, type Table } from "./table/layout";
 import { TableSession } from "./table/session";
 import { Scene } from "./scene";
 import type { Guide } from "./snap";
@@ -196,13 +196,17 @@ export class Editor {
     this.tools = createTools(this);
     this.unheard = onFont((font) => {
       forgetWidths();
-      this.scene.renew((piece) => "font" in piece && piece.font === font);
+      const has = (piece: Piece) =>
+        piece.type === "table"
+          ? fontsOf(piece).includes(font)
+          : "font" in piece && piece.font === font;
+      this.scene.renew(has);
       // Topics got wider or narrower, and their places with them.
       for (const piece of this.scene.all())
-        if (piece.type === "mind" && piece.font === font)
+        if (!has(piece)) continue;
+        else if (piece.type === "mind")
           this.scene.adjust(settled(piece, piece));
-        else if (piece.type === "table" && piece.font === font)
-          this.scene.adjust(laid(piece));
+        else if (piece.type === "table") this.scene.adjust(laid(piece));
     });
   }
   private unheard: () => void;

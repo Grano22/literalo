@@ -1,9 +1,9 @@
 import { Component, input, LOCALE_ID, inject, output } from "@angular/core";
 import { Icon, Swatches, type IconName, type Swatch } from "../parts";
-import type { Align } from "../text";
 import type { TableSession } from "./session";
+import { TableText } from "./text-fields";
 
-export type TableMenu = "row" | "column" | "cell";
+export type TableMenu = "row" | "column" | "cell" | "text";
 type Action = {
   name: string;
   icon: IconName;
@@ -17,7 +17,7 @@ type Action = {
 /** Everything that can be done with the chosen rows, columns and cells. */
 @Component({
   selector: "lit-table-tools",
-  imports: [Icon, Swatches],
+  imports: [Icon, Swatches, TableText],
   template: `
     @for (menu of menus; track menu.id) {
       <div class="board-menu">
@@ -64,7 +64,7 @@ type Action = {
         (click)="toggle.emit('cell')"
       >
         <lit-icon name="fill" />
-        <ng-container i18n>Look</ng-container>
+        <ng-container i18n>Fill</ng-container>
       </button>
       @if (open() === "cell") {
         <div class="board-pop">
@@ -74,64 +74,30 @@ type Action = {
             empty="Automatic"
             i18n-empty
             [colors]="fills()"
-            [value]="session().lookOf().fill"
+            [value]="session().fill"
             (pick)="style({ fill: $event || undefined })"
           />
-          <div
-            class="choices"
-            role="group"
-            aria-label="Text style"
-            i18n-aria-label
-          >
-            <button
-              type="button"
-              class="icon-button"
-              title="Bold"
-              i18n-title
-              aria-label="Bold"
-              i18n-aria-label
-              [attr.aria-pressed]="!!session().lookOf().bold"
-              (click)="
-                style({ bold: session().lookOf().bold ? undefined : true })
-              "
-            >
-              <lit-icon name="bold" />
-            </button>
-            <button
-              type="button"
-              class="icon-button"
-              title="Italic"
-              i18n-title
-              aria-label="Italic"
-              i18n-aria-label
-              [attr.aria-pressed]="!!session().lookOf().italic"
-              (click)="
-                style({ italic: session().lookOf().italic ? undefined : true })
-              "
-            >
-              <lit-icon name="italic" />
-            </button>
-            @for (x of aligns; track x.value) {
-              <button
-                type="button"
-                class="icon-button"
-                [title]="x.name"
-                [attr.aria-label]="x.name"
-                [attr.aria-pressed]="session().lookOf().align === x.value"
-                (click)="style({ align: x.value })"
-              >
-                <lit-icon [name]="x.icon" />
-              </button>
-            }
-          </div>
-          <lit-swatches
-            name="Text color"
-            i18n-name
-            empty="Automatic"
-            i18n-empty
+        </div>
+      }
+    </div>
+    <div class="board-menu">
+      <button
+        type="button"
+        [attr.aria-expanded]="open() === 'text'"
+        (click)="toggle.emit('text')"
+      >
+        <lit-icon name="size" />
+        <ng-container i18n>Text</ng-container>
+      </button>
+      @if (open() === "text") {
+        <div class="board-pop">
+          <lit-table-text
+            [own]="session().text.own"
+            [shown]="session().text.shown"
+            [cells]="true"
             [colors]="colors()"
-            [value]="session().lookOf().color"
-            (pick)="style({ color: $event || undefined })"
+            (change)="style($event)"
+            (reset)="act.emit(plain)"
           />
         </div>
       }
@@ -150,15 +116,7 @@ export class TableTools {
   act = output<(session: TableSession) => void>();
   merge = (session: TableSession) => session.merge();
   split = (session: TableSession) => session.split();
-  aligns: { value: Align; name: string; icon: IconName }[] = [
-    { value: "left", name: $localize`Text to the left`, icon: "textLeft" },
-    {
-      value: "center",
-      name: $localize`Text in the center`,
-      icon: "textMiddle",
-    },
-    { value: "right", name: $localize`Text to the right`, icon: "textRight" },
-  ];
+  plain = (session: TableSession) => session.resetText();
   menus: { id: TableMenu; name: string; icon: IconName; actions: Action[] }[] =
     [
       {

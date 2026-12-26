@@ -167,6 +167,8 @@
         [style.width.px]="f.width * f.scale"
         [style.height.px]="f.high * f.scale + 2"
         [style.font]="f.face"
+        [class.breaks]="f.breaks"
+        [style.text-decoration]="f.lined"
         [style.color]="f.color"
         [style.transform]="'rotate(' + f.angle + 'deg)'"
         [value]="f.text"
@@ -422,6 +424,7 @@
                 [colors]="colors()"
                 [fills]="fills()"
                 (change)="tableSession.set($event)"
+                (write)="tableSession.setText($event)"
                 (markdown)="copyMarkdown()"
               />
             } @else {
@@ -1011,14 +1014,26 @@
               </button>
               @if (menu() === "size") {
                 <div class="board-pop wide">
-                  <lit-letters
-                    [value]="state.letters"
-                    [auto]="state.auto"
-                    [boxed]="state.boxed"
-                    [usual]="state.one?.type === 'text' ? 'left' : 'center'"
-                    [colors]="state.one?.type === 'text' ? undefined : colors()"
-                    (change)="restyle($event)"
-                  />
+                  @if (state.table; as table) {
+                    @let text = tableText(table.piece);
+                    <lit-table-text
+                      [own]="text"
+                      [shown]="{ align: 'left', long: 'wrap', ...text }"
+                      [colors]="colors()"
+                      (change)="tableSession.setText($event)"
+                    />
+                  } @else {
+                    <lit-letters
+                      [value]="state.letters"
+                      [auto]="state.auto"
+                      [boxed]="state.boxed"
+                      [usual]="state.one?.type === 'text' ? 'left' : 'center'"
+                      [colors]="
+                        state.one?.type === 'text' ? undefined : colors()
+                      "
+                      (change)="restyle($event)"
+                    />
+                  }
                 </div>
               }
             </div>

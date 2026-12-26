@@ -78,12 +78,20 @@ import type { Found } from "./recognize";
 import { fromSvg, read, toSvg, type Board } from "./svg";
 import { TableCreate, tableFrom, type NewTable } from "./table/create";
 import { isTable, readTable, toMarkdown, toTabs } from "./table/files";
-import { settled } from "./table/layout";
+import { fontsOf, settled, tableText } from "./table/layout";
+import { TableText } from "./table/text-fields";
 import type { MergeProblem } from "./table/change";
 import { TablePanel } from "./table/panel";
 import type { TableSession } from "./table/session";
 import { TableTools, type TableMenu } from "./table/tools";
-import { faceOf, lineHeight, textWidth, type Align, type Face } from "./text";
+import {
+  type Drawn,
+  faceOf,
+  lineHeight,
+  textWidth,
+  type Align,
+  type Face,
+} from "./text";
 import type { ToolId } from "./tools";
 import { components, heightOf, isComponent } from "./ui";
 import { uiStyles } from "./ui-painter";
@@ -148,6 +156,7 @@ type Menu =
     Swatches,
     TableCreate,
     TablePanel,
+    TableText,
     TableTools,
     UiPanel,
   ],
@@ -300,7 +309,7 @@ export class Designer implements OnInit, OnDestroy {
     ["⌥/Alt ← ↑ → ↓", $localize`Move rows and columns`],
     ["⌘/Ctrl Delete", $localize`Delete rows or columns`],
     ["⌥/Alt M", $localize`Merge cells, or split them again`],
-    ["⌘/Ctrl B, I", $localize`Bold, italic`],
+    ["⌘/Ctrl B, I, U", $localize`Bold, italic, underlined`],
     ["Escape", $localize`Leave the cell, then the table`],
   ];
   shortcuts: [string, string][] = [
@@ -543,7 +552,7 @@ export class Designer implements OnInit, OnDestroy {
           (same &&
             [
               ...["size", "border", "align", "label", "react", "caption"],
-              ...["row", "column", "cell"],
+              ...["row", "column", "cell", "text"],
             ].includes(this.menu() ?? ""));
         if (!stays) this.menu.set(null);
       }
@@ -840,6 +849,8 @@ export class Designer implements OnInit, OnDestroy {
         text,
         lines: true,
         paper: false,
+        breaks: false,
+        lined: null,
       };
     } else if (piece.type === "text" || piece.type === "frame") {
       align = (piece.type === "text" && piece.align) || "left";
@@ -877,6 +888,8 @@ export class Designer implements OnInit, OnDestroy {
       text,
       part: "",
       paper: false,
+      breaks: false,
+      lined: null,
       lines: false,
     };
   }
@@ -886,6 +899,9 @@ export class Designer implements OnInit, OnDestroy {
     const field = session?.field();
     if (!field) return;
     const { text, align, color, size, face, paper, part } = field;
+    const breaks = "breaks" in field && !!field.breaks;
+    const { underline, strike } = face as Drawn;
+    const lined = [underline && "underline", strike && "line-through"];
     return {
       id: session!.piece!.id,
       part,
@@ -897,6 +913,8 @@ export class Designer implements OnInit, OnDestroy {
       scale: view.scale,
       wrap: true,
       paper,
+      breaks,
+      lined: lined.filter(Boolean).join(" ") || null,
       ...{ text, align, color },
       angle: 0,
       lines: false,
@@ -1352,6 +1370,7 @@ export class Designer implements OnInit, OnDestroy {
   onTable(run: (session: TableSession) => void) {
     run(this.editor.table);
   }
+  tableText = tableText;
   get tableSession() {
     return this.editor.table;
   }
@@ -1968,12 +1987,8 @@ export class Designer implements OnInit, OnDestroy {
         }
         if (x.type === "table") {
           const text = wordsOfTable(x).join(" ");
-          const italic =
-            x.italic || JSON.stringify(x.rows).includes('"italic"');
-          return [false, true].flatMap((bold) =>
-            (italic ? [false, true] : [false]).map((italic) => ({
-              ...{ font: x.font, bold, italic, text },
-            })),
+          return fontsOf(x).flatMap((font) =>
+            [false, true].map((bold) => ({ font, bold, text })),
           );
         }
         const { text } = scene.geometry(x.id);

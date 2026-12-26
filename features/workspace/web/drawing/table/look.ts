@@ -5,10 +5,11 @@ import {
   type TableData,
 } from "../../../../../packages/shared/table";
 import { mix, readable } from "../colors";
-import type { Align, Face } from "../text";
+import type { Align, Drawn } from "../text";
 import { lineHeight } from "../text";
 import {
-  faceOfCell,
+  faceOfLook,
+  lookAt,
   isFoot,
   isHead,
   roomOf,
@@ -77,28 +78,27 @@ export type Words = {
   middle: number;
   align: Align;
   color: string;
-  face: Face;
+  size: number;
+  face: Drawn;
 };
 /** How and where the words of a cell are, from the corner of the table. */
 export function wordsAt(
   table: Table,
-  { xs, ys, text }: TableLayout,
+  { xs, ys, text, sizes }: TableLayout,
   row: number,
   column: number,
 ): Words {
-  const line = table.rows[row];
-  const cell = cellOf(line, column);
+  const look = lookAt(table, row, column);
+  const size = sizes[row][column];
   const room = roomOf(table);
   const left = xs[column] + room.x;
   const area = areaAt(table, row, column);
   const right = xs[area.right + 1] - room.x;
-  const align =
-    cell.align ?? table.columns[column].align ?? table.align ?? "left";
+  const { align, vertical } = look;
   const x = { left, center: (left + right) / 2, right }[align];
   const lines = text[row][column] ?? [];
-  const high = Math.max(1, lines.length) * table.size * lineHeight;
+  const high = Math.max(1, lines.length) * size * lineHeight;
   const [top, bottom] = [ys[row], ys[area.bottom + 1]];
-  const { vertical } = table;
   const middle =
     vertical === "top"
       ? top + room.y + high / 2
@@ -107,14 +107,19 @@ export function wordsAt(
         : (top + bottom) / 2;
   const fill = fillOf(table, row, column);
   const plain = !isHead(table, row) || table.headLook === "plain";
-  const color = cell.color ?? ((plain && table.letterColor) || readable(fill));
+  const color = look.color ?? ((plain && table.letterColor) || readable(fill));
   return {
     text: lines,
     x,
     middle,
     align,
     color,
-    face: faceOfCell(table, row, column, cell),
+    size,
+    face: {
+      ...faceOfLook(look),
+      ...(look.underline && { underline: true }),
+      ...(look.strike && { strike: true }),
+    },
   };
 }
 export type Stroke = {

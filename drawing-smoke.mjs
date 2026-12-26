@@ -1090,12 +1090,52 @@ export async function checkTables(p, shot) {
   await p.mouse.click(...middle(2, 0));
   await act("Column").click();
   await act("Sort A to Z").click();
-  await act("Look").click();
+  await act("Fill").click();
   await act("Light Pink").click();
+  // Text is set for cells, and for columns with all their cells.
+  await act("Text").click();
   await act("Bold").click();
-  await until("own look", ({ rows }) =>
-    rows.some(({ cells }) => cells.some((x) => x.bold && x.fill)),
+  await act("Underlined").click();
+  await act("Text at the top").click();
+  const some = (check) => (x) => x.rows.some((row) => row.cells.some(check));
+  await until(
+    "own look",
+    some((x) => x.bold && x.fill && x.underline && x.vertical === "top"),
   );
+  await toolbar.getByLabel("Font").selectOption("Caveat");
+  await toolbar.getByLabel("Size").fill("22");
+  await toolbar.getByLabel("Size").press("Enter");
+  await until(
+    "own letters",
+    some((x) => x.font === "Caveat" && x.size === 22),
+  );
+  await shot("designer-table-text");
+  await act("Same text as the table").click();
+  await until(
+    "same text",
+    some((x) => x.fill && !x.font && !x.bold),
+  );
+  await act("Text").click();
+  await p.keyboard.type("Ada wrote the first program for a machine");
+  await p.keyboard.press("Enter");
+  const wrapped = (
+    await until(
+      "long",
+      some((x) => /^Ada w/.test(x.text ?? x)),
+    )
+  ).height;
+  // The whole table trims, and one column does something else.
+  await panel.locator("summary").getByText("Text", { exact: true }).click();
+  await panel.getByLabel("Long text").selectOption("trim");
+  await panel.getByRole("button", { name: "Text halfway down" }).click();
+  await until("trimmed", (x) => x.long === "trim" && x.height < wrapped);
+  await p.keyboard.press("ArrowUp");
+  await shot("designer-table-trim");
+  // All words are there while they are written.
+  await p.keyboard.press("Enter");
+  const field = designer.locator("textarea.board-field");
+  assert.match(await field.inputValue(), /machine$/);
+  await shot("designer-table-write");
   await p.keyboard.press("Escape");
   await p.keyboard.press("Escape");
   await panel.getByRole("button", { name: "Odd rows", exact: true }).click();

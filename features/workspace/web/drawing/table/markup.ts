@@ -6,7 +6,7 @@ import { cornerOf, edgeOf, fillOf, outlined, strokesOf, wordsAt } from "./look";
 export function tableMarkup(table: Table) {
   const layout = layoutOf(table);
   const { xs, ys } = layout;
-  const { width, height, size } = table;
+  const { width, height } = table;
   const corner = round(cornerOf(table));
   const rect = (x: number, y: number, w: number, h: number, rest: string) =>
     `<rect x="${round(x)}" y="${round(y)}" width="${round(w)}" height="${round(h)}" ${rest}/>`;
@@ -41,7 +41,7 @@ export function tableMarkup(table: Table) {
     layout.text[row].forEach((text, column) => {
       if (!text.length) return;
       const words = wordsAt(table, layout, row, column);
-      const { x, middle, color, align, face } = words;
+      const { x, middle, color, align, face, size } = words;
       body += wordMarkup({ text, size }, x, middle, color, align, face);
     }),
   );

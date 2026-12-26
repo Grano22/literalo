@@ -9,6 +9,7 @@ import {
   type StyledCell,
   type TableData,
 } from "../../../../../packages/shared/table";
+import { readable } from "../colors";
 import type { Editor } from "../editor";
 import type { Held } from "../mind/session";
 import { holds, type Box, type Point } from "../path";
@@ -44,12 +45,17 @@ import {
   fitting,
   indexAt,
   layoutOf,
+  lookAt,
   roomOf,
   settled,
+  textKeys,
+  textLookOf,
   type Area,
   type Place,
   type Table,
+  type TextLook,
 } from "./layout";
+import { fold } from "./overflow";
 import { wordsAt } from "./look";
 
 export type Kind = "cells" | "rows" | "columns";
@@ -420,45 +426,68 @@ export class TableSession {
       return next as Table;
     });
   }
-  /** What a look says of everything that is chosen. */
-  lookOf(): CellLook {
+  /** The fill that is set for what is chosen. */
+  get fill() {
     const { area, piece, range, cell } = this;
-    if (!area || !piece || !cell) return {};
-    const { text: _, ...look } = cell;
-    const line = range!.kind === "rows" ? piece.rows[area.top] : undefined;
-    const column = piece.columns[area.left];
-    return {
-      ...(range!.kind === "columns" && {
-        align: column.align,
-        fill: column.fill,
-      }),
-      ...(line?.fill && { fill: line.fill }),
-      ...look,
-    };
+    if (!area || !piece) return;
+    if (range!.kind === "columns") return piece.columns[area.left].fill;
+    const line = range!.kind === "rows" ? piece.rows[area.top].fill : undefined;
+    return cell?.fill ?? line;
+  }
+  /** The text settings of what is chosen itself, and how that looks at last. */
+  get text(): { own: TextLook; shown: TextLook } {
+    const { area, piece, range } = this;
+    if (!area || !piece) return { own: {}, shown: {} };
+    const whole = range!.kind === "columns";
+    // The header of a column looks different from most of it.
+    const row = whole
+      ? Math.min(bodyOf(piece).from, piece.rows.length - 1)
+      : area.top;
+    const at = this.firstOf(piece, { row, column: area.left });
+    const own = whole
+      ? piece.columns[area.left]
+      : cellOf(piece.rows[at.row], at.column);
+    return { own: textLookOf(own), shown: lookAt(piece, at.row, at.column) };
+  }
+  /** Sets how the text of the whole table looks. */
+  setText(all: TextLook) {
+    const { color, ...look } = all;
+    const has = "color" in all;
+    const values: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(look))
+      values[key] = value === false ? undefined : value;
+    if ("size" in look && !look.size) delete values["size"];
+    if (has) values["letterColor"] = color;
+    this.set(values);
+  }
+  /** Makes chosen text look like the rest of the table again. */
+  resetText() {
+    this.style(Object.fromEntries(textKeys.map((key) => [key, undefined])));
+  }
+  toggle(key: "bold" | "italic" | "underline") {
+    this.style({ [key]: !this.text.shown[key] });
   }
   /** Changes the look of the chosen cells, or empties them. */
   style(look: CellLook, empty = false) {
     const { area, range } = this;
     if (!area || !range) return;
     const { top, bottom, left, right } = area;
-    const { fill, align, ...letters } = look;
-    const has = (key: string) => key in look;
+    const { kind } = range;
     this.change((table) => {
       let next = table;
-      const rows = range.kind === "rows" && has("fill");
-      const columns = range.kind === "columns" && (has("fill") || has("align"));
-      // Whole lines keep their color for cells that are added later.
-      if (rows) next = setRows(next, top, bottom, { fill });
-      if (columns)
-        next = setColumns(next, left, right, {
-          ...(has("fill") && { fill }),
-          ...(has("align") && { align }),
-        });
+      const cells: CellLook = { ...look };
+      // Whole lines keep their look for cells that are added later.
+      if (kind === "rows" && "fill" in look) {
+        next = setRows(next, top, bottom, { fill: look.fill });
+        cells.fill = undefined;
+      }
+      if (kind === "columns" && !empty) {
+        next = setColumns(next, left, right, look);
+        for (const key in cells) cells[key as keyof CellLook] = undefined;
+      }
       return setCells(next, area, (cell) => ({
         ...cell,
-        ...letters,
-        ...(has("fill") && { fill: rows || columns ? undefined : fill }),
-        ...(has("align") && { align: columns ? undefined : align }),
+        ...cells,
         ...(empty && { text: "" }),
       }));
     });
@@ -699,26 +728,33 @@ export class TableSession {
     const { row, column } = writing;
     const layout = layoutOf(piece);
     const words = wordsAt(piece, layout, row, column);
-    const { xs } = layout;
-    const { size } = piece;
+    const { text } = cellOf(piece.rows[row], column);
+    const area = areaAt(piece, row, column);
+    const box = this.toWorld(piece, boxOf(layout, area));
     const room = roomOf(piece);
-    const end = xs[areaAt(piece, row, column).right + 1];
-    const high = Math.max(1, words.text.length) * size * lineHeight;
-    const box = {
-      x: xs[column] + room.x,
-      y: words.middle - high / 2,
-      width: end - xs[column] - room.x * 2,
-      height: high,
-    };
+    const width = box.width - room.x * 2;
+    const { size, long } = lookAt(piece, row, column);
+    const { face } = words;
+    // All of the text can be seen while it is written, over what is below.
+    const way = long === "break" ? long : "wrap";
+    const all = fold(text, width, size, face, way).lines.length;
+    const paper =
+      long !== way && (all > words.text.length || size > words.size);
+    const high = Math.max(1, all) * size * lineHeight;
+    const middle = piece.y + words.middle - high / 2;
     return {
-      ...this.toWorld(piece, box),
+      x: box.x + room.x,
+      y: paper ? box.y + room.y : middle,
+      width,
+      height: high,
       part: `${row}-${column}`,
-      text: cellOf(piece.rows[row], column).text,
+      text,
       align: words.align,
-      color: words.color,
+      color: paper ? readable("#ffffff") : words.color,
       size,
-      face: words.face,
-      paper: false,
+      face,
+      paper,
+      breaks: way === "break",
     };
   }
 
@@ -801,8 +837,9 @@ export class TableSession {
         enter: () => this.insert(shift ? "above" : "below"),
         d: () => this.duplicate(),
         a: () => this.all(),
-        b: () => this.style({ bold: cell?.bold ? undefined : true }),
-        i: () => this.style({ italic: cell?.italic ? undefined : true }),
+        b: () => this.toggle("bold"),
+        i: () => this.toggle("italic"),
+        u: () => this.toggle("underline"),
         backspace: () => this.remove(lines),
         delete: () => this.remove(lines),
         // Nothing else of the board may change while cells are chosen.

@@ -151,10 +151,32 @@ within(
   },
   7,
 );
+const story = "Words that are much longer than the cell they are in. ";
+let styled = laid({
+  ...{ ...table, long: "trim", underline: true },
+  columns: table.columns.map((x, i) => ({
+    ...x,
+    long: ["trim", "cut", "shrink", "break"][i % 4],
+  })),
+  rows: table.rows.map(({ cells }, row) => ({
+    cells: cells.map((_, i) => ({
+      ...{ text: story.repeat(3) + row, size: 12 + (i % 3) * 4 },
+      align: "center",
+    })),
+  })),
+});
+within("12,000 long cells, each with a look: a letter", 5, (i) => {
+  const area = { top: 500, bottom: 500, left: 5, right: 5 };
+  const cell = (cell) => ({ ...cell, text: story + i });
+  styled = laid(setCells(styled, area, cell));
+});
 // Only what can be seen is painted, however many rows there are.
 const paper = new Proxy({}, { get: () => () => {}, set: () => true });
 within("12,000 cells: paint what is seen", 3, (i) =>
   paintTable(paper, table, { x: 0, y: i * 500, width: 1500, height: 900 }, 1),
+);
+within("12,000 long cells, each with a look: paint what is seen", 4, (i) =>
+  paintTable(paper, styled, { x: 0, y: i * 500, width: 1500, height: 900 }, 1),
 );
 
 const scene = new Scene();

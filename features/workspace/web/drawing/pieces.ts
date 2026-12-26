@@ -24,7 +24,7 @@ import { loadFont } from "./fonts";
 import { inkColor, readable } from "./colors";
 import { footOf, type Mark } from "./marks";
 import { forgetLayout, layoutOf, spotOf } from "./mind/layout";
-import { forgetTable } from "./table/layout";
+import { fontsOf, forgetTable } from "./table/layout";
 import { largest, lineHeight, textWidth, wrap, type Align } from "./text";
 
 export { inkColor, readable };
@@ -128,8 +128,9 @@ const highOf = ({ text, size }: Geometry) =>
 function build(piece: Boxed): Geometry {
   // Measured again once the font is there.
   if (piece.type === "mind" || piece.type === "table") {
-    if (piece.font)
-      for (const bold of [false, true]) void loadFont(piece.font, bold);
+    const fonts = piece.type === "table" ? fontsOf(piece) : [piece.font];
+    for (const font of fonts)
+      for (const bold of [false, true]) void loadFont(font, bold);
   } else if ("font" in piece && piece.font)
     void loadFont(piece.font, piece.bold);
   const { width, height } = piece;

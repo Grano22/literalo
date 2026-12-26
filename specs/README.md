@@ -51,3 +51,4 @@
 | [046 Captions and protocol components](046-captions-and-protocols.md) | Implemented |
 | [047 Tables on the board](047-tables.md) | Implemented |
 | [048 Merge cells of a table](048-merge-cells.md) | Implemented |
+| [049 Text settings in tables](049-table-text.md) | Implemented |

@@ -5,6 +5,10 @@ export const lineHeight = 1.25;
 export type Align = "left" | "center" | "right";
 export type Vertical = "top" | "middle" | "bottom";
 export type Face = { font?: string; bold?: boolean; italic?: boolean };
+/** Lines through and below text, which take no room. */
+export type Drawn = Face & { underline?: boolean; strike?: boolean };
+/** Where they are, from the foot of the letters, and how thick, by the size. */
+export const underlined = { underline: 0.1, strike: -0.27, thick: 0.065 };
 /** The font as a canvas and CSS name it. */
 export const faceOf = ({ font, bold, italic }: Face, size: number) =>
   `${italic ? "italic " : ""}${bold ? "700 " : ""}${size}px ${familyOf(font)}`;

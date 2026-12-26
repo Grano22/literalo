@@ -23,7 +23,9 @@ import {
 } from "../features/workspace/web/drawing/table/files.ts";
 import { gripsOf } from "../features/workspace/web/drawing/table/grips.ts";
 import {
+  fontsOf,
   layoutOf,
+  lookAt,
   settled,
   sized,
 } from "../features/workspace/web/drawing/table/layout.ts";
@@ -518,4 +520,136 @@ test("chosen lines are copied, and a table without lines is gone", () => {
   session.all();
   session.remove("rows");
   expect(editor.scene.get(1)).toBeUndefined();
+});
+
+const long = "Everything that people have to know about whales";
+const text = (more) => table({ columns: [{ width: 130 }], ...more });
+const words = (x, at = 0) => layoutOf(x).text[at][0];
+test("long text is wrapped, broken, trimmed, cut or made smaller", () => {
+  const of = (way) => text({ rows: [row([long])], ...(way && { long: way }) });
+  const high = (way) => of(way).height;
+  expect(words(of()).join(" ")).toBe(long);
+  const broken = words(of("break"));
+  expect(broken.join("").replaceAll(" ", "")).toBe(long.replaceAll(" ", ""));
+  expect(broken.length).toBeLessThanOrEqual(words(of()).length);
+  expect(words(of("trim"))).toHaveLength(1);
+  expect(words(of("trim"))[0]).toEndWith("…");
+  const [cut] = words(of("cut"));
+  expect(long.startsWith(cut) && cut.length < long.length).toBe(true);
+  expect(high("trim")).toBeLessThan(high());
+  const { sizes } = layoutOf(of("shrink"));
+  expect(sizes[0][0]).toBeWithin(16 * 0.39, 16);
+  // Whatever is shown, all words stay in the table.
+  expect(wordsOfTable(of("trim"))).toEqual([long]);
+  // Text that fits is left alone, also with lines of its own.
+  for (const way of ["trim", "cut", "shrink", "break"]) {
+    const fits = text({ rows: [row(["Ada"]), row(["a\nb"])], long: way });
+    expect(words(fits)).toEqual(["Ada"]);
+    expect(words(fits, 1).join(" ")).toBe("a b");
+    expect(layoutOf(fits).sizes[0][0]).toBe(16);
+  }
+  // A sign of two parts is never halved.
+  const signs = text({ rows: [row(["🐳".repeat(40)])], long: "cut" });
+  expect(words(signs)[0].isWellFormed()).toBe(true);
+});
+test("trimmed text uses the height that is there", () => {
+  const trim = (cells, more) =>
+    table({ long: "trim", head: undefined, rows: [row(cells, more)] });
+  expect(words(trim([long], { height: 60 }))).toHaveLength(2);
+  const beside = trim([long, { text: long, long: "wrap" }]);
+  const [first, second] = layoutOf(beside).text[0];
+  expect(first.length).toBeLessThanOrEqual(second.length);
+  expect(first.length).toBeGreaterThan(1);
+  // Merged cells have the height of all their rows.
+  const merged = table({
+    ...{ long: "trim", head: undefined },
+    rows: [row([{ text: long, down: 2 }]), row([], { height: 80 })],
+  });
+  expect(words(merged).length).toBeGreaterThan(2);
+  expect(merged.height).toBe(layoutOf(merged).ys[1] + 80);
+});
+test("cells follow their column and the table until they are set", () => {
+  const x = table({
+    ...{ bold: true, align: "right", font: "Lora", long: "trim" },
+    ...{ letterColor: "#111111", vertical: "top" },
+    columns: [
+      { width: 90 },
+      { width: 90, align: "center", bold: false, color: "#aa0000", size: 20 },
+    ],
+    rows: [
+      row([{ text: "a", bold: false }, "b"]),
+      row(["c", "d"]),
+      row(["e", { text: "f", bold: true, font: "Standard", long: "wrap" }]),
+    ],
+  });
+  expect(lookAt(x, 0, 0)).toMatchObject({ bold: false, align: "right" });
+  // The color of a column is not for its header, which may be dark.
+  expect(lookAt(x, 0, 1)).toMatchObject({ bold: true, color: undefined });
+  expect(lookAt(x, 1, 0)).toMatchObject({ bold: true, size: 16, long: "trim" });
+  expect(lookAt(x, 1, 1)).toMatchObject({
+    ...{ bold: false, align: "center", color: "#aa0000", size: 20 },
+    ...{ font: "Lora", vertical: "top" },
+  });
+  expect(lookAt(x, 2, 1)).toMatchObject({ bold: true, long: "wrap" });
+  expect(fontsOf(x).toSorted()).toEqual(["Lora", "Standard"]);
+  const all = sized(x, 2);
+  expect(all.columns[1].size).toBe(40);
+});
+test("text is set for cells, rows, columns and the table", () => {
+  const { editor, session, key } = started();
+  const cell = (r, c) => cellOf(session.piece.rows[r], c);
+  session.pickCell({ row: 0, column: 0 });
+  // The header is bold by itself, so it is switched off.
+  key("b", { metaKey: true });
+  expect(cell(0, 0).bold).toBe(false);
+  key("u", { metaKey: true });
+  expect(session.text.shown).toMatchObject({ underline: true, bold: false });
+  session.pickLine("rows", 2);
+  session.style({ long: "cut", vertical: "bottom" });
+  expect(cell(2, 2)).toEqual({ text: "9", long: "cut", vertical: "bottom" });
+  session.pickLine("columns", 2);
+  session.style({ long: "trim", align: "right" });
+  expect(session.piece.columns[2]).toMatchObject({ long: "trim" });
+  // What was set for its cells before does not stay in the way.
+  expect(cell(2, 2)).toEqual({ text: "9", vertical: "bottom" });
+  session.insert("above");
+  expect(lookAt(session.piece, 1, 2)).toMatchObject({ align: "right" });
+  editor.scene.undo();
+  session.pickLine("rows", 2);
+  session.resetText();
+  expect(session.piece.rows[2].cells[0]).toBe("Lin");
+  expect(session.text.own).toEqual({});
+  session.setText({ color: "#aa0000" });
+  session.setText({ bold: true, long: "shrink" });
+  session.setText({ bold: false, size: undefined });
+  expect(session.piece).toMatchObject({ letterColor: "#aa0000", size: 16 });
+  expect(session.piece.long).toBe("shrink");
+  expect("bold" in session.piece).toBe(false);
+});
+test("all of a trimmed text is there while it is written", () => {
+  const { session } = started({ long: "trim" });
+  session.pickCell({ row: 1, column: 0 });
+  session.write({ row: 1, column: 0 });
+  expect(session.field().paper).toBe(false);
+  session.type(long);
+  const { paper, text, height } = session.field();
+  expect([paper, text]).toEqual([true, long]);
+  expect(height).toBeGreaterThan(40);
+});
+test("text settings are saved with the picture", () => {
+  const one = table({
+    ...{ long: "trim", strike: true },
+    rows: [
+      row(["Name", "Job", "Age"]),
+      row([
+        { text: long, underline: true, font: "Lora", size: 24, bold: false },
+        { text: "x", strike: false, vertical: "top", color: "#aa0000" },
+      ]),
+    ],
+  });
+  const svg = toSvg({ pieces: [one] }, "People", () => geometryOf(one));
+  expect(svg).toContain('text-decoration="underline line-through"');
+  expect(svg).toContain('font-size="24"');
+  expect(svg).toContain("…");
+  expect(fromSvg(svg).pieces[0]).toEqual(JSON.parse(JSON.stringify(one)));
 });

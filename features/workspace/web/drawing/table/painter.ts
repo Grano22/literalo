@@ -1,7 +1,7 @@
 import { spansOf, type Span } from "../../../../../packages/shared/table";
 import { dashes } from "../markup";
 import type { Box } from "../path";
-import { faceOf, lineHeight } from "../text";
+import { faceOf, lineHeight, textWidth, underlined } from "../text";
 import { indexAt, layoutOf, type Place, type Table } from "./layout";
 import { cornerOf, edgeOf, fillOf, outlined, strokesOf, wordsAt } from "./look";
 
@@ -17,7 +17,7 @@ export function paintTable(
 ) {
   const layout = layoutOf(table);
   const { xs, ys } = layout;
-  const { width, height, size } = table;
+  const { width, height } = table;
   const area = {
     top: indexAt(ys, box.y),
     bottom: indexAt(ys, box.y + box.height),
@@ -69,8 +69,7 @@ export function paintTable(
   }
   context.setLineDash([]);
   // Nobody can read it that small.
-  if (size * k >= 3) {
-    const step = size * lineHeight;
+  if (layout.largest * k >= 3) {
     let face = "";
     const spans = spansOf(table);
     const drawn = new Set<Span>();
@@ -83,7 +82,10 @@ export function paintTable(
         const { row, column } = span ?? { row: y, column: x };
         if (!layout.text[row][column].length) continue;
         if (hidden?.row === row && hidden.column === column) continue;
+        if (layout.sizes[row][column] * k < 3) continue;
         const words = wordsAt(table, layout, row, column);
+        const { size } = words;
+        const step = size * lineHeight;
         const font = faceOf(words.face, size);
         if (font !== face) context.font = face = font;
         context.fillStyle = words.color;
@@ -92,6 +94,18 @@ export function paintTable(
         words.text.forEach((line, i) =>
           context.fillText(line, words.x, top + i * step),
         );
+        for (const mark of ["underline", "strike"] as const) {
+          if (!words.face[mark]) continue;
+          words.text.forEach((line, i) => {
+            const wide = textWidth(line, size, words.face);
+            const left = { left: 0, center: wide / 2, right: wide }[
+              words.align
+            ];
+            const y = top + i * step + underlined[mark] * size;
+            const thick = underlined.thick * size;
+            context.fillRect(words.x - left, y, wide, thick);
+          });
+        }
       }
     }
   }

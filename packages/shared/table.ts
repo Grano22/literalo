@@ -9,16 +9,29 @@ const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const on = z.literal(true).optional();
 const align = z.enum(["left", "center", "right"]).optional();
 const words = z.string().max(mostLetters);
+/** What happens to text that is wider than its cell. */
+export const longTexts = ["wrap", "break", "trim", "cut", "shrink"] as const;
+const long = z.enum(longTexts).optional();
+/** Text that differs from the rest of the table. False switches off. */
+const textLook = {
+  font: z.string().max(40).optional(),
+  size: z.number().min(1).max(1000).optional(),
+  color: color.optional(),
+  bold: z.boolean().optional(),
+  italic: z.boolean().optional(),
+  underline: z.boolean().optional(),
+  strike: z.boolean().optional(),
+  align,
+  vertical: z.enum(["top", "middle", "bottom"]).optional(),
+  long,
+};
 /** Cells without a look of their own are only text, because most are. */
 const cell = z.union([
   words,
   z.strictObject({
     text: words,
     fill: color.optional(),
-    color: color.optional(),
-    bold: on,
-    italic: on,
-    align,
+    ...textLook,
     /** How many columns and rows a merged cell covers. */
     across: z.number().int().min(2).max(mostColumns).optional(),
     down: z.number().int().min(2).max(mostRows).optional(),
@@ -33,7 +46,7 @@ export const tableFields = {
     .array(
       z.strictObject({
         width: z.number().min(1).max(1e5),
-        align,
+        ...textLook,
         fill: color.optional(),
         /** A strong line after it. */
         rule: on,
@@ -82,6 +95,9 @@ export const tableFields = {
   lines: z.enum(lineKinds).optional(),
   density: z.enum(densities).optional(),
   round: on,
+  underline: on,
+  strike: on,
+  long,
 };
 const data = z.object(tableFields);
 export type TableData = z.infer<typeof data>;
