@@ -15,6 +15,7 @@ import {
   viewChild,
 } from "@angular/core";
 import { maxAssetSize, type Item } from "../../../../packages/shared";
+import type { Label } from "../../../../packages/shared/board";
 import { DiagramFields } from "../assets/diagram";
 import { License } from "../assets/license";
 import { fileAddress } from "../assets/preview";
@@ -23,6 +24,7 @@ import { label } from "../labels";
 import { toPath } from "../route";
 import { Workspace } from "../workspace";
 import { addressOf } from "./address";
+import { sharedWords, type By } from "./arrange";
 import { BulkNotes, type Bulk } from "./bulk";
 import { CardForm } from "./card-form";
 import { CardPanel } from "./card-panel";
@@ -36,6 +38,7 @@ import {
   type CardKind,
 } from "./cards";
 import type { Part } from "./catalog";
+import { ClusterFields, type Clustering } from "./cluster-fields";
 import { Editor, type Edge, type Letters, type Look } from "./editor";
 import {
   figureOf,
@@ -51,6 +54,7 @@ import { IconPanel, partType } from "./icon-panel";
 import { loadIcon } from "./icons";
 import { ImagePanel, imageType } from "./image-panel";
 import { imagesIn, loadImage, prepare, shrunk, sizeOf } from "./images";
+import { LabelFields } from "./label-fields";
 import { LetterFields } from "./letters";
 import { MindCreate } from "./mind/create";
 import { MindDesk } from "./mind/desk";
@@ -83,6 +87,14 @@ type Shelf = (typeof shelves)[number];
 type Choice = ToolId | Shelf;
 const isShelf = (choice: Choice): choice is Shelf =>
   (shelves as readonly string[]).includes(choice);
+/** All labels of some pieces, each once. */
+const labelsOf = (pieces: Piece[]) => [
+  ...new Map(
+    pieces
+      .flatMap((x) => (x.type !== "link" && x.labels) || [])
+      .map((x) => [x.text, x]),
+  ).values(),
+];
 const preset = figures.filter((x) => x.group === "Shapes").map((x) => x.id);
 type Menu =
   | "figure"
@@ -93,6 +105,8 @@ type Menu =
   | "web"
   | "size"
   | "align"
+  | "cluster"
+  | "label"
   | "grid"
   | "details"
   | "help";
@@ -103,11 +117,13 @@ type Menu =
     BulkNotes,
     CardForm,
     CardPanel,
+    ClusterFields,
     DiagramFields,
     Figures,
     Icon,
     IconPanel,
     ImagePanel,
+    LabelFields,
     LetterFields,
     License,
     MindCreate,
@@ -355,6 +371,9 @@ export class Designer implements OnInit, OnDestroy {
       this.snapping.set(snapping === true);
     } catch {}
     effect(() => {
+      this.editor.scene.author = this.store.me()?.name.slice(0, 120) ?? "";
+    });
+    effect(() => {
       const figures = { on: this.correcting(), ids: [...this.enabled()] };
       const look = { grid: this.grid(), snapping: this.snapping() };
       this.editor.correcting = figures.on;
@@ -457,7 +476,8 @@ export class Designer implements OnInit, OnDestroy {
           [...chosen].every((x) => before.has(x));
         const stays =
           this.menu() === "details" ||
-          (same && ["size", "border", "align"].includes(this.menu() ?? ""));
+          (same &&
+            ["size", "border", "align", "label"].includes(this.menu() ?? ""));
         if (!stays) this.menu.set(null);
       }
       this.revision.update((n) => n + 1);
@@ -548,6 +568,7 @@ export class Designer implements OnInit, OnDestroy {
     };
     const [one] = pieces;
     const single = pieces.length === 1;
+    const units = pieces.length > 1 ? editor.units().length : 1;
     const locked = pieces.some((x) => x.locked);
     const { mind } = editor;
     const inner = mind.outlines();
@@ -555,6 +576,14 @@ export class Designer implements OnInit, OnDestroy {
       ? inner.flatMap(cornersOf)
       : editor.frame()?.corners;
     const box = corners && boundsOf(corners.map(view.toScreen));
+    // The names of clusters stay visible above their objects.
+    if (box && pieces.length > 1)
+      for (const { cluster, x, y } of editor.frames) {
+        const by = box.y - view.toScreen({ x, y }).y;
+        if (!cluster || by < 0 || by > 60) continue;
+        box.y -= by + 24;
+        box.height += by + 24;
+      }
     const correctable = editor.correctable;
     const shown = new Set(
       correctable.map((x) => (x.type === "shape" ? x.figure : "link")),
@@ -573,6 +602,18 @@ export class Designer implements OnInit, OnDestroy {
       chosen: this.chosen(pieces),
       locked,
       grouped: pieces.some((x) => x.group),
+      /** Only one group is chosen, with nothing beside it. */
+      whole: !!one?.group && pieces.every((x) => x.group === one.group),
+      units,
+      // Topics of a map have labels of their own.
+      labelled: pieces.some((x) => x.type !== "link" && x.type !== "mind"),
+      labels: labelsOf(pieces),
+      authors: [
+        ...new Set(
+          pieces.flatMap((x) => (x.type !== "link" && x.author) || []),
+        ),
+      ],
+      signed: pieces.every((x) => x.type === "link" || x.signed),
       writable: single && !locked,
       noted: of("note", "pad") && !of("shape", "card"),
       emptied: of("shape"),
@@ -1237,11 +1278,59 @@ export class Designer implements OnInit, OnDestroy {
   distribute(across: boolean) {
     this.editor.distribute(across);
   }
+  shared = () => sharedWords(this.current());
+  /** The selection with what connected cards say now. */
+  private current = () =>
+    this.editor.pieces.map((x) => (x.type === "card" ? this.live(x) : x));
+  cluster({ by, fragments, framed }: Clustering) {
+    this.menu.set(null);
+    const nameOf = (key: string) => this.clusterName(by, key);
+    const found = this.editor.cluster(
+      by,
+      fragments,
+      framed ? nameOf : undefined,
+    );
+    const list = new Intl.ListFormat(this.locale).format(
+      found.map(({ key, count }) => `${nameOf(key)} (${count})`),
+    );
+    this.message.set(
+      $localize`${found.length}:count: clusters: ${list}:list:`.slice(0, 300),
+    );
+    this.focus();
+  }
+  private clusterName(by: By, key: string) {
+    if (by === "color" && key)
+      return (
+        [...this.notes, ...this.colors()].find((x) => x.value === key)?.name ??
+        key
+      );
+    return (
+      key ||
+      {
+        color: $localize`No color`,
+        font: $localize`Usual font`,
+        author: $localize`No author`,
+        label: $localize`No label`,
+        words: $localize`Everything else`,
+      }[by]
+    );
+  }
+  mark(label: Label, on: boolean) {
+    this.editor.mark(label, on);
+  }
+  /** Labels of the whole board, to use them again. */
+  offeredLabels = () => labelsOf(this.editor.scene.all());
+  sign(on: boolean) {
+    this.editor.sign(on);
+  }
+  authorTitle = (names: string[]) =>
+    $localize`Show the author: ${names.slice(0, 5).join(", ")}:names:`;
   run(
     what:
       | "duplicate"
       | "remove"
       | "connect"
+      | "tidy"
       | "group"
       | "ungroup"
       | "lock"
@@ -1257,6 +1346,7 @@ export class Designer implements OnInit, OnDestroy {
       duplicate: () => (mind.within ? mind.duplicate() : editor.duplicate()),
       remove: () => (mind.within ? mind.remove() : editor.remove()),
       connect: () => editor.connect(),
+      tidy: () => editor.tidy(),
       group: () => editor.group(true),
       ungroup: () => editor.group(false),
       lock: () => editor.lock(true),

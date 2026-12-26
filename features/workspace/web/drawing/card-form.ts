@@ -17,14 +17,15 @@ import {
   validate,
 } from "@angular/forms/signals";
 import { statuses, type Item } from "../../../../packages/shared";
-import { label, spoken } from "../labels";
+import type { Label } from "../../../../packages/shared/board";
+import { label } from "../labels";
 import { Person } from "../person";
+import { LabelFields } from "./label-fields";
 import { Icon } from "./parts";
 import { splitTags, Tags } from "../tags";
 import { Workspace } from "../workspace";
 import { addressOf } from "./address";
 import {
-  cardColors,
   cardKinds,
   cardOf,
   cardWords,
@@ -33,7 +34,6 @@ import {
   signs,
   ticketFields,
   type Card,
-  type CardColor,
   type CardKind,
 } from "./cards";
 
@@ -41,7 +41,7 @@ const fresh = "new";
 /** What a card says. The look of it is changed on the board. */
 @Component({
   selector: "lit-card-form",
-  imports: [FormField, Icon, Person, Tags],
+  imports: [FormField, Icon, LabelFields, Person, Tags],
   templateUrl: "./card-form.html",
 })
 export class CardForm implements OnInit {
@@ -55,26 +55,14 @@ export class CardForm implements OnInit {
   private first = viewChild.required<ElementRef<HTMLElement>>("first");
 
   label = label;
-  spoken = spoken;
   signs = signs;
   kinds = cardKinds.map((id) => ({ id, name: cardWords[id] }));
   statuses = statuses;
-  colors: Record<CardColor, string> = {
-    gray: $localize`Gray`,
-    red: $localize`Red`,
-    orange: $localize`Orange`,
-    yellow: $localize`Yellow`,
-    green: $localize`Green`,
-    blue: $localize`Blue`,
-    purple: $localize`Purple`,
-  };
-  cardColors = cardColors;
   kind = signal<CardKind>("custom");
   /** The ID of the ticket or feature, or that a new one is wanted. */
   record = signal("");
   tags = signal<string | undefined>("");
-  labels = signal<{ text: string; color: CardColor }[]>([]);
-  color = signal<CardColor>("blue");
+  labels = signal<Label[]>([]);
   private model = signal({
     text: "",
     body: "",
@@ -171,14 +159,10 @@ export class CardForm implements OnInit {
       body: all.body || (text ?? "").slice(0, 500),
     }));
   }
-  addLabel(field: HTMLInputElement) {
-    const text = field.value.trim().slice(0, 60);
-    field.value = "";
-    if (!text || this.labels().length >= 20) return;
-    this.labels.update((all) => [
-      ...all.filter((x) => x.text !== text),
-      { text, color: this.color() },
-    ]);
+  addLabel(label: Label) {
+    this.labels.update((all) =>
+      [...all.filter((x) => x.text !== label.text), label].slice(0, 20),
+    );
   }
   removeLabel(text: string) {
     this.labels.update((all) => all.filter((x) => x.text !== text));

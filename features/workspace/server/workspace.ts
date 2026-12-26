@@ -486,10 +486,11 @@ export async function workspace(
   const api = implement(contract).$context<{ owner: string; by: Author }>();
   const handler = new RPCHandler(
     api.router({
-      list: api.list.handler(async ({ context: { owner } }) => {
+      list: api.list.handler(async ({ context: { owner, by } }) => {
         const items = await list(owner);
         return {
           items,
+          me: by,
           current:
             items.find(
               (x) =>

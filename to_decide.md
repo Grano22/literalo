@@ -41,3 +41,7 @@
 - Topics and what was computed for them never change after they were made. Code that changes one in place shows old pictures.
 - Agents keep the IDs of objects and topics that `get_board_objects` returns and ask for them again. They stay the same when a board is saved, but a copied or imported object gets a new one. The wording of the outline is read by language models, not parsed by programs. Those use the format `objects`.
 - Bare topics of a mind map are shown between their lines now. Maps that were saved before look different, unless "Words on lines" is chosen. A branch that would open back to its parent is turned around, but its file keeps the arrangement that was chosen.
+- Boards store the name of the author with each new object, as text. It does not follow when an account is renamed, and whoever can save the board can change it. Older versions of Literalo cannot open boards with labels or authors on objects.
+- Labels are compared by their text. The same text has one color only on one object.
+- The frames of a clustering are marked in the file. The next clustering removes those whose objects are all chosen.
+- `list` of the RPC contract also returns `me`, the name under which changes are recorded.

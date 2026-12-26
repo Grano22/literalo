@@ -336,7 +336,12 @@ export const item = z
 export type Item = z.infer<typeof item>;
 export const contract = {
   list: oc.output(
-    z.object({ items: z.array(item), current: z.uuid().nullable() }),
+    z.object({
+      items: z.array(item),
+      current: z.uuid().nullable(),
+      /** Whose name new records and objects get. */
+      me: author,
+    }),
   ),
   save: oc
     .input(z.object({ key: z.uuid(), item }))

@@ -1112,42 +1112,70 @@
                 <lit-icon name="align" />
               </button>
               @if (menu() === "align") {
-                <div class="board-pop icons">
-                  @for (x of edges; track x.edge) {
+                <div class="board-pop">
+                  <div class="align-grid">
+                    @for (x of edges; track x.edge) {
+                      <button
+                        type="button"
+                        class="icon-button"
+                        [title]="x.name"
+                        [attr.aria-label]="x.name"
+                        (click)="align(x.edge)"
+                      >
+                        <lit-icon [name]="x.edge" />
+                      </button>
+                    }
                     <button
                       type="button"
-                      class="icon-button"
-                      [title]="x.name"
-                      [attr.aria-label]="x.name"
-                      (click)="align(x.edge)"
+                      class="icon-button gaps"
+                      title="Same gaps across"
+                      i18n-title
+                      aria-label="Same gaps across"
+                      i18n-aria-label
+                      [disabled]="state.units < 3"
+                      (click)="distribute(true)"
                     >
-                      <lit-icon [name]="x.edge" />
+                      <lit-icon name="across" />
                     </button>
-                  }
-                  <button
-                    type="button"
-                    class="icon-button"
-                    title="Same gaps across"
-                    i18n-title
-                    aria-label="Same gaps across"
-                    i18n-aria-label
-                    [disabled]="state.boxes < 3"
-                    (click)="distribute(true)"
-                  >
-                    <lit-icon name="across" />
+                    <button
+                      type="button"
+                      class="icon-button gaps"
+                      title="Same gaps down"
+                      i18n-title
+                      aria-label="Same gaps down"
+                      i18n-aria-label
+                      [disabled]="state.units < 3"
+                      (click)="distribute(false)"
+                    >
+                      <lit-icon name="down" />
+                    </button>
+                  </div>
+                  <button type="button" (click)="run('tidy')">
+                    <lit-icon name="tidy" />
+                    <ng-container i18n>Put in a grid</ng-container>
                   </button>
-                  <button
-                    type="button"
-                    class="icon-button"
-                    title="Same gaps down"
-                    i18n-title
-                    aria-label="Same gaps down"
-                    i18n-aria-label
-                    [disabled]="state.boxes < 3"
-                    (click)="distribute(false)"
-                  >
-                    <lit-icon name="down" />
-                  </button>
+                </div>
+              }
+            </div>
+            <div class="board-menu">
+              <button
+                type="button"
+                class="icon-button"
+                title="Cluster"
+                i18n-title
+                aria-label="Cluster"
+                i18n-aria-label
+                [attr.aria-expanded]="menu() === 'cluster'"
+                (click)="open('cluster')"
+              >
+                <lit-icon name="cluster" />
+              </button>
+              @if (menu() === "cluster") {
+                <div class="board-pop wide">
+                  <lit-cluster-fields
+                    [shared]="shared()"
+                    (cluster)="cluster($event)"
+                  />
                 </div>
               }
             </div>
@@ -1163,24 +1191,71 @@
               <lit-icon name="elbow" />
             </button>
           }
-          @if (state.count > 1) {
-            @if (state.grouped) {
-              <button type="button" (click)="run('ungroup')" i18n>
-                Ungroup
-              </button>
-            } @else {
+          @if (state.units > 1 && !state.whole) {
+            <button
+              type="button"
+              class="icon-button"
+              title="Group"
+              i18n-title
+              aria-label="Group"
+              i18n-aria-label
+              (click)="run('group')"
+            >
+              <lit-icon name="group" />
+            </button>
+          }
+          @if (state.grouped) {
+            <button
+              type="button"
+              class="icon-button"
+              title="Ungroup"
+              i18n-title
+              aria-label="Ungroup"
+              i18n-aria-label
+              (click)="run('ungroup')"
+            >
+              <lit-icon name="ungroup" />
+            </button>
+          }
+          @if (state.labelled) {
+            <div class="board-menu">
               <button
                 type="button"
                 class="icon-button"
-                title="Group"
+                title="Labels"
                 i18n-title
-                aria-label="Group"
+                aria-label="Labels"
                 i18n-aria-label
-                (click)="run('group')"
+                [attr.aria-expanded]="menu() === 'label'"
+                (click)="open('label')"
               >
-                <lit-icon name="group" />
+                <lit-icon name="label" />
               </button>
-            }
+              @if (menu() === "label") {
+                <div class="board-pop wide">
+                  <lit-label-fields
+                    key="board-label"
+                    [labels]="state.labels"
+                    [offered]="offeredLabels()"
+                    (add)="mark($event, true)"
+                    (drop)="mark($event, false)"
+                  />
+                </div>
+              }
+            </div>
+          }
+          @if (state.authors.length) {
+            <button
+              type="button"
+              class="icon-button"
+              [title]="authorTitle(state.authors)"
+              aria-label="Show the author"
+              i18n-aria-label
+              [attr.aria-pressed]="state.signed"
+              (click)="sign(!state.signed)"
+            >
+              <lit-icon name="author" />
+            </button>
           }
           <span class="board-line"></span>
           @if (!state.mind?.chosen?.length && !state.mind?.part) {

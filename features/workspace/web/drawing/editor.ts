@@ -7,6 +7,7 @@ import {
   strokesOf,
   type Drawn,
 } from "./correct";
+import { clustersOf, inGrid, type By } from "./arrange";
 import { cardSize, only, type Card } from "./cards";
 import { figures, type Figure } from "./figures";
 import { onFont } from "./fonts";
@@ -39,6 +40,7 @@ import {
   type Piece,
 } from "./pieces";
 import { limit, recognize, type Found } from "./recognize";
+import type { Label } from "../../../../packages/shared/board";
 import type { MindData } from "../../../../packages/shared/mind";
 import { settled } from "./mind/layout";
 import { MindSession } from "./mind/session";
@@ -704,8 +706,10 @@ export class Editor {
     };
     const known = new Set(pieces.map(({ id }) => id));
     return pieces.map((piece): Piece => {
+      // Who makes a copy is its author.
+      const { author: _, ...rest } = piece as Boxed;
       const next = {
-        ...piece,
+        ...(rest as Piece),
         id: other(piece.id),
         z: piece.type === "frame" ? this.scene.below() : this.scene.above(),
         ...(piece.group && { group: other(piece.group) }),
@@ -801,8 +805,62 @@ export class Editor {
     const center = centerOf(this.scene.bounds(this.pieces));
     this.change((piece) => turned(piece, center, angle));
   }
+  /** Everything that moves along with pieces: what lies in a frame. */
+  along(pieces: Piece[]) {
+    const all = new Set(pieces);
+    for (const frame of pieces)
+      if (frame.type === "frame")
+        for (const piece of this.inside(frame)) all.add(piece);
+    return [...all];
+  }
+  private inside(frame: Of<"frame">) {
+    const box = outerOf(frame);
+    return this.scene
+      .within(box)
+      .filter(
+        (x) => !x.locked && x !== frame && holds(box, this.scene.bounds([x])),
+      );
+  }
+  /**
+   * What is arranged as one: single pieces, groups, and frames with what is in
+   * them. When only one group is chosen, its members are meant.
+   */
+  units(pieces = this.pieces): Piece[][] {
+    const free = pieces.filter((x) => !x.locked);
+    const held = new Set(
+      free.flatMap((x) => (x.type === "frame" ? this.inside(x) : [])),
+    );
+    const units = new Map<number, Piece[]>();
+    for (const piece of free) {
+      if (held.has(piece)) continue;
+      // Pieces and groups share their numbers.
+      const key = piece.group ?? piece.id;
+      const known = units.get(key);
+      if (known) known.push(piece);
+      else units.set(key, [piece]);
+    }
+    const all = [...units.values()];
+    const single = all.length === 1 ? all[0].map((x) => [x]) : all;
+    // Links follow what they hold on to.
+    return single.filter((unit) => unit.some(isBoxed));
+  }
+  /** Moves units, each by its own way. */
+  private spread(
+    units: Piece[][],
+    by: (unit: Piece[], i: number) => Point,
+    add: Piece[] = [],
+    drop: number[] = [],
+  ) {
+    const moved = units.flatMap((unit, i) => {
+      const { x, y } = by(unit, i);
+      return x || y ? this.along(unit).map((piece) => move(piece, x, y)) : [];
+    });
+    this.scene.commit([...add, ...moved], drop);
+    this.select(this.selection);
+  }
   align(edge: Edge) {
-    const all = this.scene.bounds(this.pieces);
+    const units = this.units();
+    const all = this.scene.bounds(units.flat());
     const part = {
       left: 0,
       center: 0.5,
@@ -812,12 +870,11 @@ export class Editor {
       bottom: 1,
     }[edge];
     const across = edge === "left" || edge === "center" || edge === "right";
-    this.change((piece) => {
-      if (piece.type === "link") return piece;
-      const box = outerOf(piece);
+    this.spread(units, (unit) => {
+      const box = this.scene.bounds(unit);
       return across
-        ? move(piece, all.x + (all.width - box.width) * part - box.x, 0)
-        : move(piece, 0, all.y + (all.height - box.height) * part - box.y);
+        ? { x: all.x + (all.width - box.width) * part - box.x, y: 0 }
+        : { x: 0, y: all.y + (all.height - box.height) * part - box.y };
     });
   }
   /** Makes the gaps between the pieces equal. */
@@ -825,24 +882,136 @@ export class Editor {
     const [at, size] = across
       ? (["x", "width"] as const)
       : (["y", "height"] as const);
-    const boxes = this.pieces
-      .filter(isBoxed)
-      .map((piece) => ({ id: piece.id, box: outerOf(piece) }))
+    const rows = this.units()
+      .map((unit) => ({ unit, box: this.scene.bounds(unit) }))
       .sort((a, b) => a.box[at] - b.box[at]);
-    if (boxes.length < 3) return;
-    const last = boxes.at(-1)!.box;
-    const whole = last[at] + last[size] - boxes[0].box[at];
-    const used = boxes.reduce((sum, { box }) => sum + box[size], 0);
-    const gap = (whole - used) / (boxes.length - 1);
-    const by = new Map<number, number>();
-    let place = boxes[0].box[at];
-    for (const { id, box } of boxes) {
-      by.set(id, place - box[at]);
+    if (rows.length < 3) return;
+    const start = rows[0].box[at];
+    const end = Math.max(...rows.map(({ box }) => box[at] + box[size]));
+    const used = rows.reduce((sum, { box }) => sum + box[size], 0);
+    const gap = (end - start - used) / (rows.length - 1);
+    let place = start;
+    const ways = rows.map(({ box }) => {
+      const way = place - box[at];
       place += box[size] + gap;
+      return way;
+    });
+    this.spread(
+      rows.map(({ unit }) => unit),
+      (_, i) => (across ? { x: ways[i], y: 0 } : { x: 0, y: ways[i] }),
+    );
+  }
+  /** Units row by row, as they are read now. */
+  private inOrder(units: Piece[][]) {
+    const boxes = new Map(units.map((x) => [x, this.scene.whole(x)]));
+    const sorted = units.sort((a, b) => boxes.get(a)!.y - boxes.get(b)!.y);
+    const rows: Piece[][][] = [];
+    let low = -Infinity;
+    for (const unit of sorted) {
+      const { y, height } = boxes.get(unit)!;
+      if (y < low) rows.at(-1)!.push(unit);
+      else {
+        rows.push([unit]);
+        low = y + height / 2;
+      }
     }
+    return rows.flatMap((row) =>
+      row.sort((a, b) => boxes.get(a)!.x - boxes.get(b)!.x),
+    );
+  }
+  /** Lays the selection in rows and columns. */
+  tidy() {
+    const units = this.inOrder(this.units());
+    const boxes = units.map((x) => this.scene.whole(x));
+    const { x, y } = this.scene.whole(units.flat());
+    const { places } = inGrid(boxes, 24);
+    this.spread(units, (_, i) => ({
+      x: x + places[i].x - boxes[i].x,
+      y: y + places[i].y - boxes[i].y,
+    }));
+    this.reveal();
+  }
+  /** Lays what belongs together side by side. Returns the size of each cluster. */
+  cluster(by: By, fragments: string[], nameOf?: (key: string) => string) {
+    const chosen = this.pieces;
+    // The frames of an earlier clustering go, unless they hold something else.
+    const known = new Set(chosen);
+    const old = this.frames.filter(
+      (x) =>
+        x.cluster &&
+        !x.locked &&
+        this.inside(x).every((y) => known.has(y) || !isBoxed(y)),
+    );
+    const gone = new Set<Piece>(old);
+    const units = this.inOrder(this.units(chosen.filter((x) => !gone.has(x))));
+    if (units.length < 2) return [];
+    const { x, y } = this.scene.whole(units.flat());
+    const says = (x: Piece) => (x.type === "card" ? this.renderer.live(x) : x);
+    const clusters = clustersOf(units, by, fragments, says).map(
+      ([key, units]) => {
+        const boxes = units.map((unit) => this.scene.whole(unit));
+        return { key, units, boxes, ...inGrid(boxes, 24) };
+      },
+    );
+    // Frames need room for their names.
+    const edge = 28;
+    const columns = clusters.length < 5 ? clusters.length : 0;
+    const { places } = inGrid(clusters, nameOf ? 100 : 80, columns);
+    const ways = new Map<Piece[], Point>();
+    const frames: Piece[] = [];
+    clusters.forEach(({ key, units, boxes, width, height, ...inner }, i) => {
+      const at = { x: x + places[i].x, y: y + places[i].y };
+      units.forEach((unit, j) =>
+        ways.set(unit, {
+          x: at.x + inner.places[j].x - boxes[j].x,
+          y: at.y + inner.places[j].y - boxes[j].y,
+        }),
+      );
+      if (nameOf)
+        frames.push({
+          type: "frame",
+          id: this.scene.nextId(),
+          z: this.scene.below(),
+          x: at.x - edge,
+          y: at.y - edge,
+          width: width + edge * 2,
+          height: height + edge * 2,
+          text: nameOf(key),
+          cluster: true,
+        });
+    });
+    this.selection = new Set(units.flat().map(({ id }) => id));
+    this.spread(
+      units,
+      (unit) => ways.get(unit)!,
+      frames,
+      old.map(({ id }) => id),
+    );
+    this.reveal();
+    return clusters.map(({ key, units }) => ({ key, count: units.length }));
+  }
+  /** Shows the selection when a part of it left the view. */
+  private reveal() {
+    const box = this.scene.whole(this.pieces);
+    if (!holds(this.view.box, box)) this.view.fit(grown(box, 60));
+  }
+  /** Puts a label on the selection, or takes it off. */
+  mark(label: Label, on: boolean) {
     this.change((piece) => {
-      const way = by.get(piece.id) ?? 0;
-      return across ? move(piece, way, 0) : move(piece, 0, way);
+      if (piece.type === "link" || piece.type === "mind") return piece;
+      const { labels = [], ...rest } = piece;
+      const others = labels.filter(({ text }) => text !== label.text);
+      if (on && others.length >= 20) return piece;
+      const next = on ? [...others, label] : others;
+      return { ...rest, ...(next.length && { labels: next }) } as Piece;
+    });
+  }
+  /** Shows or hides who added the selection. */
+  sign(on: boolean) {
+    this.change((piece) => {
+      if (piece.type === "link") return piece;
+      const { signed: _, ...rest } = piece;
+      return (on ? { ...rest, signed: true } : rest) as Piece;
     });
   }
   /** Joins the selected pieces with links, one after another. */

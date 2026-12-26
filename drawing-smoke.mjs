@@ -692,6 +692,38 @@ export async function checkNotes(p, shot) {
   );
   assert.equal(new Set(all.map((x) => x.fill)).size, 3);
 
+  // They are labelled, signed, grouped and clustered, each in one step.
+  const undo = () => p.keyboard.press(mod + "+z");
+  await act("Labels").click();
+  await p.getByRole("textbox", { name: "Labels" }).fill("Ryzyko");
+  await p.keyboard.press("Enter");
+  await until("labels", (all) =>
+    all.every((x) => x.labels?.[0].text === "Ryzyko"),
+  );
+  await act("Show the author").click();
+  await until("authors", (all) => all.every((x) => x.author && x.signed));
+  await act("Cluster").click();
+  const clusters = designer.locator("lit-cluster-fields");
+  await clusters.getByRole("button", { name: "Color", exact: true }).click();
+  await until(
+    "clusters",
+    (all) => all.filter((x) => x.type === "frame").length === 3,
+  );
+  await designer.getByText(/^3 clusters: /).waitFor();
+  await shot("board-clusters");
+  await undo();
+  await until("no frames", (all) => all.length === 3);
+  await act("Align").click();
+  await act("Align top").click();
+  await until("aligned", (all) => new Set(all.map((x) => x.y)).size === 1);
+  await undo();
+  await act("Group").click();
+  await until("grouped", ([one]) => one.group);
+  await act("Ungroup").click();
+  await until("ungrouped", ([one]) => !one.group);
+  for (let i = 0; i < 4; i++) await undo();
+  await until("as before", ([one]) => !one.labels && !one.signed);
+
   // All three get another font, which is also measured.
   await act("Font").click();
   await button("Text at the top").click();

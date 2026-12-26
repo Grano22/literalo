@@ -20,6 +20,7 @@ import {
 } from "./path";
 import { loadFont } from "./fonts";
 import { inkColor, readable } from "./colors";
+import { footOf, type Mark } from "./marks";
 import { forgetLayout, layoutOf, spotOf } from "./mind/layout";
 import { largest, lineHeight, textWidth, wrap, type Align } from "./text";
 
@@ -79,7 +80,9 @@ export type Lettered = Exclude<
 /** Where the lines of a text start, end or have their middle. */
 export function lettersAt(piece: Lettered, geometry: Geometry) {
   const text = piece.type === "text";
-  const { width, height } = piece;
+  const { width } = piece;
+  // Labels take the lower part of a note.
+  const height = piece.height - footOf(piece);
   const align: Align = piece.align ?? (text ? "left" : "center");
   const edge = text ? 0 : (width - spaceOf(piece)) / 2;
   const x = { left: edge, center: width / 2, right: width - edge }[align];
@@ -93,7 +96,7 @@ export function lettersAt(piece: Lettered, geometry: Geometry) {
   const way = "vertical" in piece ? piece.vertical : undefined;
   const center = (height + top) / 2;
   let middle = center + (way === "top" ? -free : way === "bottom" ? free : 0);
-  if (isPicture(piece)) middle = height + 6 + high / 2;
+  if (isPicture(piece)) middle = piece.height + 6 + high / 2;
   const color =
     piece.type === "text"
       ? piece.color
@@ -123,7 +126,8 @@ function build(piece: Boxed): Geometry {
     size = piece.size;
     if (words) text = wrap(words, spaceOf(piece), size, piece);
   } else if (piece.type === "note" || piece.type === "pad") {
-    const high = height * (piece.type === "note" ? 0.86 : 1 - strip * 2.4);
+    const room = height - footOf(piece);
+    const high = room * (piece.type === "note" ? 0.86 : 1 - strip * 2.4);
     size = piece.size ?? largest(words, spaceOf(piece), high, piece);
     if (words) text = wrap(words, spaceOf(piece), size, piece);
   } else if (isPicture(piece)) {
@@ -183,8 +187,22 @@ export function fitted(piece: Of<"text">): Of<"text"> {
       );
   return { ...piece, width, height: lines.length * piece.size * lineHeight };
 }
-/** Everything that gets painted, with line widths, heads and text. */
-export function inkOf(piece: Piece, geometry: Geometry): Box {
+/** The straight box around marks, which turn with their piece. */
+export const markBox = (piece: Boxed, marks: Mark[]) =>
+  boundsOf(marks.flatMap(cornersOf).map((point) => toWorld(piece, point)));
+/** Everything that gets painted, also what is below the piece. */
+export function inkOf(
+  piece: Piece,
+  geometry: Geometry,
+  marks: Mark[] = [],
+): Box {
+  const ink = ownInk(piece, geometry);
+  if (!marks.length || piece.type === "link") return ink;
+  const below = grown(markBox(piece, marks), 2);
+  return boundsOf([...cornersOf(ink), ...cornersOf(below)]);
+}
+/** What gets painted of the piece itself: lines, heads and text. */
+function ownInk(piece: Piece, geometry: Geometry): Box {
   const high = geometry.text.length * geometry.size * lineHeight;
   if (piece.type === "link") {
     const { x, y, width, height } = boundsOf(geometry.lines.flat());

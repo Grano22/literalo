@@ -4,6 +4,7 @@ import { RPCLink } from "@orpc/client/fetch";
 import type { ContractRouterClient } from "@orpc/contract";
 import {
   contract,
+  type Author,
   type FeaturePatch,
   type Item,
 } from "../../../packages/shared";
@@ -14,6 +15,8 @@ export type OwnerAccount = { id: string; name: string; email: string };
 @Injectable({ providedIn: "root" })
 export class Workspace {
   items = signal<Item[]>([]);
+  /** Who changes records, which can be an administrator for someone else. */
+  me = signal<Author | null>(null);
   ownerAccounts = signal<Record<string, OwnerAccount>>({});
   /** Owners that no longer belong to a verified account. */
   missingOwners = signal<ReadonlySet<string>>(new Set());
@@ -60,6 +63,7 @@ export class Workspace {
     const result = await client.list();
     if (n === this.sequence) {
       this.items.set(result.items);
+      this.me.set(result.me);
       void this.resolveOwners(result.items);
     }
     return result.current;

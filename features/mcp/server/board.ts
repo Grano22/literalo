@@ -117,13 +117,14 @@ function matches(piece: Piece, query?: string) {
           piece.assignee,
           piece.owner,
           ...(piece.tags ?? []),
-          ...(piece.labels ?? []).map((x) => x.text),
         ]
       : piece.type === "pad"
         ? piece.notes
         : [];
-  const href = "href" in piece ? piece.href : undefined;
-  return has(query, piece.text, kindOf(piece), href, ...more);
+  if (piece.type === "link") return has(query, piece.text, kindOf(piece));
+  const labels = (piece.labels ?? []).map((x) => x.text);
+  const { text, href, author } = piece;
+  return has(query, text, kindOf(piece), href, author, ...labels, ...more);
 }
 const found = ({ topics }: Of<"mind">, query: string) =>
   topics.filter(({ text, note, remark, labels, assignee, href }) =>
@@ -175,12 +176,13 @@ function wordsOf(piece: Boxed) {
     kindOf(piece),
     text ? quoted(text) : "(no text)",
   ];
+  const labels = (piece.labels ?? []).map((x) => `[${line(x.text)}]`);
   if (piece.type === "card") {
-    const { status, labels, tags, from, to, assignee, owner, record } = piece;
+    const { status, tags, from, to, assignee, owner, record } = piece;
     words.push(
       ...[
         status && `(${status})`,
-        ...(labels ?? []).map((x) => `[${x.text}]`),
+        ...labels,
         ...(tags ?? []).map((x) => "#" + x.replace(/\s+/g, "-")),
         (from || to) && `${from ?? ""}..${to ?? ""}`,
         assignee && "@" + assignee,
@@ -189,9 +191,11 @@ function wordsOf(piece: Boxed) {
       ].filter((x): x is string => !!x),
     );
   }
+  if (piece.type !== "card") words.push(...labels);
   if (piece.type === "image") words.push(`[asset ${piece.asset}]`);
   if (piece.href) words.push(`<${piece.href}>`);
   if (piece.group) words.push(`(group ${piece.group})`);
+  if (piece.author) words.push(`(by ${line(piece.author)})`);
   return words.join(" ");
 }
 function pathTo(tree: Tree, id: number) {
@@ -310,10 +314,11 @@ export function objectsOf(pieces: Piece[], ask: Question): object[] {
       frame: frames.get(piece.id)?.id,
       group: piece.group,
       href: piece.href,
+      labels: piece.labels?.map((x) => x.text),
+      author: piece.author,
       ...(piece.type === "card" && {
         body: piece.body,
         status: piece.status,
-        labels: piece.labels?.map((x) => x.text),
         tags: piece.tags,
         from: piece.from,
         to: piece.to,

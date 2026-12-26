@@ -24,6 +24,7 @@ export const cardColors = [
   "purple",
 ] as const;
 export type CardColor = (typeof cardColors)[number];
+export type Label = { text: string; color: CardColor };
 
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const spot = z.number().min(-1e6).max(1e6);
@@ -31,6 +32,11 @@ const length = z.number().min(1).max(1e6);
 const words = z.string().max(5000);
 const path = z.string().max(200_000).regex(pathPattern);
 const size = z.number().min(2).max(2000);
+const tag = z.string().min(1).max(60);
+const name = z.string().min(1).max(120);
+const labels = z
+  .array(z.strictObject({ text: tag, color: z.enum(cardColors) }))
+  .max(20);
 const base = {
   id: z.number().int().min(1),
   /** The order. Higher ones cover lower ones. */
@@ -47,6 +53,11 @@ const box = {
   angle: z.number().min(-360).max(360).optional(),
   /** The web page it leads to. */
   href: z.string().max(2000).refine(isAddress).optional(),
+  /** What people sort objects by. */
+  labels: labels.optional(),
+  /** Who put it on the board, and whether that is shown. */
+  author: name.optional(),
+  signed: z.literal(true).optional(),
 };
 const line = {
   color,
@@ -70,8 +81,6 @@ const letters = {
 const letterColor = color.optional();
 /** Where text is in its box, from top to bottom. Usually in the middle. */
 const vertical = z.enum(["top", "middle", "bottom"]).optional();
-const tag = z.string().min(1).max(60);
-const name = z.string().min(1).max(120);
 const end = z.strictObject({
   x: spot,
   y: spot,
@@ -179,10 +188,6 @@ const piece = z.discriminatedUnion("type", [
     text: words.optional(),
     body: words.optional(),
     status: z.string().max(100).optional(),
-    labels: z
-      .array(z.strictObject({ text: tag, color: z.enum(cardColors) }))
-      .max(20)
-      .optional(),
     tags: z.array(tag).max(30).optional(),
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
@@ -201,6 +206,8 @@ const piece = z.discriminatedUnion("type", [
     ...box,
     type: z.literal("frame"),
     text: words.optional(),
+    /** Drawn around a cluster, so the next clustering replaces it. */
+    cluster: z.literal(true).optional(),
   }),
   z.strictObject({
     ...base,

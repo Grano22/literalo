@@ -1,18 +1,21 @@
 import { Grid } from "./grid";
 import { boundsOf, cornersOf, overlap, type Box, type Point } from "./path";
+import { marksOf, type Mark } from "./marks";
 import {
   forget,
   inkOf,
+  markBox,
   outerOf,
   resolve,
   touches,
+  type Boxed,
   type Geometry,
   type Piece,
 } from "./pieces";
 
 /** One piece before and after. Without `before` it is new, without `after` gone. */
 type Change = { before?: Piece; after?: Piece };
-type Entry = { piece: Piece; geometry: Geometry; ink: Box };
+type Entry = { piece: Piece; geometry: Geometry; marks: Mark[]; ink: Box };
 const byOrder = (a: Piece, b: Piece) => a.z - b.z || a.id - b.id;
 
 /**
@@ -32,6 +35,8 @@ export class Scene {
   private last = 0;
   private highest = 0;
   private lowest = 0;
+  /** Who adds what is new. */
+  author = "";
   /** Receives the areas that look different now. */
   changed: (areas: Box[]) => void = () => {};
 
@@ -56,6 +61,10 @@ export class Scene {
   get = (id?: number | null) => this.entries.get(id ?? 0)?.piece;
   geometry(id: number) {
     return this.entries.get(id)!.geometry;
+  }
+  /** What is on or below a piece, such as its labels. */
+  marks(id: number) {
+    return this.entries.get(id)!.marks;
   }
   all() {
     return (this.sorted ??= [...this.entries.values()]
@@ -115,6 +124,14 @@ export class Scene {
       ),
     );
   }
+  /** The same with what is below the pieces, which needs room as well. */
+  whole(pieces: Piece[]) {
+    const boxes = pieces.flatMap((piece) => {
+      const marks = piece.type === "link" ? [] : this.marks(piece.id);
+      return marks.length ? markBox(piece as Boxed, marks) : [];
+    });
+    return boundsOf([this.bounds(pieces), ...boxes].flatMap(cornersOf));
+  }
   load(pieces: Piece[]) {
     this.apply(
       pieces,
@@ -150,6 +167,9 @@ export class Scene {
     const step: Change[] = [];
     for (const [id, before] of this.open) {
       const after = this.get(id);
+      // Only set here, so no tool can forget it. Nobody else knows it yet.
+      if (!before && after && after.type !== "link" && this.author)
+        after.author ??= this.author;
       if (before !== after) step.push({ before, after });
     }
     this.open.clear();
@@ -224,8 +244,9 @@ export class Scene {
   }
   private put(piece: Piece, areas: Box[]) {
     const geometry = resolve(piece, this.get);
-    const ink = inkOf(piece, geometry);
-    this.entries.set(piece.id, { piece, geometry, ink });
+    const marks = piece.type === "link" ? [] : marksOf(piece, geometry);
+    const ink = inkOf(piece, geometry, marks);
+    this.entries.set(piece.id, { piece, geometry, marks, ink });
     this.grid.add(piece.id, ink);
     if (piece.type === "link")
       for (const { piece: held } of [piece.from, piece.to])

@@ -11,6 +11,7 @@ import { iconMarkup, iconOf } from "./icons";
 import type { Embedded } from "./images";
 import { cardUi } from "./cards";
 import { mindMarkup } from "./mind/markup";
+import { marksOf } from "./marks";
 import { left } from "./pads";
 import { shade } from "./peel";
 import {
@@ -83,6 +84,14 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
   if (piece.type === "ui") body = markupOf(piece);
   else if (piece.type === "card") body = markupOf(cardUi(piece));
   else body += text();
+  for (const mark of marksOf(piece, geometry)) {
+    const { x, y, width, height, size, fill, inset } = mark;
+    if (fill)
+      body += `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" rx="${round(height * 0.3)}" fill="${fill}"/>`;
+    const middle = y + height / 2 - size * 0.05;
+    const line = { text: [mark.text], size };
+    body += words(line, x + inset, middle, mark.color, "left", mark);
+  }
   if (piece.href) {
     const { x, y } = signAt(piece);
     body = `<a href="${escape(piece.href)}" target="_blank" rel="noopener noreferrer">${body}<g transform="translate(${round(x)} ${round(y)})"><circle r="${signSize}" fill="${signColor}"/><path d="${signPath}" fill="none" stroke="#ffffff" stroke-width="1.8"/></g></a>`;
@@ -102,7 +111,10 @@ export function toSvg(
   images: Embedded = new Map(),
 ) {
   const ink = boundsOf(
-    pieces.flatMap((x) => cornersOf(inkOf(x, geometry(x.id)))),
+    pieces.flatMap((x) => {
+      const marks = x.type === "link" ? [] : marksOf(x, geometry(x.id));
+      return cornersOf(inkOf(x, geometry(x.id), marks));
+    }),
   );
   const box = format
     ? boundaryOf(format, region)

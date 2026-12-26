@@ -112,6 +112,26 @@ describe("boards for agents", () => {
       ...{ frame: 2, note: 3, card: 1, shape: 1, mind: 1, link: 2 },
     });
   });
+  test("labels and authors are read and searched", () => {
+    const labels = [{ text: "Too risky", color: "red" }];
+    const sorted = file(
+      [
+        { ...note(1, 0, 0, "Ship"), labels, author: "Ann Lee", signed: true },
+        note(2, 300, 0, "Wait"),
+      ],
+      "labels",
+    );
+    const ship = "- 1. note “Ship” [Too risky] (by Ann Lee)";
+    expect(rowsOf(sorted, {})).toEqual([ship, "- 2. note “Wait”"]);
+    for (const query of ["risky", "ann"])
+      expect(rowsOf(sorted, { query })).toEqual([ship]);
+    expect(objectsOf(sorted, { query: "ann" })).toEqual([
+      {
+        ...{ id: 1, type: "note", kind: "note", text: "Ship" },
+        ...{ labels: ["Too risky"], author: "Ann Lee" },
+      },
+    ]);
+  });
   test("gives objects without their looks", () => {
     const objects = objectsOf(board, {});
     expect(objects).toHaveLength(10);

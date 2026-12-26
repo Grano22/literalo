@@ -49,6 +49,17 @@ const icons = {
   unlock: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 7.5-2",
   delete: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5",
   group: "M4 4h9v9H4z M11 11h9v9h-9z",
+  ungroup:
+    "M4 4h7v7H4z M13 13h7v7h-7z M15 4h.01 M20 4h.01 M20 9h.01 M4 15h.01 M4 20h.01 M9 20h.01",
+  tidy: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
+  cluster:
+    "M3 7V4a1 1 0 0 1 1-1h3 M17 3h3a1 1 0 0 1 1 1v3 M21 17v3a1 1 0 0 1-1 1h-3 M7 21H4a1 1 0 0 1-1-1v-3 M7 8h4v4H7z M14 8h3v4h-3z M7 15h4v2H7z",
+  label:
+    "M3 4v7l9.500 9.500a1 1 0 0 0 1.400 0l6.600-6.600a1 1 0 0 0 0-1.400L11 3H4a1 1 0 0 0-1 1z M7.500 7.500h.01",
+  author:
+    "M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M2 20c0-4 3-6 7-6 M13 21l1-4 6-6 3 3-6 6z",
+  react:
+    "M20 11a8.500 8.500 0 1 1-7-7 M8 14.500c2 2.500 5.500 2.500 7.500 0 M9 9.500h.01 M14 9.500h.01 M19 2v6 M16 5h6",
   align: "M4 3v18 M8 6h12v4H8z M8 14h7v4H8z",
   wand: "M4 20 15 9 M14 4v3 M20 10h-3 M19 5l-2 2 M12.5 11.5l-2-2",
   line: "M4 7h16 M4 12h16 M4 18h16",

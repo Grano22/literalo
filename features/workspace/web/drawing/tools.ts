@@ -171,20 +171,6 @@ function select(editor: Editor): Tool {
     editor.busy = false;
     editor.refresh();
   };
-  /** Everything that moves along: groups, and what lies in a frame. */
-  const along = (pieces: Piece[]) => {
-    const all = new Set(pieces);
-    for (const frame of pieces)
-      if (frame.type === "frame")
-        for (const piece of scene.within(outerOf(frame)))
-          if (
-            !piece.locked &&
-            piece !== frame &&
-            holds(outerOf(frame), scene.bounds([piece]))
-          )
-            all.add(piece);
-    return [...all];
-  };
   const snapTo = (moving: Piece[]) => {
     const own = new Set(moving);
     const others = scene
@@ -316,7 +302,7 @@ function select(editor: Editor): Tool {
       const chosen = editor.pieces.filter((piece) => !piece.locked);
       if (handle) {
         editor.busy = true;
-        drag = pull(handle, along(chosen));
+        drag = pull(handle, editor.along(chosen));
         // Dragging the dot of a side needs a way, a click does nothing.
         return;
       }
@@ -366,7 +352,7 @@ function select(editor: Editor): Tool {
       drag = (press) => {
         // The copy stays and the original is pulled away, which looks the same.
         if (alt) editor.copies(moving);
-        drag = moveBy(along(moving));
+        drag = moveBy(editor.along(moving));
         drag(press);
       };
     },

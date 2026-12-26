@@ -1,6 +1,7 @@
 import { cornersOf, type Box, type Point } from "./path";
 import { iconPicture, loadIcon } from "./icons";
 import { cardUi, type Card } from "./cards";
+import type { Mark } from "./marks";
 import { left, under } from "./pads";
 import { paintSheet, shade, Sheets } from "./peel";
 import {
@@ -314,6 +315,8 @@ export class Renderer {
     if (piece.id === this.sheets.flying) return;
     this.enter(context, piece, k, px, py);
     this.body(context, piece, geometry, k);
+    const marks = this.scene.marks(piece.id);
+    if (marks.length) this.marks(context, marks, k);
     if (piece.href && k * signSize > 3) this.sign(context, piece);
   }
   private body(
@@ -409,6 +412,28 @@ export class Renderer {
         this.picture(context, mark, key, source, k);
       },
     });
+  }
+  private marks(context: CanvasRenderingContext2D, marks: Mark[], k: number) {
+    context.textAlign = "left";
+    for (const mark of marks) {
+      const { x, y, width, height, size } = mark;
+      if (mark.fill) {
+        context.fillStyle = mark.fill;
+        context.beginPath();
+        context.roundRect(x, y, width, height, height * 0.3);
+        context.fill();
+        if (mark.edge) {
+          context.strokeStyle = mark.edge;
+          context.lineWidth = size / 11;
+          context.stroke();
+        }
+      }
+      // Nobody can read it that small.
+      if (size * k < 3) continue;
+      context.font = faceOf(mark, size);
+      context.fillStyle = mark.color;
+      context.fillText(mark.text, x + mark.inset, y + height / 2 + size * 0.35);
+    }
   }
   /** Shows that a piece leads somewhere. */
   private sign(context: CanvasRenderingContext2D, piece: Boxed) {
