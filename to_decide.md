@@ -51,5 +51,6 @@
 - An installation with an older version removes reactions from records that it syncs.
 - Older versions of Literalo cannot open boards with ribbons, captions at the top or hidden captions. Hidden captions keep their words in the file, and agents read them.
 - Older versions of Literalo cannot open boards with tables either. Rows and columns have no ID of their own, so agents name a row by its number, and that changes when rows are moved.
+- Merged cells are kept as the number of rows and columns of their first cell. What does not fit is cut when a file is read. Titles of the first tables, stored as `section`, are read as a subheader with one merged cell and saved the new way. Older versions of Literalo cannot open such boards.
 - A strong line of a table is kept with the row or column before it. Moving or sorting that one leaves the line where it is.
 - Copied text with the same number of tabs in every line, or a Markdown table, becomes a table on the board. Before, it became sticky notes or a text.

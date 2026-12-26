@@ -50,3 +50,4 @@
 | [045 Reactions on the board](045-reactions.md) | Implemented |
 | [046 Captions and protocol components](046-captions-and-protocols.md) | Implemented |
 | [047 Tables on the board](047-tables.md) | Implemented |
+| [048 Merge cells of a table](048-merge-cells.md) | Implemented |

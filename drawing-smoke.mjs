@@ -1033,6 +1033,9 @@ export async function checkTables(p, shot) {
   await says("Name,Job,Age/Lin,Music,/Bo,,/Ada,Math,36");
   await drag(at(table.width - 40, -12), at(20, -12));
   await says("Age,Name,Job/,Lin,Music/,Bo,/36,Ada,Math");
+  // A double click on a bar only chooses, and does not begin a text.
+  await p.mouse.dblclick(...at(-12, high * 1.5));
+  assert.equal(await designer.locator("textarea.board-field").count(), 0);
   // A plus between two bars, and the bars at the end.
   await p.mouse.click(...at(-12, high * 2));
   await until("row between", (x) => x.rows.length === 5);
@@ -1051,10 +1054,40 @@ export async function checkTables(p, shot) {
   await act("Strong line below").click();
   await until("strong line", (x) => x.rows[1].rule);
   await act("Row").click();
-  await act("Insert a title above").click();
+  await act("Insert a subheader above").click();
   await designer.locator("textarea:focus").fill("People");
   await p.keyboard.press("Enter");
-  await until("title", (x) => x.rows[1].section && x.rows[2].rule);
+  await until("subheader", (x) => x.rows[1].sub && x.rows[2].rule);
+  // It has all columns until they are merged, in even groups only.
+  const middle = (row, column) => {
+    const before = table.columns.slice(0, column);
+    const start = before.reduce((sum, x) => sum + x.width, column && 60);
+    return at(start + 20, high * (row + 0.5));
+  };
+  await p.mouse.click(...middle(1, 0));
+  for (let i = 0; i < 2; i++) await p.keyboard.press("Shift+ArrowRight");
+  await act("Merge").click();
+  await designer.getByText("A subheader is merged in even groups").waitFor();
+  await p.keyboard.press("Shift+ArrowRight");
+  await act("Merge").click();
+  await until("title", (x) => x.rows[1].cells[0].across === 4);
+  // Other cells are merged freely, and a row less makes them smaller.
+  await p.mouse.click(...middle(2, 1));
+  for (let i = 0; i < 2; i++) await p.keyboard.press("Shift+ArrowDown");
+  await act("Merge").click();
+  await until("merged", (x) => x.rows[2].cells[1].down === 3);
+  const status = designer.getByRole("status");
+  await status.getByText("Row 3, column 2: Lin").waitFor();
+  await shot("designer-table-merged");
+  await p.mouse.click(...at(-12, high * 2.5));
+  await p.keyboard.press("Delete");
+  await until("smaller", (x) => x.rows[2].cells[1].down === 2);
+  await p.keyboard.press("ControlOrMeta+z");
+  await until("whole again", (x) => x.rows[2].cells[1].down === 3);
+  await p.mouse.click(...middle(2, 1));
+  await act("Split").click();
+  await until("split", (x) => !x.rows[2].cells[1].down);
+  await p.mouse.click(...middle(2, 0));
   await act("Column").click();
   await act("Sort A to Z").click();
   await act("Look").click();

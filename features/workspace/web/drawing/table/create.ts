@@ -8,7 +8,7 @@ import { readTable, type Read } from "./files";
 
 export type NewTable = TableData & { size: number };
 const width = 150;
-const title = (text: string): Row => ({ cells: [text], section: true });
+const title = (text: string): Row => ({ cells: [text], sub: true });
 const rowsOf = (...rows: Cell[][]): Row[] => rows.map((cells) => ({ cells }));
 const base = { size: 16, head: true, round: true } as const;
 /** An empty table, or one with cells that were read somewhere else. */

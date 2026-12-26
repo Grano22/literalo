@@ -1,6 +1,8 @@
 import {
+  areaAt,
   bodyOf,
   cellOf,
+  spansOf,
   mostLetters,
   textsOf,
   type Row,
@@ -21,6 +23,13 @@ import {
   emptyRow,
   fillIn,
   landed,
+  merge,
+  mergeProblem,
+  type MergeProblem,
+  placeFor,
+  split,
+  tidy,
+  wholeArea,
   moveColumns,
   moveRows,
   setCells,
@@ -46,7 +55,7 @@ import { wordsAt } from "./look";
 export type Kind = "cells" | "rows" | "columns";
 type Range = { kind: Kind; from: Place; to: Place };
 /** The look of cells, rows or columns, whatever is chosen. */
-export type CellLook = Partial<Omit<StyledCell, "text">>;
+export type CellLook = Partial<Omit<StyledCell, "text" | "across" | "down">>;
 
 /**
  * What is chosen inside of a table, and everything that changes it. It knows
@@ -62,7 +71,11 @@ export class TableSession {
   over?: Grip;
   /** Where moved rows or columns would go. */
   drop?: { rows: boolean; at: number };
+  /** Tells people why some cells cannot be merged. */
+  refused = (_: MergeProblem) => {};
   private last?: number;
+  /** Whether the last two presses were on the bars around the table. */
+  private pressed = [false, false];
 
   constructor(private editor: Editor) {}
 
@@ -96,14 +109,15 @@ export class TableSession {
       kind === "rows",
       last.column,
     );
-    return { top, bottom, left, right };
+    const area = { top, bottom, left, right };
+    return kind === "cells" ? wholeArea(piece, area) : area;
   }
   /** The first chosen cell with what it says. */
   get cell() {
     const { area, piece } = this;
     if (!area || !piece) return;
-    const row = piece.rows[area.top];
-    return cellOf(row, row.section ? 0 : area.left);
+    const { top, left } = areaAt(piece, area.top, area.left);
+    return cellOf(piece.rows[top], left);
   }
   /** Forgets what is gone, such as after another piece was selected. */
   follow() {
@@ -151,14 +165,18 @@ export class TableSession {
   });
   private placeAt(piece: Table, { x, y }: Point): Place {
     const { xs, ys } = layoutOf(piece);
-    const row = indexAt(ys, y - piece.y);
-    const section = piece.rows[row].section;
-    return { row, column: section ? 0 : indexAt(xs, x - piece.x) };
+    const [row, column] = [indexAt(ys, y - piece.y), indexAt(xs, x - piece.x)];
+    return this.firstOf(piece, { row, column });
+  }
+  /** Where the cell begins that covers a place. */
+  private firstOf(piece: Table, { row, column }: Place): Place {
+    const { top, left } = areaAt(piece, row, column);
+    return { row: top, column: left };
   }
   change(run: (table: Table) => Table, range = this.range) {
     const { piece, editor } = this;
     if (!piece || piece.locked) return;
-    const next = run(piece);
+    const next = tidy(run(piece));
     if (next !== piece) editor.scene.commit([settled(next)]);
     this.over = undefined;
     this.range = range;
@@ -216,7 +234,7 @@ export class TableSession {
     if (what === "above") this.addRow(above, many);
     else if (what === "below") this.addRow(below, many);
     else if (what === "title") {
-      this.addRow(above, 1, { cells: [], section: true });
+      this.addRow(above, 1, { cells: [], sub: true });
       this.write({ row: between(above, bodyOf(piece)), column: 0 });
     } else if (what === "left") this.addColumn(area?.left ?? 0, wide);
     else this.addColumn((area?.right ?? piece.columns.length - 1) + 1, wide);
@@ -267,7 +285,7 @@ export class TableSession {
             : column,
         );
         return setCells({ ...wide, columns }, to, (cell, row, column) =>
-          x.rows[row].section ? cell : cellOf(x.rows[row], column - count),
+          cellOf(x.rows[row], column - count),
         );
       },
       this.lines("columns", right + 1, right + count),
@@ -275,11 +293,13 @@ export class TableSession {
   }
   /** Moves what is chosen by one row or column. */
   shift(kind: "rows" | "columns", by: 1 | -1) {
-    const { area } = this;
-    if (!area) return;
+    const { area, piece } = this;
+    if (!area || !piece) return;
     const [from, to] =
       kind === "rows" ? [area.top, area.bottom] : [area.left, area.right];
-    this.carry(kind, from, to, by < 0 ? from - 1 : to + 2);
+    const at = by < 0 ? from - 1 : to + 2;
+    if (at < 0 || at > piece[kind].length) return;
+    this.carry(kind, from, to, placeFor(piece, kind, from, to, at, by));
   }
   private carry(
     kind: "rows" | "columns",
@@ -288,9 +308,7 @@ export class TableSession {
     at: number,
   ) {
     const { piece, range } = this;
-    if (!piece || at < 0) return;
-    const last = kind === "rows" ? piece.rows.length : piece.columns.length;
-    if (at > last) return;
+    if (!piece) return;
     const move = kind === "rows" ? moveRows : moveColumns;
     const next = move(piece, from, to, at);
     if (next === piece) return;
@@ -326,8 +344,44 @@ export class TableSession {
     const { area, piece } = this;
     if (!area || !piece) return;
     const { top, bottom } = area;
-    const section = piece.rows[top].section ? undefined : (true as const);
-    this.change((x) => setRows(x, top, bottom, { section }));
+    const sub = piece.rows[top].sub ? undefined : (true as const);
+    this.change((x) => setRows(x, top, bottom, { sub }));
+  }
+  /** Whether a merged cell is chosen, which can be split again. */
+  get merged() {
+    const { area, piece } = this;
+    return (
+      !!area &&
+      !!piece &&
+      spansOf(piece).list.some(
+        (x) =>
+          x.row <= area.bottom &&
+          x.row + x.down > area.top &&
+          x.column <= area.right &&
+          x.column + x.across > area.left,
+      )
+    );
+  }
+  /** Whether the chosen cells are only one already. */
+  get single() {
+    const { area, piece } = this;
+    if (!area || !piece) return true;
+    const { bottom, right } = areaAt(piece, area.top, area.left);
+    return bottom >= area.bottom && right >= area.right;
+  }
+  /** Makes one cell of the chosen ones, or says why that is not possible. */
+  merge() {
+    const { piece } = this;
+    if (!piece || !this.area || this.single) return;
+    const area = wholeArea(piece, this.area);
+    const problem = mergeProblem(piece, area);
+    if (problem) return this.refused(problem);
+    const from = { row: area.top, column: area.left };
+    this.change((x) => merge(x, area), { kind: "cells", from, to: from });
+  }
+  split() {
+    const { area } = this;
+    if (area) this.change((x) => split(x, area));
   }
   fit(column?: number) {
     const { area, piece } = this;
@@ -417,12 +471,7 @@ export class TableSession {
     const { top, bottom, left, right } = area;
     const rows = piece.rows
       .slice(top, bottom + 1)
-      .map((row) =>
-        textsOf(row, piece.columns.length).slice(
-          row.section ? 0 : left,
-          right + 1,
-        ),
-      );
+      .map((row) => textsOf(row, piece.columns.length).slice(left, right + 1));
     return toTabs(rows);
   }
   /** Writes copied cells from the first chosen one on. */
@@ -498,8 +547,10 @@ export class TableSession {
   /** Nothing is returned when the table is meant as a piece like others. */
   down(press: Press): Held | undefined {
     const { piece } = this;
+    const grip = piece && this.gripAt(piece, press.point);
+    const bar = !!grip && grip.type !== "width" && grip.type !== "height";
+    this.pressed = [this.pressed[1], bar];
     if (!piece) return;
-    const grip = this.gripAt(piece, press.point);
     if (grip) return this.take(piece, grip, press);
     const { x, y, width, height } = piece;
     const { point } = press;
@@ -513,6 +564,10 @@ export class TableSession {
     return {
       drag: ({ point }) => this.pickCell(this.placeAt(piece, point), true),
     };
+  }
+  /** Two quick clicks on the bars are only clicks, and never begin a text. */
+  get barPressed() {
+    return this.pressed.some(Boolean);
   }
   /** Chooses the cell under a click on a table that was selected before. */
   clicked(point: Point) {
@@ -582,10 +637,11 @@ export class TableSession {
           kind === "rows" ? [ys, point.y - piece.y] : [xs, point.x - piece.x];
         const near = indexAt(starts, at);
         const half = (starts[near] + starts[near + 1]) / 2;
-        let place = at > half ? near + 1 : near;
-        if (kind === "rows") place = between(place, bodyOf(piece));
-        else if (piece.side) place = Math.max(1, place);
-        this.drop = { rows: kind === "rows", at: place };
+        const place = at > half ? near + 1 : near;
+        this.drop = {
+          rows: kind === "rows",
+          at: placeFor(piece, kind, from, to, place),
+        };
         editor.refresh();
       },
       up: () => {
@@ -614,8 +670,8 @@ export class TableSession {
   write(place = this.range?.from, letter?: string) {
     const { piece, editor } = this;
     if (!piece || piece.locked || !place) return;
-    const { row } = place;
-    const column = piece.rows[row].section ? 0 : place.column;
+    const { row } = (place = this.firstOf(piece, place));
+    const { column } = place;
     this.pickCell({ row, column });
     this.writing = { row, column };
     this.begun = letter !== undefined;
@@ -646,7 +702,7 @@ export class TableSession {
     const { xs } = layout;
     const { size } = piece;
     const room = roomOf(piece);
-    const end = piece.rows[row].section ? xs.at(-1)! : xs[column + 1];
+    const end = xs[areaAt(piece, row, column).right + 1];
     const high = Math.max(1, words.text.length) * size * lineHeight;
     const box = {
       x: xs[column] + room.x,
@@ -677,30 +733,44 @@ export class TableSession {
       : range.kind === "cells"
         ? range.to
         : { row: area.top, column: area.left };
-    const row = Math.max(0, Math.min(piece.rows.length - 1, start.row + rows));
+    // From the edge of a merged cell on.
+    const cell = areaAt(piece, start.row, start.column);
+    const low = Math.min(piece.rows.length - 1, cell.bottom + rows);
+    const row = rows > 0 ? low : Math.max(0, start.row + rows);
     const last = piece.columns.length - 1;
-    const column = Math.max(0, Math.min(last, start.column + columns));
+    const column =
+      columns > 0
+        ? Math.min(last, cell.right + columns)
+        : Math.max(0, start.column + columns);
     if (more && range.kind !== "cells")
       return this.pick({ ...range, to: { row, column } }, true);
-    this.pickCell({ row, column }, more);
+    this.pickCell(this.firstOf(piece, { row, column }), more);
   }
   /** Tab goes from cell to cell, and at the end it adds a row. */
   tab(back = false) {
     const { piece, range } = this;
     if (!piece || !range) return;
-    const { row, column } = range.to;
-    const wide = piece.rows[row].section ? 1 : piece.columns.length;
+    const { row, column } = this.firstOf(piece, range.to);
+    const last = piece.columns.length - 1;
+    /** The next cell that begins in a row. */
+    const beside = (row: number, from: number) => {
+      for (let x = from; x >= 0 && x <= last;) {
+        const { top, left, right } = areaAt(piece, row, x);
+        if (top === row) return { row, column: left };
+        x = back ? left - 1 : right + 1;
+      }
+      return;
+    };
+    const { right } = areaAt(piece, row, column);
+    const next = beside(row, back ? column - 1 : right + 1);
+    if (next) return this.pickCell(next);
     if (back) {
-      if (column > 0 && wide > 1)
-        return this.pickCell({ row, column: column - 1 });
-      if (row)
-        this.pickCell({
-          row: row - 1,
-          column: piece.rows[row - 1].section ? 0 : piece.columns.length - 1,
-        });
+      for (let y = row - 1; y >= 0; y--) {
+        const cell = beside(y, last);
+        if (cell) return this.pickCell(cell);
+      }
       return;
     }
-    if (column + 1 < wide) return this.pickCell({ row, column: column + 1 });
     if (row + 1 === piece.rows.length) {
       this.addRow(row + 1);
       // Above a total, so the new row is where writing goes on.
@@ -708,7 +778,10 @@ export class TableSession {
       const to = Math.min(at, bodyOf(this.piece!).to - 1);
       return this.pickCell({ row: to, column: 0 });
     }
-    this.pickCell({ row: row + 1, column: 0 });
+    for (let y = row + 1; y < piece.rows.length; y++) {
+      const cell = beside(y, 0);
+      if (cell) return this.pickCell(cell);
+    }
   }
   /** What a key does while something inside the table is chosen. */
   key(event: KeyboardEvent): (() => void) | undefined {
@@ -735,6 +808,9 @@ export class TableSession {
         // Nothing else of the board may change while cells are chosen.
         g: () => {},
       }[key];
+    // On a Mac this key writes µ together with the option key.
+    if (alt && (key === "m" || event.code === "KeyM"))
+      return () => (this.single ? this.split() : this.merge());
     if (alt)
       return {
         arrowup: () => this.shift("rows", -1),
@@ -760,8 +836,11 @@ export class TableSession {
     }[key] as (() => void) | undefined;
     if (run) return run;
     // Any letter replaces the words, as in a spreadsheet.
-    if (event.key.length === 1 && event.key !== " " && range.kind === "cells")
-      return () => this.write(range.to, event.key);
+    if (event.key.length === 1 && event.key !== " ") {
+      const { top: row, left: column } = this.area!;
+      const place = range.kind === "cells" ? range.to : { row, column };
+      return () => this.write(place, event.key);
+    }
     return;
   }
 

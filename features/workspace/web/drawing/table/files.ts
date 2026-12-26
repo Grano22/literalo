@@ -107,9 +107,7 @@ export function toMarkdown(table: TableData) {
   const { length } = table.columns;
   const rows = table.rows.map((row) => {
     const texts = textsOf(row, length);
-    return row.section
-      ? [texts[0] && `**${texts[0]}**`, ...Array<string>(length - 1).fill("")]
-      : texts;
+    return row.sub ? texts.map((x) => x && `**${x}**`) : texts;
   });
   // Markdown has no table without a header.
   const head = table.head ? rows.shift()! : Array<string>(length).fill("");

@@ -15,6 +15,8 @@ import {
 } from "../../../packages/shared/mind";
 import {
   markdownRow,
+  isTitle,
+  spansOf,
   textsOf,
   wordsOfTable,
 } from "../../../packages/shared/table";
@@ -146,9 +148,15 @@ const found = ({ topics }: Of<"mind">, query: string) =>
 const fewRows = 20;
 /** The rows with their numbers. A search keeps those that match. */
 function pickRows(table: Table, { map }: Question, query?: string) {
+  const merged = spansOf(table).list;
   const all = table.rows.map((row, i) => ({
     number: i + 1,
-    section: row.section,
+    title: isTitle(table, i),
+    merged: merged
+      .filter((x) => x.row === i)
+      .map(({ column, down, across }) => ({
+        ...{ column: column + 1, rows: down, columns: across },
+      })),
     texts: textsOf(row, table.columns.length),
   }));
   const head = table.head ? all.shift() : undefined;
@@ -164,17 +172,32 @@ function tableRows(table: Table, ask: Question, query?: string) {
   const lines = head
     ? [markdownRow(head.texts), "|" + " --- |".repeat(table.columns.length)]
     : [];
-  for (const { section, texts } of rows)
-    lines.push(section ? `| — ${line(texts[0])} —` : markdownRow(texts));
+  for (const { title, texts } of rows)
+    lines.push(title ? `| — ${line(texts[0])} —` : markdownRow(texts));
+  const span = (name: string, from: number, count: number) =>
+    count > 1 ? `${name}s ${from}–${from + count - 1}` : `${name} ${from}`;
+  for (const { title, number, merged } of head ? [head, ...rows] : rows)
+    for (const { column, rows, columns } of title ? [] : merged)
+      lines.push(
+        `(one cell: ${span("row", number, rows)}, ${span("column", column, columns)})`,
+      );
   if (more)
     lines.push(`(${more} more rows, ask with map ${table.id} to read all)`);
   return lines;
+}
+/** Which cells are one, for tables that have such cells. */
+function mergedOf(rows: ReturnType<typeof pickRows>["rows"]) {
+  const all = rows.flatMap(({ title, number, merged }) =>
+    title ? [] : merged.map((x) => ({ row: number, ...x })),
+  );
+  return all.length ? all : undefined;
 }
 function dataOf(table: Table, ask: Question, query?: string) {
   const { head, rows, more } = pickRows(table, ask, query);
   return {
     columns: head?.texts,
-    rows: rows.map((x) => (x.section ? { title: x.texts[0] } : x.texts)),
+    rows: rows.map((x) => (x.title ? { title: x.texts[0] } : x.texts)),
+    merged: mergedOf(head ? [head, ...rows] : rows),
     moreRows: more || undefined,
   };
 }
@@ -341,10 +364,14 @@ export function objectsOf(pieces: Piece[], ask: Question): object[] {
   if (ask.map !== undefined) {
     const map = byId.get(ask.map);
     if (map?.type === "table")
-      return pickRows(map, ask, query).rows.map(({ number, section, texts }) =>
-        section
-          ? { row: number, title: texts[0] }
-          : { row: number, cells: texts },
+      return pickRows(map, ask, query).rows.map(
+        ({ number, title, texts, merged }) =>
+          title
+            ? { row: number, title: texts[0] }
+            : {
+                ...{ row: number, cells: texts },
+                ...(merged.length && { merged }),
+              },
       );
     if (map?.type !== "mind") return [];
     const tree = treeOf(map.topics);

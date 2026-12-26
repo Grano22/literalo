@@ -12,7 +12,10 @@ import {
   removed,
 } from "../features/workspace/web/drawing/mind/change.ts";
 import { mindMarkup } from "../features/workspace/web/drawing/mind/markup.ts";
-import { setCells } from "../features/workspace/web/drawing/table/change.ts";
+import {
+  setCells,
+  tidy,
+} from "../features/workspace/web/drawing/table/change.ts";
 import { settled as laid } from "../features/workspace/web/drawing/table/layout.ts";
 import { paintTable } from "../features/workspace/web/drawing/table/painter.ts";
 import { piecesOf, rowsOf } from "../features/mcp/server/board.ts";
@@ -119,6 +122,25 @@ within("12,000 cells: a letter", 2, (i) => {
   const area = { top: 500, bottom: 500, left: 5, right: 5 };
   const cell = (cell) => ({ ...cell, text: "Words " + i });
   table = laid(setCells(table, area, cell));
+});
+const merged = laid({
+  ...table,
+  rows: table.rows.map((row, i) =>
+    i % 4 === 1
+      ? {
+          cells: [
+            { text: "Two rows", down: 2, across: 3 },
+            ...row.cells.slice(1),
+          ],
+        }
+      : row,
+  ),
+});
+let joined = laid(tidy(merged));
+within("12,000 cells, 250 merged: a letter", 5, (i) => {
+  const area = { top: 501, bottom: 501, left: 0, right: 0 };
+  const cell = (cell) => ({ ...cell, text: "Words " + i });
+  joined = laid(tidy(setCells(joined, area, cell)));
 });
 within(
   "12,000 cells: a column gets wider",

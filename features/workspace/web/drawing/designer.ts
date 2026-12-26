@@ -79,6 +79,7 @@ import { fromSvg, read, toSvg, type Board } from "./svg";
 import { TableCreate, tableFrom, type NewTable } from "./table/create";
 import { isTable, readTable, toMarkdown, toTabs } from "./table/files";
 import { settled } from "./table/layout";
+import type { MergeProblem } from "./table/change";
 import { TablePanel } from "./table/panel";
 import type { TableSession } from "./table/session";
 import { TableTools, type TableMenu } from "./table/tools";
@@ -298,6 +299,7 @@ export class Designer implements OnInit, OnDestroy {
     ["⌘/Ctrl Enter", $localize`Row below, with ⇧ above`],
     ["⌥/Alt ← ↑ → ↓", $localize`Move rows and columns`],
     ["⌘/Ctrl Delete", $localize`Delete rows or columns`],
+    ["⌥/Alt M", $localize`Merge cells, or split them again`],
     ["⌘/Ctrl B, I", $localize`Bold, italic`],
     ["Escape", $localize`Leave the cell, then the table`],
   ];
@@ -468,6 +470,10 @@ export class Designer implements OnInit, OnDestroy {
     this.editor = editor;
     this.minimap = new Minimap(this.map().nativeElement, editor);
     this.input = listen(top, editor);
+    editor.table.refused = (problem) => {
+      this.message.set(this.whyNotMerged(problem));
+      this.refusal = editor.table.range;
+    };
     this.desk = new MindDesk(editor, {
       // On a phone the panel would cover the new map.
       added: () => {
@@ -518,6 +524,10 @@ export class Designer implements OnInit, OnDestroy {
       );
     let chosen = editor.selection;
     editor.changed = () => {
+      if (this.refusal && this.refusal !== editor.table.range) {
+        this.refusal = undefined;
+        this.message.set("");
+      }
       this.follow();
       this.minimap.update();
       this.input.cursor();
@@ -933,7 +943,8 @@ export class Designer implements OnInit, OnDestroy {
       return columns > 1
         ? $localize`Columns ${column}:first: to ${right + 1}:last:`
         : $localize`Column ${column}:column:`;
-    if (rows * columns > 1)
+    // A merged one is one cell, and its words are more useful than its size.
+    if (!this.editor.table.single)
       return $localize`${rows}:rows: × ${columns}:columns: cells`;
     const words = cell!.text.replace(/\s+/g, " ").slice(0, 60);
     return (
@@ -1327,6 +1338,16 @@ export class Designer implements OnInit, OnDestroy {
     this.library.set("table");
     this.panel.set(true);
     this.menu.set(null);
+  }
+  /** The cells that could not be merged, while the message tells why. */
+  private refusal?: TableSession["range"];
+  private whyNotMerged(problem: MergeProblem) {
+    if (problem.type === "rows")
+      return $localize`The header, subheaders and the total are only merged within their own row.`;
+    const sizes = problem.sizes.join(", ");
+    return sizes
+      ? $localize`A subheader is merged in even groups. Choose the whole row or groups of this size: ${sizes}:sizes:`
+      : $localize`This subheader can only be merged as a whole row.`;
   }
   onTable(run: (session: TableSession) => void) {
     run(this.editor.table);

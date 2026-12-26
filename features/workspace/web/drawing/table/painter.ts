@@ -1,3 +1,4 @@
+import { spansOf, type Span } from "../../../../../packages/shared/table";
 import { dashes } from "../markup";
 import type { Box } from "../path";
 import { faceOf, lineHeight } from "../text";
@@ -71,11 +72,16 @@ export function paintTable(
   if (size * k >= 3) {
     const step = size * lineHeight;
     let face = "";
-    for (let row = area.top; row <= area.bottom; row++) {
-      const last = table.rows[row].section ? 0 : area.right;
-      const first = table.rows[row].section ? 0 : area.left;
-      for (let column = first; column <= last; column++) {
-        if (!layout.text[row][column]?.length) continue;
+    const spans = spansOf(table);
+    const drawn = new Set<Span>();
+    for (let y = area.top; y <= area.bottom; y++) {
+      for (let x = area.left; x <= area.right; x++) {
+        const span = spans.at(y, x);
+        // Once, also when its first cell is out of sight.
+        if (span && drawn.has(span)) continue;
+        if (span) drawn.add(span);
+        const { row, column } = span ?? { row: y, column: x };
+        if (!layout.text[row][column].length) continue;
         if (hidden?.row === row && hidden.column === column) continue;
         const words = wordsAt(table, layout, row, column);
         const font = faceOf(words.face, size);

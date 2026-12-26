@@ -1,4 +1,9 @@
-import { cellOf, type TableData } from "../../../../../packages/shared/table";
+import {
+  areaAt,
+  cellOf,
+  spansOf,
+  type TableData,
+} from "../../../../../packages/shared/table";
 import { mix, readable } from "../colors";
 import type { Align, Face } from "../text";
 import { lineHeight } from "../text";
@@ -31,7 +36,7 @@ function oddOf({ rows, head }: TableData) {
   if (known && known.head === head) return known.all;
   let count = 0;
   const all = rows.map((row, i) => {
-    if (row.section || (head && !i)) count = 0;
+    if (row.sub || (head && !i)) count = 0;
     else count++;
     return count % 2 === 1;
   });
@@ -39,12 +44,13 @@ function oddOf({ rows, head }: TableData) {
   return all;
 }
 /** What lies behind a cell. */
-export function fillOf(table: Table, row: number, column: number): string {
+export function fillOf(table: Table, y: number, x: number): string {
+  const { top: row, left: column } = areaAt(table, y, x);
   const line = table.rows[row];
   const own =
-    (!line.section && cellOf(line, column).fill) ||
+    cellOf(line, column).fill ||
     line.fill ||
-    (!line.section && !isHead(table, row) && table.columns[column].fill);
+    (!line.sub && !isHead(table, row) && table.columns[column].fill);
   if (own) return own;
   const tint = tintOf(table);
   const usual = table.fill ?? "#ffffff";
@@ -56,7 +62,7 @@ export function fillOf(table: Table, row: number, column: number): string {
         ? mix(tint, 0.2)
         : tint;
   }
-  if (line.section) return mix(tint, 0.26);
+  if (line.sub) return mix(tint, 0.26);
   if (isFoot(table, row)) return mix(tint, 0.16);
   if (table.side && !column) return mix(tint, 0.12);
   const { banded } = table;
@@ -84,13 +90,14 @@ export function wordsAt(
   const cell = cellOf(line, column);
   const room = roomOf(table);
   const left = xs[column] + room.x;
-  const right = (line.section ? xs.at(-1)! : xs[column + 1]) - room.x;
+  const area = areaAt(table, row, column);
+  const right = xs[area.right + 1] - room.x;
   const align =
     cell.align ?? table.columns[column].align ?? table.align ?? "left";
   const x = { left, center: (left + right) / 2, right }[align];
   const lines = text[row][column] ?? [];
   const high = Math.max(1, lines.length) * table.size * lineHeight;
-  const [top, bottom] = [ys[row], ys[row + 1]];
+  const [top, bottom] = [ys[row], ys[area.bottom + 1]];
   const { vertical } = table;
   const middle =
     vertical === "top"
@@ -134,38 +141,55 @@ export function strokesOf(
   } as const;
   const found: Stroke[] = [];
   const last = { row: rows.length - 1, column: columns.length - 1 };
-  const [from, to] = [xs[left], xs[right + 1]];
+  const spans = spansOf(table);
+  /** Where lines are drawn: not through merged cells. */
+  const parts = (from: number, to: number, joined: (i: number) => boolean) => {
+    if (!spans.list.length) return [[from, to]];
+    const all: number[][] = [];
+    for (let i = from; i <= to; i++)
+      if (joined(i)) continue;
+      else if (all.at(-1)?.[1] === i - 1) all.at(-1)![1] = i;
+      else all.push([i, i]);
+    return all;
+  };
+  const same = (row: number, column: number, y: number, x: number) => {
+    const span = spans.at(row, column);
+    return !!span && span === spans.at(y, x);
+  };
   for (let row = top; row <= bottom; row++) {
     if (row === last.row) break;
     const y = ys[row + 1];
     // Under a plain header a strong line tells where the content begins.
     const under = isHead(table, row) && table.headLook === "plain";
-    if (rows[row].rule || under)
-      found.push({ from: [from, y], to: [to, y], ...strong });
-    else if (lines === "all" || lines === "rows")
-      found.push({ from: [from, y], to: [to, y], width, color });
+    const thick = rows[row].rule || under;
+    if (!thick && lines !== "all" && lines !== "rows") continue;
+    const joined = (x: number) => same(row, x, row + 1, x);
+    for (const [from, to] of parts(left, right, joined))
+      found.push({
+        from: [xs[from], y],
+        to: [xs[to + 1], y],
+        ...(thick ? strong : { width, color }),
+      });
   }
   for (let column = left; column <= right; column++) {
     if (column === last.column) break;
     const { rule } = columns[column];
     if (!rule && lines !== "all" && lines !== "columns") continue;
     const x = xs[column + 1];
-    // Titles go across the table, so the line stops there.
-    let start = top;
-    // On a header with the same color it would not be seen.
-    if (rule && !top && isHead(table, 0) && !table.headLook) {
-      found.push({ ...strong, from: [x, 0], to: [x, ys[1]], color });
-      start = 1;
-    }
-    for (let row = start; row <= bottom + 1; row++) {
-      if (row <= bottom && !rows[row].section) continue;
-      if (row > start)
+    const joined = (y: number) => same(y, column, y, column + 1);
+    for (const [from, to] of parts(top, bottom, joined)) {
+      const line = (from: number, to: number, look: object) =>
         found.push({
-          from: [x, ys[start]],
-          to: [x, ys[row]],
-          ...(rule ? strong : { width, color }),
+          from: [x, ys[from]],
+          to: [x, ys[to]],
+          ...{ width, color },
+          ...look,
         });
-      start = row + 1;
+      // On a header with the same color it would not be seen.
+      const dark = rule && !from && isHead(table, 0) && !table.headLook;
+      if (dark) line(0, 1, { width: strong.width, strong: true });
+      const start = dark ? 1 : from;
+      if (to >= start) line(start, to + 1, rule ? strong : {});
     }
   }
   return found;

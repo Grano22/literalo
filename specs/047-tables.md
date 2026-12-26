@@ -15,7 +15,7 @@ People who compare options, plan or document next to their diagrams, and do not 
 - [x] A table is added by choosing its size, from a template or from copied cells of a spreadsheet, CSV or Markdown.
 - [x] Rows and columns are dragged to another place by their grips. A line shows where they go. The same can be done with buttons and keys.
 - [x] A plus between two rows or columns adds one there, and bars at the edges add one at the end.
-- [x] Separators are a strong line after a row or column, or a row with a title across the whole table.
+- [x] Separators are a strong line after a row or column, or a row with a title across the whole table (since 048 a subheader with cells that can be merged).
 - [x] Columns get wider by pulling their border, and as wide as their content by a double click. Rows grow with their text.
 - [x] The first row, the first column and the last row can be headers and totals. Headers and totals keep their place while others are moved or sorted.
 - [x] Odd rows, even rows or every other column can have another color. The colors, lines, border, font, density and corners can be changed. Rows, columns and single cells can have a color of their own, bold or italic letters and an alignment.
@@ -31,7 +31,7 @@ People who compare options, plan or document next to their diagrams, and do not 
 - A first press selects the table and moves it. The next click chooses a cell.
 - Pulling a corner makes everything larger, also the letters.
 - Limits: 1,000 rows, 50 columns and 2,000 letters in a cell.
-- Open: formulas, cells that span several columns, and pictures in cells.
+- Open: formulas and pictures in cells. Cells can be merged since 048.
 
 ## Verification
 

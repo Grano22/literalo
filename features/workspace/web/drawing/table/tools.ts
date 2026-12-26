@@ -45,6 +45,18 @@ type Action = {
         }
       </div>
     }
+    @if (!session().single) {
+      <button type="button" (click)="act.emit(merge)">
+        <lit-icon name="merge" />
+        <ng-container i18n>Merge</ng-container>
+      </button>
+    }
+    @if (session().merged) {
+      <button type="button" (click)="act.emit(split)">
+        <lit-icon name="split" />
+        <ng-container i18n>Split</ng-container>
+      </button>
+    }
     <div class="board-menu">
       <button
         type="button"
@@ -136,6 +148,8 @@ export class TableTools {
   fills = input.required<Swatch[]>();
   toggle = output<TableMenu>();
   act = output<(session: TableSession) => void>();
+  merge = (session: TableSession) => session.merge();
+  split = (session: TableSession) => session.split();
   aligns: { value: Align; name: string; icon: IconName }[] = [
     { value: "left", name: $localize`Text to the left`, icon: "textLeft" },
     {
@@ -163,7 +177,7 @@ export class TableTools {
             run: (x) => x.insert("below"),
           },
           {
-            name: $localize`Insert a title above`,
+            name: $localize`Insert a subheader above`,
             icon: "title",
             run: (x) => x.insert("title"),
           },
@@ -186,10 +200,10 @@ export class TableTools {
             on: ({ area, piece }) => !!piece?.rows[area?.bottom ?? 0].rule,
           },
           {
-            name: $localize`Title across the table`,
+            name: $localize`Subheader row`,
             icon: "title",
             run: (x) => x.title(),
-            on: ({ area, piece }) => !!piece?.rows[area?.top ?? 0].section,
+            on: ({ area, piece }) => !!piece?.rows[area?.top ?? 0].sub,
           },
           {
             name: $localize`Delete row`,

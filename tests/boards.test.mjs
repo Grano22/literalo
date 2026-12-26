@@ -173,6 +173,28 @@ describe("boards for agents", () => {
       ...{ row: 3, cells: ["a | b", ""] },
     });
   });
+  test("merged cells of a table are told", () => {
+    const table = {
+      ...{ type: "table", id: 1, z: 1, x: 0, y: 0, width: 200, height: 900 },
+      ...{ size: 16, head: true },
+      columns: [{ width: 100 }, { width: 100 }],
+      rows: [
+        { cells: ["Team", "Who"] },
+        { cells: [{ text: "Web", down: 2 }, "Ada"] },
+        { cells: ["", "Lin"] },
+      ],
+    };
+    const read = file([table], "merged");
+    expect(rowsOf(read, {}).at(-1).trim()).toBe(
+      "(one cell: rows 2–3, column 1)",
+    );
+    const [one] = objectsOf(read, {});
+    expect(one.merged).toEqual([{ row: 2, column: 1, rows: 2, columns: 1 }]);
+    expect(objectsOf(read, { map: 1 })[0]).toEqual({
+      ...{ row: 2, cells: ["Web", "Ada"] },
+      merged: [{ column: 1, rows: 2, columns: 1 }],
+    });
+  });
   test("gives objects without their looks", () => {
     const objects = objectsOf(board, {});
     expect(objects).toHaveLength(10);

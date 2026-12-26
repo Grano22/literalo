@@ -6,8 +6,13 @@ import {
   dropRows,
   moveColumns,
   moveRows,
+  merge,
+  mergeProblem,
   setCells,
   sortRows,
+  split,
+  tidy,
+  wholeArea,
 } from "../features/workspace/web/drawing/table/change.ts";
 import { Editor } from "../features/workspace/web/drawing/editor.ts";
 import {
@@ -29,7 +34,12 @@ import {
 import { geometryOf } from "../features/workspace/web/drawing/pieces.ts";
 import { fromSvg, toSvg } from "../features/workspace/web/drawing/svg.ts";
 import { View } from "../features/workspace/web/drawing/view.ts";
-import { cellOf } from "../packages/shared/table.ts";
+import {
+  cellOf,
+  isTitle,
+  spansOf,
+  wordsOfTable,
+} from "../packages/shared/table.ts";
 
 const row = (cells, more) => ({ cells, ...more });
 const table = (more) =>
@@ -87,7 +97,7 @@ test("rows are sorted by numbers and words, within their part", () => {
   expect(column(sortRows(table(), 0, true))).toBe("Name Lin Bo Ada");
   const parts = table({
     rows: ["N", "b", "a", "", "T", "d", "c"].map((x) =>
-      row([x], x === "T" ? { section: true } : {}),
+      row([x], x === "T" ? { sub: true } : {}),
     ),
   });
   // Empty ones are last.
@@ -104,8 +114,14 @@ test("rows and columns are added and removed, but never the last one", () => {
   expect(column(dropColumns(wide, 0, 1))).toBe("Job Math Music  Maps");
   expect(dropColumns(one, 0, 2)).toBe(one);
   expect(dropRows(one, 0, 4)).toBe(one);
-  const titled = addRows(one, 1, [row(["Now"], { section: true })]);
-  expect(cellOf(addColumns(titled, 0).rows[1], 0).text).toBe("Now");
+  const titled = addRows(one, 1, [
+    row([{ text: "Now", across: 3 }], { sub: true }),
+  ]);
+  // A title stays in the first cell, and across the whole table.
+  for (const at of [0, 1, 3])
+    expect(cellOf(addColumns(titled, at).rows[1], 0)).toEqual({
+      ...{ text: "Now", across: 4 },
+    });
 });
 test("a changed cell leaves all other rows as they are", () => {
   const one = table();
@@ -134,7 +150,7 @@ test("rows are as high as their text, and corners make all larger", () => {
 });
 test("odd and even rows are counted from every separator on", () => {
   const rows = ["N", "a", "b", "T", "c", "d"].map((x) =>
-    row([x], x === "T" ? { section: true } : {}),
+    row([x], x === "T" ? { sub: true } : {}),
   );
   const band = "#fff1a1";
   const colored = (banded) => {
@@ -151,7 +167,11 @@ test("odd and even rows are counted from every separator on", () => {
   expect(fillOf(own, 1, 1)).toBe("#1f5fbf");
 });
 test("lines stop at titles that go across the table", () => {
-  const rows = [row(["a"]), row(["T"], { section: true }), row(["b"])];
+  const rows = [
+    row(["a"]),
+    row([{ text: "T", across: 3 }], { sub: true }),
+    row(["b"]),
+  ];
   const one = table({ rows, head: undefined, lines: "columns" });
   const all = { top: 0, bottom: 2, left: 0, right: 2 };
   const found = strokesOf(one, layoutOf(one), all);
@@ -165,6 +185,168 @@ test("lines stop at titles that go across the table", () => {
   const [up, down] = strokesOf(head, layoutOf(head), all);
   expect(up.to[1]).toBe(layoutOf(head).ys[1]);
   expect(up.color).not.toBe(down.color);
+});
+const cell = (text, more) => ({ text, ...more });
+const area = (top, bottom, left, right) => ({ top, bottom, left, right });
+const sizes = (x) =>
+  spansOf(x).list.map((s) => [s.row, s.column, s.down, s.across].join());
+test("cells are merged with all their words, and split again", () => {
+  const one = merge(table(), area(1, 2, 0, 1));
+  expect(cellOf(one.rows[1], 0)).toEqual({
+    ...{ text: "Ada Math\nLin Music", across: 2, down: 2 },
+  });
+  expect(sizes(one)).toEqual(["1,0,2,2"]);
+  expect(one.rows[2].cells).toEqual(["", "", "9"]);
+  // It has the room of all its rows, and only grows when that is too little.
+  expect(settled(one).height).toBe(table().height);
+  const more = setCells(one, area(1, 1, 0, 0), (x) => ({
+    ...x,
+    text: "One\nTwo\nThree\nFour\nFive",
+  }));
+  const [low, high] = [layoutOf(one).ys, layoutOf(more).ys];
+  expect(high[2]).toBe(low[2]);
+  expect(high[3]).toBeGreaterThan(low[3]);
+  expect(split(one, area(2, 2, 1, 1)).rows[1].cells[0]).toBe(
+    "Ada Math\nLin Music",
+  );
+  expect(wholeArea(one, area(2, 3, 1, 2))).toEqual(area(1, 3, 0, 2));
+});
+test("only cells of one kind are merged, and subheaders in even groups", () => {
+  const rows = [
+    row(["Name", "A", "B", "C", "D"]),
+    row(["", "2026", "", "2027", ""], { sub: true }),
+    row(["Ada"]),
+    row(["Total"]),
+  ];
+  const columns = Array.from({ length: 5 }, () => ({ width: 90 }));
+  const one = table({ rows, columns, side: true, foot: true });
+  const problem = (...x) => mergeProblem(one, area(...x));
+  expect(problem(0, 1, 0, 0)).toEqual({ type: "rows" });
+  expect(problem(1, 2, 0, 0)).toEqual({ type: "rows" });
+  expect(problem(2, 3, 0, 0)).toEqual({ type: "rows" });
+  expect(problem(0, 0, 1, 3)).toBeUndefined();
+  expect(problem(1, 1, 1, 2)).toBeUndefined();
+  expect(problem(1, 1, 3, 4)).toBeUndefined();
+  expect(problem(1, 1, 0, 4)).toBeUndefined();
+  const uneven = { type: "groups", sizes: [2, 4] };
+  for (const [from, to] of [
+    [2, 3],
+    [1, 3],
+    [0, 1],
+  ])
+    expect(problem(1, 1, from, to)).toEqual(uneven);
+  // Without a header at the side five columns have no even groups.
+  const plain = { ...one, side: undefined };
+  expect(mergeProblem(plain, area(1, 1, 0, 1)).sizes).toEqual([]);
+});
+test("merged cells follow when rows and columns change", () => {
+  const one = merge(
+    table({ rows: ["Name", "A", "B", "C", "D"].map((x) => row([x, x])) }),
+    area(2, 3, 0, 0),
+  );
+  const words = (x) => cellOf(x.rows[spansOf(x).list[0]?.row ?? 2], 0).text;
+  // Taking a row away makes them smaller, and the words stay.
+  const less = tidy(dropRows(one, 2, 2));
+  expect(sizes(less)).toEqual([]);
+  expect(cellOf(less.rows[2], 0).text).toBe("B\nC");
+  expect(sizes(addRows(one, 3, [row([])]))).toEqual(["2,0,3,1"]);
+  expect(sizes(addRows(one, 2, [row([])]))).toEqual(["3,0,2,1"]);
+  // Rows go around, and the place in the middle does not exist.
+  const passed = tidy(moveRows(one, 1, 1, 3));
+  expect(sizes(passed)).toHaveLength(1);
+  expect(words(passed)).toBe("B\nC");
+  // Within the cell the order changes, and leaving makes it smaller.
+  const turned = tidy(moveRows(one, 2, 2, 4));
+  expect(sizes(turned)).toEqual(["2,0,2,1"]);
+  expect(words(turned)).toBe("B\nC");
+  expect(column(turned, 1)).toBe("Name A C B D");
+  expect(sizes(tidy(moveRows(one, 3, 3, 5)))).toEqual([]);
+  // Sorting keeps the rows of a merged cell together.
+  const sorted = tidy(sortRows(one, 1, true));
+  expect(column(sorted, 1)).toBe("Name D B C A");
+  expect(sizes(sorted)).toEqual(["2,0,2,1"]);
+  // A subheader between them ends the cell.
+  const parted = tidy(addRows(one, 3, [row([], { sub: true })]));
+  expect(sizes(parted)).toEqual([]);
+});
+test("columns move under a title and within its groups", () => {
+  const rows = [
+    row(["A", "B", "C", "D"]),
+    row([cell("Two", { across: 2 }), "", cell("More", { across: 2 }), ""], {
+      sub: true,
+    }),
+    row(["a", "b", "c", "d"]),
+  ];
+  const columns = Array.from({ length: 4 }, () => ({ width: 90 }));
+  const one = table({ rows, columns });
+  const words = (x, i = 1) => x.rows[i].cells.map((c) => c.text ?? c).join();
+  const turned = tidy(moveColumns(one, 0, 0, 2));
+  expect(words(turned, 2)).toBe("b,a,c,d");
+  expect(words(turned)).toBe("Two,,More,");
+  expect(sizes(turned)).toEqual(["1,0,1,2", "1,2,1,2"]);
+  const both = tidy(moveColumns(one, 0, 1, 4));
+  expect(words(both)).toBe("More,,Two,");
+  expect(sizes(both)).toHaveLength(2);
+  const wide = tidy(dropColumns(one, 0, 0));
+  expect(words(wide)).toBe("Two,More,");
+  const full = merge(one, area(1, 1, 0, 3));
+  expect(sizes(tidy(moveColumns(full, 0, 0, 3)))).toEqual(["1,0,1,4"]);
+});
+test("whatever is done, no words are lost and nothing overlaps", () => {
+  let seed = 7;
+  const pick = (count) => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % count;
+  };
+  for (let round = 0; round < 60; round++) {
+    let one = table({
+      side: round % 2 ? true : undefined,
+      foot: round % 3 ? true : undefined,
+      columns: Array.from({ length: 5 }, () => ({ width: 90 })),
+      rows: Array.from({ length: 9 }, (_, i) =>
+        row(
+          Array.from({ length: 5 }, (_, j) => `w${i}x${j}`),
+          i === 4 ? { sub: true } : {},
+        ),
+      ),
+    });
+    const all = (x) =>
+      wordsOfTable(x).join(" ").split(/\s+/).filter(Boolean).sort().join();
+    const before = all(one);
+    for (let i = 0; i < 25; i++) {
+      const [r, c] = [one.rows.length, one.columns.length];
+      const [a, b] = [pick(r), pick(c)];
+      const run = [
+        () => {
+          const [low, end] = [a + pick(3), b + pick(3)];
+          const x = area(a, Math.min(r - 1, low), b, Math.min(c - 1, end));
+          const chosen = wholeArea(one, x);
+          return mergeProblem(one, chosen) ? one : merge(one, chosen);
+        },
+        () => moveRows(one, a, Math.min(r - 1, a + pick(2)), pick(r + 1)),
+        () => moveColumns(one, b, Math.min(c - 1, b + pick(2)), pick(c + 1)),
+        () => sortRows(one, b, !!pick(2)),
+        () => addRows(one, a, [row([])]),
+        () => (c < 9 ? addColumns(one, b, 1) : one),
+        () => split(one, area(a, a, b, b)),
+      ][pick(7)];
+      one = settled(tidy(run()));
+      expect(all(one)).toBe(before);
+      expect(tidy(one)).toBe(one);
+      expect(one.rows.every((x) => x.cells.length <= one.columns.length)).toBe(
+        true,
+      );
+    }
+  }
+});
+test("tables of the first version keep their titles across the table", () => {
+  const old = table();
+  old.rows = [row(["Name"]), row(["Now"], { section: true }), row(["Ada"])];
+  const svg = toSvg({ pieces: [old] }, "Old", () => geometryOf(old));
+  const [read] = fromSvg(svg).pieces;
+  expect(read.rows[1].sub).toBe(true);
+  expect(isTitle(read, 1)).toBe(true);
+  expect(tidy(read).rows[1].cells[0]).toEqual({ text: "Now", across: 3 });
 });
 test("cells come from spreadsheets, CSV and Markdown, and go back", () => {
   const cells = [
@@ -259,6 +441,46 @@ test("cells are used with the keys of a spreadsheet", () => {
   key("Tab");
   expect(column(session.piece)).toBe("Name Lin Ada  Bo");
   expect(session.range.to).toEqual({ row: 3, column: 0 });
+});
+test("a merged cell is one cell for keys and the pointer", () => {
+  const { session, key } = started();
+  const refused = [];
+  session.refused = (x) => refused.push(x.type);
+  session.pickCell({ row: 1, column: 0 });
+  key("ArrowRight", { shiftKey: true });
+  key("ArrowDown", { shiftKey: true });
+  key("m", { altKey: true });
+  expect(sizes(session.piece)).toEqual(["1,0,2,2"]);
+  expect(session.single && session.merged).toBe(true);
+  key("ArrowRight");
+  expect(session.range.to).toEqual({ row: 1, column: 2 });
+  key("ArrowLeft");
+  expect(session.range.to).toEqual({ row: 1, column: 0 });
+  key("ArrowDown");
+  expect(session.range.to).toEqual({ row: 3, column: 0 });
+  key("Tab", { shiftKey: true });
+  // Row 2 has only one cell of its own.
+  expect(session.range.to).toEqual({ row: 2, column: 2 });
+  key("Tab", { shiftKey: true });
+  expect(session.range.to).toEqual({ row: 1, column: 2 });
+  // A row that is taken away makes the cell smaller.
+  session.pickLine("rows", 1);
+  key("Delete");
+  expect(sizes(session.piece)).toEqual(["1,0,1,2"]);
+  expect(cellOf(session.piece.rows[1], 0).text).toBe("Ada Math\nLin Music");
+  session.pickCell({ row: 1, column: 1 });
+  key("m", { altKey: true });
+  expect(sizes(session.piece)).toEqual([]);
+  session.pickLine("columns", 0);
+  key("m", { altKey: true });
+  expect(refused).toEqual(["rows"]);
+});
+test("letters go into the first cell of a chosen row", () => {
+  const { session, key } = started();
+  session.pickLine("rows", 2);
+  key("t");
+  expect(session.writing).toEqual({ row: 2, column: 0 });
+  expect(column(session.piece)).toBe("Name Ada t Bo");
 });
 test("typing replaces words in one step that can be undone", () => {
   const { editor, session, key } = started();

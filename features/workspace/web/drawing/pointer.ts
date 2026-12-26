@@ -107,9 +107,11 @@ export function listen(canvas: HTMLElement, editor: Editor) {
     dblclick(event: MouseEvent) {
       if (editor.tool !== "select") return;
       const point = view.toWorld(at(event));
+      if (editor.table.barPressed) return;
       const piece = editor.scene.at(point, 8 / view.scale);
       if (piece) editor.write(piece.id, point);
-      else editor.newText(point);
+      // The dots of a selection lie outside of it.
+      else if (!editor.handleAt(point)) editor.newText(point);
     },
   };
   /** Also over the toolbars, but lists with much content scroll by themselves. */

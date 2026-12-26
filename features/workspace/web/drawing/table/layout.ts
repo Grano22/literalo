@@ -1,5 +1,9 @@
 import {
+  areaAt,
   cellOf,
+  isTitle,
+  spansOf,
+  type Area,
   type Row,
   type StyledCell,
   type TableData,
@@ -10,8 +14,6 @@ import { lineHeight, textWidth, wrap, type Face } from "../text";
 
 export type Table = Of<"table">;
 export type Place = { row: number; column: number };
-/** Rows and columns from the first to the last, both included. */
-export type Area = { top: number; bottom: number; left: number; right: number };
 export type TableLayout = {
   /** Where columns and rows start, and at last where the table ends. */
   xs: number[];
@@ -40,7 +42,7 @@ export function faceOfCell(
     isHead(table, row) ||
     isFoot(table, row) ||
     (table.side && !column) ||
-    table.rows[row].section;
+    table.rows[row].sub;
   const { font } = table;
   const bold = cell.bold || table.bold || strong;
   const italic = cell.italic || table.italic;
@@ -51,29 +53,34 @@ export function faceOfCell(
   };
 }
 
+export type { Area };
 type Laid = { key: string; text: string[][]; height: number };
 /** Rows never change, so a letter in one row does not break the others again. */
 const rows = new WeakMap<Row, Laid>();
 function lay(table: Table, row: Row, at: number, key: string): Laid {
   const strong = isHead(table, at) || isFoot(table, at) ? "strong" : "";
-  const own = strong + key;
+  const spans = spansOf(table);
+  const own = strong + spans.key(at) + key;
   const known = rows.get(row);
   if (known?.key === own) return known;
   const { size, columns } = table;
   const room = roomOf(table);
-  const across = columns.reduce((sum, x) => sum + x.width, 0);
-  const text = (row.section ? columns.slice(0, 1) : columns).map(
-    ({ width }, i) => {
-      const cell = cellOf(row, i);
-      if (!cell.text) return [];
-      const space = (row.section ? across : width) - room.x * 2;
-      const face = faceOfCell(table, at, i, cell);
-      return wrap(cell.text, Math.max(size / 2, space), size, face);
-    },
-  );
-  const lines = Math.max(...text.map((x) => x.length));
+  let lines = 0;
+  const text = columns.map(({ width }, i) => {
+    const cell = cellOf(row, i);
+    const span = spans.at(at, i);
+    if (!cell.text || (span && (span.row !== at || span.column !== i)))
+      return [];
+    let space = width - room.x * 2;
+    for (let j = 1; j < (span?.across ?? 1); j++) space += columns[i + j].width;
+    const face = faceOfCell(table, at, i, cell);
+    const found = wrap(cell.text, Math.max(size / 2, space), size, face);
+    // One with several rows has their room too.
+    if (!span || span.down < 2) lines = Math.max(lines, found.length);
+    return found;
+  });
   // A separator without a title is only a band.
-  const least = row.section && !lines ? size * 0.7 : 0;
+  const least = isTitle(table, at) && !lines ? size * 0.7 : 0;
   const high = Math.max(1, lines) * size * lineHeight + room.y * 2;
   const height = Math.max(row.height ?? 0, least || high);
   const laid = { key: own, text, height };
@@ -92,9 +99,18 @@ export function layoutOf(table: Table): TableLayout {
     let at = 0;
     return [0, ...sizes.map((x) => (at += x))];
   };
+  const heights = all.map((x) => x.height);
+  for (const { row, column, down } of spansOf(table).list) {
+    if (down < 2) continue;
+    const lines = all[row].text[column].length;
+    const needed = lines * size * lineHeight + roomOf(table).y * 2;
+    const last = row + down;
+    const has = heights.slice(row, last).reduce((sum, x) => sum + x, 0);
+    if (needed > has) heights[last - 1] += needed - has;
+  }
   layout = {
     xs: starts(widths),
-    ys: starts(all.map((x) => x.height)),
+    ys: starts(heights),
     text: all.map((x) => x.text),
   };
   known.set(table, layout);
@@ -148,7 +164,9 @@ export function fitting(table: Table, column: number) {
   const room = roomOf(table);
   let widest = 0;
   table.rows.forEach((row, i) => {
-    if (row.section) return;
+    // Merged ones have the room of several columns.
+    const { left, right } = areaAt(table, i, column);
+    if (left !== right) return;
     const cell = cellOf(row, column);
     const face = faceOfCell(table, i, column, cell);
     for (const line of cell.text.split("\n"))
