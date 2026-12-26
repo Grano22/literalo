@@ -50,3 +50,13 @@ Run `task test:binary` to rebuild and test a standalone copy in Chrome.
 ## Feature development
 
 Start with the [specification index](specs/README.md). Record each request and acceptance criteria before implementation. Update the spec with test results and outstanding decisions when the work is complete.
+
+## MCP and service accounts
+
+Open **Account → Service accounts**, name the credential, pick the projects and check each read or write permission it needs. Copy the token when it appears. Tokens expire after 30 days by default and can be revoked from the same screen. Choosing all projects includes future projects and permits project creation when Project write is enabled.
+
+Connect your MCP client using Streamable HTTP at `http://localhost:4310/mcp` and set the `Authorization` header to `Bearer <token>`. Use your running port, such as 4312 for `task dev`. Keep the token in the client's secret store or environment.
+
+Use `tools/list` and its cursor to discover allowed tools. `find_tool` supports exact and partial names. `create_ticket` defaults to Draft. Use `list_tickets` with `projectId`, `status`, `query`, `filters`, `sort`, `limit` and the returned cursor. The other kinds have equivalent list and get tools, plus save tools for creation and updates. Preserve the same record ID and request key across write retries. An update requires the current revision. Get tools include file bytes only when requested.
+
+Run `npm run test:mcp` against an isolated workspace on port 4396.

@@ -139,17 +139,42 @@ export async function workspace(
   }
   await recover();
   setInterval(() => recover().catch(console.error), 30000);
+  async function list(owner: string) {
+    const rows = await db
+      .selectFrom("items")
+      .select("body")
+      .where("owner", "=", owner)
+      .orderBy(sql`rowid`, "desc")
+      .execute();
+    return rows.map((r): Item => JSON.parse(r.body));
+  }
+  async function save(
+    owner: string,
+    requestKey: string,
+    item: Item,
+  ): Promise<Result> {
+    const key = owner + ":" + requestKey;
+    const body = JSON.stringify(item);
+    await db
+      .insertInto("inbox")
+      .values({ id: key, body, owner, result: "pending" })
+      .onConflict((c) => c.doNothing())
+      .execute();
+    const message = await lookup(key);
+    if (message.owner !== owner || message.body !== body) return "conflict";
+    await queue.add("save", key, { removeOnComplete: true });
+    for (let i = 0; i < 100; i++) {
+      await Bun.sleep(30);
+      const { result } = await lookup(key);
+      if (result !== "pending") return result;
+    }
+    return "pending";
+  }
   const api = implement(contract).$context<{ owner: string }>();
   const handler = new RPCHandler(
     api.router({
       list: api.list.handler(async ({ context: { owner } }) => {
-        const rows = await db
-          .selectFrom("items")
-          .select("body")
-          .where("owner", "=", owner)
-          .orderBy(sql`rowid`, "desc")
-          .execute();
-        const items: Item[] = rows.map((r) => JSON.parse(r.body));
+        const items = await list(owner);
         return {
           items,
           current:
@@ -160,29 +185,10 @@ export async function workspace(
             )?.id ?? null,
         };
       }),
-      save: api.save.handler(
-        async ({ input: { key: requestKey, item }, context: { owner } }) => {
-          const key = owner + ":" + requestKey;
-          const body = JSON.stringify(item);
-          await db
-            .insertInto("inbox")
-            .values({ id: key, body, owner, result: "pending" })
-            .onConflict((c) => c.doNothing())
-            .execute();
-          const message = await lookup(key);
-          if (message.owner !== owner || message.body !== body)
-            return "conflict";
-          await queue.add("save", key, { removeOnComplete: true });
-          for (let i = 0; i < 100; i++) {
-            await Bun.sleep(30);
-            const { result } = await lookup(key);
-            if (result !== "pending") return result;
-          }
-          return "pending";
-        },
+      save: api.save.handler(({ input, context }) =>
+        save(context.owner, input.key, input.item),
       ),
     }),
   );
-
-  return { handler, events };
+  return { handler, events, list, save };
 }

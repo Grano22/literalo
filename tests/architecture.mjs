@@ -24,7 +24,8 @@ function violation(from, to) {
   if (
     publicEntry &&
     (!source ||
-      (from === "features/workspace/web/app.ts" && target[1] === "accounts"))
+      (from === "features/workspace/web/app.ts" &&
+        ["accounts", "mcp"].includes(target[1])))
   )
     return;
   return "Compose slices through public entry points";

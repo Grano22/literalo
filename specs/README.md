@@ -12,3 +12,4 @@
 | [006 Project style guide](006-style-guide.md) | Implemented |
 | [007 Accounts and email](007-accounts.md) | Implemented |
 | [009 Vertical slices](009-architecture.md) | Implemented |
+| [010 Workspace MCP](010-mcp.md) | Implemented |

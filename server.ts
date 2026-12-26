@@ -1,3 +1,4 @@
+import { workspaceMcp } from "./features/mcp/server";
 import { workspace } from "./features/workspace/server";
 import { accounts } from "./features/accounts/server";
 import { join } from "node:path";
@@ -9,11 +10,13 @@ mkdirSync(directory, { recursive: true, mode: 0o700 });
 const host = "localhost:" + (process.env.PORT || 4310);
 const origin = "http://" + host;
 const identity = await accounts(directory, origin);
-const { handler, events } = await workspace(
+const workspaces = await workspace(
   directory,
   identity.adminId,
   () => false,
 );
+const { handler, events } = workspaces;
+const mcp = workspaceMcp(directory, workspaces);
 const browserDir = Bun.embeddedFiles.length
   ? join(import.meta.dir, "browser")
   : join(import.meta.dir, "dist/browser");
@@ -30,10 +33,18 @@ async function serve(req: Request) {
       (![null, "same-origin", "none"].includes(
         req.headers.get("sec-fetch-site"),
       ) ||
-        (req.method !== "GET" && req.headers.get("origin") !== origin) ||
+        (req.method !== "GET" &&
+          req.headers.get("origin") !== origin &&
+          !(path === "/mcp" && !req.headers.has("origin"))) ||
         ![null, origin].includes(req.headers.get("origin"))))
   )
     return new Response(null, { status: 403 });
+  if (path === "/mcp") return mcp.fetch(req);
+  if (path === "/service-accounts") {
+    const user = await identity.session(req);
+    if (!user) return new Response(null, { status: 401 });
+    return mcp.manage(req, user.id);
+  }
   if (
     path.startsWith("/api/auth/") ||
     path === "/account" ||

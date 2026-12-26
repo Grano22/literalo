@@ -1,5 +1,8 @@
 @if (!account.info()?.user || account.screen() !== "login") {
   <lit-account />
+  @if (account.info()?.user && account.screen() === "settings") {
+    <section class="account-page account-panel"><lit-service-accounts /></section>
+  }
 } @else {
   <header>
     <strong>◩ Literalo</strong>

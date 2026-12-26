@@ -1,3 +1,4 @@
+import { ServiceAccounts } from "../../mcp/web";
 import { Workspace, client } from "./workspace";
 import { Account, AccountPanel } from "../../accounts/web";
 import { FormField } from "@angular/forms/signals";
@@ -33,6 +34,7 @@ import {
 @Component({
   selector: "lit-app",
   imports: [
+    ServiceAccounts,
     AccountPanel,
     FormField,
     Assets,

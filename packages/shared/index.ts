@@ -136,7 +136,7 @@ export type StyleEntry = z.infer<typeof styleEntry>;
 export function canRepeat(type: (typeof styleTypes)[number]) {
   return type === "Brand color" || type === "Text font";
 }
-const item = z
+export const item = z
   .object({
     styleGuide: z
       .array(styleEntry)
