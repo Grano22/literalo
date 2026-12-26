@@ -1,7 +1,12 @@
 import { checkEditor, checkStoredAssets } from "./editor-smoke.mjs";
 import { checkBoard } from "./board-smoke.mjs";
 import { checkArchitecture } from "./architecture-smoke.mjs";
-import { checkArranging, checkDrawing, checkKeys } from "./drawing-smoke.mjs";
+import {
+  checkArranging,
+  checkDrawing,
+  checkKeys,
+  checkNotes,
+} from "./drawing-smoke.mjs";
 import { checkAssets } from "./asset-smoke.mjs";
 import { checkThreads } from "./thread-smoke.mjs";
 import { checkFeature } from "./feature-smoke.mjs";
@@ -340,6 +345,7 @@ try {
     await checkDrawing(p, shot);
     await checkArranging(p, shot);
     await checkKeys(p);
+    await checkNotes(p, shot);
     await checkArchitecture(p, shot);
     await click("Discussions");
     await create("+ New Discussion", "Ideas");

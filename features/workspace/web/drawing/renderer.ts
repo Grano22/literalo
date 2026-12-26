@@ -1,9 +1,21 @@
 import { cornersOf, type Box, type Point } from "./path";
-import { readable, toWorld, type Geometry, type Piece } from "./pieces";
+import { left, under } from "./pads";
+import { paintSheet, shade, Sheets } from "./peel";
+import {
+  geometryOf,
+  lettersAt,
+  readable,
+  strip,
+  toWorld,
+  type Boxed,
+  type Geometry,
+  type Of,
+  type Piece,
+} from "./pieces";
 import type { Scene } from "./scene";
 import type { Guide } from "./snap";
 import { dashes } from "./svg";
-import { font, lineHeight } from "./text";
+import { faceOf, lineHeight, type Align, type Face } from "./text";
 import type { View } from "./view";
 
 export type Pen = { color: string; stroke: number; soft?: boolean };
@@ -48,6 +60,7 @@ export class Renderer {
   private pen?: Pen & { points: Point[]; done: number };
   /** The piece whose text is being edited in a field above the board. */
   editing: number | null = null;
+  sheets: Sheets;
   overlay: () => Overlay = () => ({ outlines: [], handles: [], guides: [] });
   /** Runs once per frame in which something changed. */
   painted = () => {};
@@ -60,6 +73,10 @@ export class Renderer {
   ) {
     this.lower = base.getContext("2d")!;
     this.upper = top.getContext("2d")!;
+    this.sheets = new Sheets((id) => {
+      scene.repaint(id);
+      this.refresh();
+    });
     scene.changed = (areas) => {
       for (const area of areas) this.invalidate(area);
     };
@@ -245,20 +262,10 @@ export class Renderer {
       }
       return;
     }
-    const { x, y, width, height, angle } = piece;
-    const [cx, cy] = [width / 2, height / 2];
-    if (angle) {
-      const radians = (angle * Math.PI) / 180;
-      const [cos, sin] = [Math.cos(radians) * k, Math.sin(radians) * k];
-      context.setTransform(
-        cos,
-        sin,
-        -sin,
-        cos,
-        (x + cx) * k - px - cx * cos + cy * sin,
-        (y + cy) * k - py - cx * sin - cy * cos,
-      );
-    } else context.setTransform(k, 0, 0, k, x * k - px, y * k - py);
+    // The upper layer shows it while it moves.
+    if (piece.id === this.sheets.flying) return;
+    const { width, height } = piece;
+    this.enter(context, piece, k, px, py);
     const words = piece.id !== this.editing;
     if (piece.type === "shape") {
       if (Math.max(width, height) * k < 2) {
@@ -273,18 +280,17 @@ export class Renderer {
       }
       this.outline(context, piece, geometry);
       context.globalAlpha = 1;
-      if (words) {
-        const fill = geometry.closed ? piece.fill : undefined;
-        this.write(context, geometry, cx, cy, readable(fill));
-      }
+      if (words) this.words(context, piece, geometry);
     } else if (piece.type === "note") {
       context.fillStyle = "rgb(23 48 42 / 10%)";
       context.fillRect(2, 5, width - 4, height);
       context.fillStyle = piece.fill;
       context.fillRect(0, 0, width, height);
-      if (words) this.write(context, geometry, cx, cy, readable(piece.fill));
-    } else if (piece.type === "text") {
-      if (words) this.write(context, geometry, 0, cy, piece.color, "left");
+      if (words) this.words(context, piece, geometry);
+    } else if (piece.type === "pad")
+      this.stack(context, piece, geometry, words);
+    else if (piece.type === "text") {
+      if (words) this.words(context, piece, geometry);
     } else {
       context.fillStyle = "white";
       context.fillRect(0, 0, width, height);
@@ -293,6 +299,111 @@ export class Renderer {
       context.strokeRect(0, 0, width, height);
       if (words) this.write(context, geometry, 0, -14, "#506460", "left");
     }
+  }
+  /** A stack of notes. While its top one is lifted, the next one shows. */
+  private stack(
+    context: CanvasRenderingContext2D,
+    pad: Of<"pad">,
+    geometry: Geometry,
+    words: boolean,
+  ) {
+    const { width, height, fill } = pad;
+    const lifting = this.sheets.lifting?.id === pad.id;
+    const next = lifting ? under(pad) : pad;
+    const more = left(pad) - (lifting ? 1 : 0);
+    const deep = Math.min(4, more);
+    context.fillStyle = "rgb(23 48 42 / 10%)";
+    context.fillRect(5, 8, width - 10, height + deep * 3 - 4);
+    for (let i = deep; i > 0; i--) {
+      context.fillStyle = shade(fill, i % 2 ? 0.8 : 0.9);
+      context.fillRect(i * 0.8, i * 3, width - i * 1.6, height);
+    }
+    context.fillStyle = next ? fill : "#dfe7e3";
+    context.fillRect(0, 0, width, height);
+    if (next && words)
+      this.words(context, next, next === pad ? geometry : geometryOf(next));
+    context.fillStyle = next ? shade(fill, 0.9) : "#cbd7d2";
+    context.fillRect(0, 0, width, height * strip);
+    if (!next || height * this.shown.k < 60) return;
+    const count = Number.isFinite(more) ? "× " + more : "∞";
+    context.font = faceOf({ bold: true }, height * 0.075);
+    context.textAlign = "right";
+    context.fillStyle = readable(fill);
+    context.globalAlpha = 0.65;
+    context.fillText(count, width * 0.95, height * 0.1);
+    context.globalAlpha = 1;
+  }
+  /** Paints a sheet that is lifted or on its way. */
+  private moving(now: ReturnType<Sheets["step"]>) {
+    const context = this.upper;
+    const { view, ratio, scene } = this;
+    const k = view.scale * ratio;
+    const enter = (piece: Boxed) =>
+      this.enter(context, piece, k, view.x * k, view.y * k);
+    const { lifting } = this.sheets;
+    const pad = scene.get(lifting?.id);
+    context.save();
+    if (lifting && pad?.type === "pad") {
+      enter(pad);
+      paintSheet(context, pad, lifting, () =>
+        this.words(context, pad, scene.geometry(pad.id)),
+      );
+    }
+    const { flight } = now;
+    const note = scene.get(flight?.id);
+    if (flight && note?.type === "note") {
+      const { x, y } = note;
+      enter({ ...note, x: x + flight.by.x, y: y + flight.by.y });
+      const [cx, cy] = [note.width / 2, note.height / 2];
+      context.translate(cx, cy);
+      context.rotate((flight.tilt * Math.PI) / 180);
+      context.scale(flight.grow, flight.grow);
+      context.translate(-cx, -cy);
+      paintSheet(context, note, flight.lift, () =>
+        this.words(context, note, scene.geometry(note.id)),
+      );
+    }
+    context.restore();
+  }
+  /** Lays the canvas so that a piece starts at zero and stands straight. */
+  private enter(
+    context: CanvasRenderingContext2D,
+    { x, y, width, height, angle }: Boxed,
+    k: number,
+    px: number,
+    py: number,
+  ) {
+    const [cx, cy] = [width / 2, height / 2];
+    if (angle) {
+      const radians = (angle * Math.PI) / 180;
+      const [cos, sin] = [Math.cos(radians) * k, Math.sin(radians) * k];
+      context.setTransform(
+        cos,
+        sin,
+        -sin,
+        cos,
+        (x + cx) * k - px - cx * cos + cy * sin,
+        (y + cy) * k - py - cx * sin - cy * cos,
+      );
+    } else context.setTransform(k, 0, 0, k, x * k - px, y * k - py);
+  }
+  private words(
+    context: CanvasRenderingContext2D,
+    piece: Exclude<Boxed, { type: "frame" }>,
+    geometry: Geometry,
+  ) {
+    if (!geometry.text.length) return;
+    const { align, x } = lettersAt(piece);
+    const color =
+      piece.type === "text"
+        ? piece.color
+        : (piece.letterColor ??
+          readable(geometry.closed ? piece.fill : undefined));
+    const middle =
+      piece.type === "pad"
+        ? (piece.height * (1 + strip)) / 2
+        : piece.height / 2;
+    this.write(context, geometry, x, middle, color, align, false, piece);
   }
   private outline(
     context: CanvasRenderingContext2D,
@@ -312,12 +423,13 @@ export class Renderer {
     x: number,
     middle: number,
     color: string,
-    align: CanvasTextAlign = "center",
+    align: Align = "center",
     halo = false,
+    face: Face = {},
   ) {
     // Nobody can read it that small.
     if (!text.length || size * this.shown.k < 3) return;
-    context.font = size + "px " + font;
+    context.font = faceOf(face, size);
     context.textAlign = align;
     context.fillStyle = color;
     const step = size * lineHeight;
@@ -389,6 +501,9 @@ export class Renderer {
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     const over = this.overlay();
     if (over.boundary) this.boundary(over.boundary);
+    const now = this.sheets.step();
+    if (now.flight || this.sheets.lifting) this.moving(now);
+    if (now.busy) this.refresh();
     const trail = (points: Point[]) => {
       context.beginPath();
       for (const point of points) {

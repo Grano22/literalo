@@ -629,3 +629,143 @@ export async function checkKeys(p) {
   await button("Add illustration").waitFor();
   await button("Features").click();
 }
+
+/** Adds many notes from copied text and tears notes off a stack. */
+export async function checkNotes(p, shot) {
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const designer = p.locator("lit-designer");
+  const canvas = designer.getByRole("application", { name: "Drawing area" });
+  const toolbar = designer.getByRole("toolbar", { name: "Selection" });
+  const act = (name) => toolbar.getByRole("button", { name, exact: true });
+  const tools = designer.getByRole("toolbar", { name: "Tools" });
+  const use = (name) => tools.getByRole("button", { name, exact: true });
+  const dialog = designer.getByRole("dialog");
+  const inside = (name) => dialog.getByRole("button", { name, exact: true });
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  await button("Project Portfolio").click();
+  await p.getByRole("button", { name: /^View assets/ }).click();
+  await button("Add illustration").click();
+  await canvas.waitFor();
+  const { x, y, width, height } = await canvas.boundingBox();
+  const [left, top] = [x + width / 2, y + height / 2];
+  const until = async (what, check) => {
+    let found;
+    for (let i = 0; i < 40; i++) {
+      found = await p.evaluate(() => {
+        const key = Object.keys(sessionStorage).find((x) =>
+          x.startsWith("literalo-drawing-"),
+        );
+        return JSON.parse(sessionStorage.getItem(key) ?? '{"pieces":[]}')
+          .pieces;
+      });
+      if (check(found)) return found;
+      await p.waitForTimeout(50);
+    }
+    throw Error(what + ": " + JSON.stringify(found));
+  };
+
+  // Several lines that are pasted with this tool offer several notes.
+  await use("Sticky note").click();
+  await canvas.focus();
+  await p.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "- Zażółć gęślą jaźń\n- Ask Anna\n- Pay");
+    const event = { clipboardData: data, bubbles: true, cancelable: true };
+    document.activeElement.dispatchEvent(new ClipboardEvent("paste", event));
+  });
+  await dialog.getByText("Zażółć gęślą jaźń", { exact: true }).waitFor();
+  assert.equal(
+    await inside("Bullet points").getAttribute("aria-pressed"),
+    "true",
+  );
+  await inside("New lines").click();
+  await dialog.getByText("- Pay", { exact: true }).waitFor();
+  await inside("Own separator").click();
+  await dialog.getByRole("textbox", { name: "Own separator" }).fill("- ");
+  await dialog.getByLabel("Mixed colors").check();
+  await inside("Add 3 notes").click();
+  await dialog.waitFor({ state: "detached" });
+  let all = await until("three notes", (all) => all.length === 3);
+  assert.deepEqual(
+    all.map((x) => x.text),
+    ["Zażółć gęślą jaźń", "Ask Anna", "Pay"],
+  );
+  assert.equal(new Set(all.map((x) => x.fill)).size, 3);
+
+  // All three get another font, which is also measured.
+  await act("Font").click();
+  await act("Kalam").click();
+  await act("Bold").click();
+  await until("font", (all) => all.every((x) => x.font === "Kalam" && x.bold));
+  assert.ok(
+    await p.evaluate(() => document.fonts.check("700 20px Kalam", "Zażółć")),
+  );
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Escape");
+  await p.keyboard.press(mod + "+z");
+  await p.keyboard.press(mod + "+z");
+  await p.keyboard.press(mod + "+z");
+  await until("one step took all", (all) => !all.length);
+
+  // A stack gives them one after another.
+  await use("Sticky note").click();
+  await button("Add many…").click();
+  await dialog
+    .getByRole("textbox", { name: "Text of the notes" })
+    .fill("First\nSecond\nThird");
+  await inside("New lines").click();
+  await inside("As a stack").click();
+  await inside("Add 3 notes").click();
+  await until(
+    "stack",
+    ([pad]) => pad?.type === "pad" && pad.notes.length === 2,
+  );
+  await p.keyboard.press("Escape");
+  const pull = async (...points) => {
+    await p.mouse.move(left + 60, top + 60);
+    await p.mouse.down();
+    for (const [a, b] of points)
+      await p.mouse.move(left + 60 + a, top + 60 + b, { steps: 5 });
+  };
+  // Let go too early, and the note lies back.
+  await pull([-30, -30], [-60, -40]);
+  await shot("designer-peel");
+  await p.mouse.up();
+  await p.waitForTimeout(300);
+  await pull([-60, -60], [-240, -40]);
+  await p.mouse.up();
+  all = await until("torn", (all) => all.length === 2);
+  const [pad, note] = ["pad", "note"].map((t) => all.find((x) => x.type === t));
+  assert.equal(note.text, "First");
+  assert.equal(pad.text, "Second");
+  assert.ok(Math.abs(note.x - (pad.x - 240)) < 8);
+  // The strip moves the whole stack.
+  await p.mouse.move(left, top - 80);
+  await p.mouse.down();
+  await p.mouse.move(left, top - 180, { steps: 5 });
+  await p.mouse.up();
+  await until("moved", (all) => {
+    const now = all.find((x) => x.type === "pad");
+    return Math.abs(now.y - pad.y + 100) < 8 && all.length === 2;
+  });
+  // The rest comes by a button and by the keyboard, and the stack is gone.
+  await act("Take the next note").click();
+  await until("second", (all) => all.length === 3);
+  await canvas.focus();
+  await p.keyboard.press("Shift+Enter");
+  all = await until("empty", (all) => all.every((x) => x.type === "note"));
+  assert.deepEqual(all.map((x) => x.text).sort(), ["First", "Second", "Third"]);
+
+  // The saved picture carries its handwriting.
+  await designer.getByLabel("Name", { exact: true }).fill("Ideas");
+  await button("Save illustration").click();
+  await p.getByText("Saved Ideas.").waitFor();
+  const card = p.locator(".asset-card").filter({ hasText: "Ideas" });
+  const svg = await card
+    .locator("img")
+    .evaluate(async ({ src }) => (await fetch(src)).text());
+  assert.match(svg, /@font-face\{font-family:'Kalam';font-weight:700/);
+  assert.match(svg, /font-family="'Kalam', cursive" font-weight="700"/);
+  await shot("designer-notes");
+  await button("Features").click();
+}

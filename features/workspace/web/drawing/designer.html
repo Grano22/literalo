@@ -150,12 +150,12 @@
         i18n-aria-label
         maxlength="5000"
         [class.wraps]="f.wrap"
-        [class.left]="f.left"
+        [style.text-align]="f.align"
         [style.left.px]="f.x"
         [style.top.px]="f.y"
         [style.width.px]="f.width * f.scale"
         [style.height.px]="f.high * f.scale + 2"
-        [style.font-size.px]="f.size * f.scale"
+        [style.font]="f.face"
         [style.color]="f.color"
         [style.transform]="'rotate(' + f.angle + 'deg)'"
         [value]="f.text"
@@ -307,9 +307,45 @@
               [value]="state.style.note"
               (pick)="set({ note: $event })"
             />
+            <div class="choices" role="group" aria-label="Kind" i18n-aria-label>
+              <button
+                type="button"
+                [attr.aria-pressed]="!state.style.stack"
+                (click)="set({ stack: false })"
+                i18n
+              >
+                One note
+              </button>
+              <button
+                type="button"
+                [attr.aria-pressed]="state.style.stack"
+                (click)="set({ stack: true })"
+                i18n
+              >
+                Stack
+              </button>
+            </div>
+            @if (state.style.stack) {
+              <p class="hint" i18n>
+                Pull a note off the stack. The strip at the top moves the whole
+                stack.
+              </p>
+            }
             <button type="button" class="soft" (click)="insert('note')" i18n>
               Insert in the middle
             </button>
+            <button type="button" class="soft" (click)="bulk.set('')" i18n>
+              Add many…
+            </button>
+            <details class="figure-group">
+              <summary i18n>Text</summary>
+              <lit-letters
+                [value]="state.style.letters.note"
+                [auto]="true"
+                [colors]="colors()"
+                (change)="setLetters($event)"
+              />
+            </details>
           </section>
         }
         @case ("link") {
@@ -362,6 +398,7 @@
 
     @if (state.toolbar; as place) {
       <div
+        #context
         class="board-context"
         role="toolbar"
         aria-label="Selection"
@@ -623,9 +660,9 @@
               <button
                 type="button"
                 class="icon-button"
-                title="Text size"
+                title="Font"
                 i18n-title
-                aria-label="Text size"
+                aria-label="Font"
                 i18n-aria-label
                 [attr.aria-expanded]="menu() === 'size'"
                 (click)="open('size')"
@@ -633,26 +670,31 @@
                 <lit-icon name="size" />
               </button>
               @if (menu() === "size") {
-                <div class="board-pop">
-                  <div
-                    class="choices"
-                    role="group"
-                    aria-label="Text size"
-                    i18n-aria-label
-                  >
-                    @for (x of sizes; track x.value) {
-                      <button
-                        type="button"
-                        [attr.aria-pressed]="state.words === x.value"
-                        (click)="restyle({ size: x.value })"
-                      >
-                        {{ x.name }}
-                      </button>
-                    }
-                  </div>
+                <div class="board-pop wide">
+                  <lit-letters
+                    [value]="state.letters"
+                    [auto]="state.auto"
+                    [usual]="state.one?.type === 'text' ? 'left' : 'center'"
+                    [colors]="state.one?.type === 'text' ? undefined : colors()"
+                    (change)="restyle($event)"
+                  />
                 </div>
               }
             </div>
+          }
+          @if (state.stack; as pad) {
+            <button type="button" (click)="takeNext()">
+              <lit-icon name="next" />
+              <ng-container i18n>Take the next note</ng-container>
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="!!pad.endless"
+              (click)="endless(!pad.endless)"
+              i18n
+            >
+              Endless
+            </button>
           }
           @if (state.writable) {
             <button
@@ -812,6 +854,15 @@
       </div>
     }
 
+    @if (bulk() !== null) {
+      <lit-bulk
+        [colors]="notes"
+        [color]="state.style.note"
+        [given]="bulk()!"
+        (add)="addNotes($event)"
+        (closed)="bulk.set(null)"
+      />
+    }
     <p class="board-note" role="status">
       @if (message()) {
         <span>{{ message() }}</span>

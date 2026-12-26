@@ -1,0 +1,131 @@
+<dialog
+  #dialog
+  class="board-dialog"
+  aria-labelledby="bulk-title"
+  (close)="closed.emit()"
+  (keydown)="$event.stopPropagation()"
+>
+  <form (submit)="submit($event)">
+    <h2 id="bulk-title" i18n>Add many sticky notes</h2>
+    <div class="bulk-text">
+      <label for="bulk-field" i18n>Text of the notes</label>
+      <button type="button" class="soft" (click)="paste()" i18n>
+        Paste from the clipboard
+      </button>
+    </div>
+    <textarea
+      #field
+      id="bulk-field"
+      class="form-textarea"
+      rows="6"
+      placeholder="Paste a list, or leave this empty for empty notes"
+      i18n-placeholder
+      [value]="text()"
+      (paste)="pasted($event)"
+      (input)="text.set(field.value)"
+    ></textarea>
+    @if (problem()) {
+      <p class="board-problem" role="alert">{{ problem() }}</p>
+    }
+    @if (text().trim()) {
+      <div
+        class="choices"
+        role="group"
+        aria-label="A new note starts after"
+        i18n-aria-label
+      >
+        <span class="hint" i18n>A new note starts after</span>
+        @for (x of separators; track x.value) {
+          <button
+            type="button"
+            [attr.aria-pressed]="by() === x.value"
+            (click)="by.set(x.value)"
+          >
+            {{ x.name }}
+          </button>
+        }
+      </div>
+      @if (by() === "own") {
+        <label class="bulk-own">
+          <ng-container i18n>Own separator</ng-container>
+          <input
+            #own
+            class="form-input"
+            maxlength="40"
+            [value]="this.own()"
+            (input)="this.own.set(own.value)"
+          />
+        </label>
+      }
+      <ul class="bulk-notes" aria-label="Preview" i18n-aria-label>
+        @for (x of shown(); track $index) {
+          <li [style.background]="x.fill">{{ x.text }}</li>
+        }
+      </ul>
+    } @else {
+      <label class="bulk-own">
+        <ng-container i18n>Empty notes</ng-container>
+        <input
+          #count
+          class="form-input"
+          type="number"
+          min="1"
+          max="100"
+          [value]="empty()"
+          (change)="setEmpty(count.value); count.value = '' + empty()"
+        />
+      </label>
+    }
+    <div class="choices" role="group" aria-label="Layout" i18n-aria-label>
+      <button
+        type="button"
+        [attr.aria-pressed]="!stack()"
+        (click)="stack.set(false)"
+        i18n
+      >
+        Side by side
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="stack()"
+        (click)="stack.set(true)"
+        i18n
+      >
+        As a stack
+      </button>
+    </div>
+    <lit-swatches
+      name="Color"
+      i18n-name
+      [colors]="colors()"
+      [value]="mixed() && !stack() ? undefined : fill()"
+      (pick)="fill.set($event); mixed.set(false)"
+    />
+    @if (!stack()) {
+      <label class="switch-line">
+        <input
+          #all
+          type="checkbox"
+          class="form-checkbox"
+          [checked]="mixed()"
+          (change)="mixed.set(all.checked)"
+        />
+        <ng-container i18n>Mixed colors</ng-container>
+      </label>
+    }
+    @if (left()) {
+      <p class="hint" role="status" i18n>
+        Only the first {{ most }} notes are added. {{ left() }} are left out.
+      </p>
+    }
+    <div class="bulk-end">
+      <button type="button" (click)="dialog.close()" i18n>Cancel</button>
+      <button class="primary" [disabled]="!count()">
+        <ng-container i18n>{count(), plural,
+          =1 {Add 1 note}
+          other {Add {{ count() }} notes}
+        }</ng-container>
+      </button>
+    </div>
+  </form>
+</dialog>

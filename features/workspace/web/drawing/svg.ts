@@ -2,8 +2,19 @@ import { z } from "zod";
 import { figureOf } from "./figures";
 import { boundaryOf, formatOf, type Format, type Region } from "./formats";
 import { boundsOf, cornersOf, flatten, pathPattern } from "./path";
-import { board, inkOf, readable, type Geometry, type Piece } from "./pieces";
-import { font, lineHeight } from "./text";
+import { left } from "./pads";
+import { shade } from "./peel";
+import {
+  board,
+  inkOf,
+  lettersAt,
+  readable,
+  strip,
+  type Geometry,
+  type Piece,
+} from "./pieces";
+import { familyOf, system } from "./fonts";
+import { lineHeight, type Align, type Face } from "./text";
 
 export type Board = { pieces: Piece[]; format?: Format; region?: Region };
 const file = z.strictObject({
@@ -37,7 +48,8 @@ function words(
   x: number,
   middle: number,
   color: string,
-  anchor = "middle",
+  align: Align = "center",
+  { font, bold, italic }: Face = {},
 ) {
   if (!text.length) return "";
   const step = size * lineHeight;
@@ -46,7 +58,12 @@ function words(
     (line, i) =>
       `<tspan x="${round(x)}" y="${round(top + i * step)}">${escape(line)}</tspan>`,
   );
-  return `<text font-size="${round(size)}" fill="${color}" text-anchor="${anchor}">${lines.join("")}</text>`;
+  const anchor = { left: "start", center: "middle", right: "end" }[align];
+  const face =
+    (font ? ` font-family="${familyOf(font)}"` : "") +
+    (bold ? ' font-weight="700"' : "") +
+    (italic ? ' font-style="italic"' : "");
+  return `<text font-size="${round(size)}" fill="${color}" text-anchor="${anchor}"${face}>${lines.join("")}</text>`;
 }
 function draw(piece: Piece, geometry: Geometry) {
   const { d } = geometry;
@@ -64,15 +81,29 @@ function draw(piece: Piece, geometry: Geometry) {
   }
   const { width, height, x, y, angle } = piece;
   const [cx, cy] = [width / 2, height / 2];
+  const text = (middle = cy) => {
+    if (piece.type === "frame")
+      return words(geometry, 0, -14, "#506460", "left");
+    const color =
+      piece.type === "text"
+        ? piece.color
+        : (piece.letterColor ??
+          readable(geometry.closed ? piece.fill : undefined));
+    const { align, x } = lettersAt(piece);
+    return words(geometry, x, middle, color, align, piece);
+  };
   let body = "";
   if (piece.type === "shape")
-    body = `<path d="${d}" fill="${(geometry.closed && piece.fill) || "none"}" ${line(piece)}${piece.soft ? ' opacity="0.4"' : ""}/>${words(geometry, cx, cy, readable(geometry.closed ? piece.fill : undefined))}`;
+    body = `<path d="${d}" fill="${(geometry.closed && piece.fill) || "none"}" ${line(piece)}${piece.soft ? ' opacity="0.4"' : ""}/>`;
   else if (piece.type === "note")
-    body = `<path d="${d}" fill="${piece.fill}"/>${words(geometry, cx, cy, readable(piece.fill))}`;
-  else if (piece.type === "text")
-    body = words(geometry, 0, cy, piece.color, "start");
-  else
-    body = `<path d="${d}" fill="#ffffff" stroke="#bccdc7" stroke-width="1.5"/>${words(geometry, 0, -14, "#506460", "start")}`;
+    body = `<path d="${d}" fill="${piece.fill}"/>`;
+  else if (piece.type === "pad") {
+    for (let i = Math.min(4, left(piece)); i > 0; i--)
+      body += `<rect x="${round(i * 0.8)}" y="${i * 3}" width="${round(width - i * 1.6)}" height="${round(height)}" fill="${shade(piece.fill, i % 2 ? 0.8 : 0.9)}"/>`;
+    body += `<path d="${d}" fill="${piece.fill}"/><rect width="${round(width)}" height="${round(height * strip)}" fill="${shade(piece.fill, 0.9)}"/>`;
+  } else if (piece.type === "frame")
+    body = `<path d="${d}" fill="#ffffff" stroke="#bccdc7" stroke-width="1.5"/>`;
+  body += text(piece.type === "pad" ? cy * (1 + strip) : cy);
   const turn = angle
     ? ` rotate(${round(angle)} ${round(cx)} ${round(cy)})`
     : "";
@@ -83,6 +114,8 @@ export function toSvg(
   { pieces, format, region = { x: 0, y: 0, scale: 1 } }: Board,
   title: string,
   geometry: (id: number) => Geometry,
+  /** Rules that carry the fonts. */
+  rules = "",
 ) {
   const ink = boundsOf(
     pieces.flatMap((x) => cornersOf(inkOf(x, geometry(x.id)))),
@@ -101,7 +134,7 @@ export function toSvg(
     pieces,
   });
   const body = pieces.map((x) => draw(x, geometry(x.id))).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[box.x, box.y, box.width, box.height].map(round).join(" ")}" width="${(format ?? box).width}" height="${(format ?? box).height}" stroke-linecap="round" stroke-linejoin="round" font-family="${font}"><title>${escape(title)}</title><metadata id="literalo-drawing">${escape(kept)}</metadata>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[box.x, box.y, box.width, box.height].map(round).join(" ")}" width="${(format ?? box).width}" height="${(format ?? box).height}" stroke-linecap="round" stroke-linejoin="round" font-family="${system}"><title>${escape(title)}</title><metadata id="literalo-drawing">${escape(kept)}</metadata>${rules && `<style>${rules}</style>`}${body}</svg>`;
 }
 /** Returns nothing for files that the designer did not write. */
 export function fromSvg(svg: string): Board | undefined {

@@ -13,7 +13,8 @@ import {
   type Box,
   type Point,
 } from "./path";
-import { largest, lineHeight, textWidth, wrap } from "./text";
+import { loadFont } from "./fonts";
+import { largest, lineHeight, textWidth, wrap, type Align } from "./text";
 
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const spot = z.number().min(-1e6).max(1e6);
@@ -41,6 +42,15 @@ const line = {
   stroke: z.number().min(0.5).max(100),
   dash: z.enum(["dashed", "dotted"]).optional(),
 };
+/** How the text of a piece is set. Unknown fonts show as the usual one. */
+const letters = {
+  font: z.string().max(40).optional(),
+  bold: z.literal(true).optional(),
+  italic: z.literal(true).optional(),
+  align: z.enum(["left", "center", "right"]).optional(),
+};
+/** Without a color of its own, text is dark or white by what it lies on. */
+const letterColor = color.optional();
 const end = z.strictObject({
   x: spot,
   y: spot,
@@ -63,18 +73,38 @@ const piece = z.discriminatedUnion("type", [
     soft: z.literal(true).optional(),
     text: words.optional(),
     size,
+    ...letters,
+    letterColor,
   }),
   z.strictObject({
     ...box,
     type: z.literal("note"),
     fill: color,
     text: words.optional(),
+    /** Without it the text gets as large as the note allows. */
+    size: size.optional(),
+    ...letters,
+    letterColor,
+  }),
+  z.strictObject({
+    ...box,
+    type: z.literal("pad"),
+    fill: color,
+    /** The text of the top note, and those of the next ones. */
+    text: words.optional(),
+    notes: z.array(words).max(500),
+    /** Gives empty notes when there are no more texts. */
+    endless: z.literal(true).optional(),
+    size: size.optional(),
+    ...letters,
+    letterColor,
   }),
   z.strictObject({
     ...box,
     type: z.literal("text"),
     text: words,
     size,
+    ...letters,
     color,
     /** The width was chosen, so the text wraps. */
     fixed: z.literal(true).optional(),
@@ -131,12 +161,25 @@ const room: Record<string, number> = {
 };
 /** How wide the text of a piece may get before it breaks. */
 export function spaceOf(piece: Boxed) {
-  if (piece.type === "note") return piece.width * 0.86;
+  if (piece.type === "note" || piece.type === "pad") return piece.width * 0.86;
   if (piece.type !== "shape") return piece.width;
   const part = room[figureOf(piece.figure)?.name ?? ""] ?? 0.88;
   return Math.max(piece.width * part, 20);
 }
+/** The part of a stack that is glued. Here it is moved, not torn. */
+export const strip = 0.14;
+/** Where the lines of a text start, end or have their middle. */
+export function lettersAt(piece: Exclude<Boxed, { type: "frame" }>) {
+  const text = piece.type === "text";
+  const align: Align = piece.align ?? (text ? "left" : "center");
+  const edge = text ? 0 : (piece.width - spaceOf(piece)) / 2;
+  const x = { left: edge, center: piece.width / 2, right: piece.width - edge };
+  return { align, x: x[align] };
+}
 function build(piece: Boxed): Geometry {
+  // Measured again once the font is there.
+  if (piece.type !== "frame" && piece.font)
+    void loadFont(piece.font, piece.bold);
   const { width, height } = piece;
   let d = `M0 0 L${width} 0 L${width} ${height} L0 ${height} Z`;
   let [text, size]: [string[], number] = [[], 16];
@@ -147,13 +190,14 @@ function build(piece: Boxed): Geometry {
       d = figure.build?.(width, height) ?? place(figure.d, width, height);
     else if (piece.ink) d = place(piece.ink, width, height);
     size = piece.size;
-    if (words) text = wrap(words, spaceOf(piece), size);
-  } else if (piece.type === "note") {
-    size = largest(words, spaceOf(piece), height * 0.86);
-    if (words) text = wrap(words, spaceOf(piece), size);
+    if (words) text = wrap(words, spaceOf(piece), size, piece);
+  } else if (piece.type === "note" || piece.type === "pad") {
+    const high = height * (piece.type === "note" ? 0.86 : 1 - strip * 2.4);
+    size = piece.size ?? largest(words, spaceOf(piece), high, piece);
+    if (words) text = wrap(words, spaceOf(piece), size, piece);
   } else if (piece.type === "text") {
     size = piece.size;
-    text = piece.fixed ? wrap(words, width, size) : words.split("\n");
+    text = piece.fixed ? wrap(words, width, size, piece) : words.split("\n");
   } else if (words) text = [words.replaceAll("\n", " ")];
   return { d, lines: flatten(d), closed: d.includes("Z"), text, size };
 }
@@ -164,6 +208,7 @@ export function geometryOf(piece: Boxed) {
   if (!geometry) known.set(piece, (geometry = build(piece)));
   return geometry;
 }
+export const forget = (piece: Piece) => known.delete(piece);
 /** Moving or turning a piece keeps its geometry, however long its path is. */
 export function shifted<T extends Boxed>(piece: T, x: number, y: number): T {
   const next = { ...piece, x: piece.x + x, y: piece.y + y };
@@ -190,11 +235,14 @@ export function outerOf(piece: Boxed): Box {
 /** Gives a text the box that its words need. */
 export function fitted(piece: Of<"text">): Of<"text"> {
   const lines = piece.fixed
-    ? wrap(piece.text, piece.width, piece.size)
+    ? wrap(piece.text, piece.width, piece.size, piece)
     : piece.text.split("\n");
   const width = piece.fixed
     ? piece.width
-    : Math.max(piece.size / 2, ...lines.map((x) => textWidth(x, piece.size)));
+    : Math.max(
+        piece.size / 2,
+        ...lines.map((x) => textWidth(x, piece.size, piece)),
+      );
   return { ...piece, width, height: lines.length * piece.size * lineHeight };
 }
 /** Everything that gets painted, with line widths, heads and text. */
@@ -218,7 +266,12 @@ export function inkOf(piece: Piece, geometry: Geometry): Box {
     return { ...box, y: box.y - 30, height: box.height + 30 };
   }
   const over = Math.max(0, (high - piece.height) / 2);
-  const edge = piece.type === "shape" ? piece.stroke / 2 + 1 : 6;
+  const edge =
+    piece.type === "shape"
+      ? piece.stroke / 2 + 1
+      : piece.type === "pad"
+        ? 20
+        : 6;
   return grown(outerOf(piece), edge + over);
 }
 /** The distance to the nearest line, squared, and whether it is inside. */

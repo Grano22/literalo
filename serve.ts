@@ -94,7 +94,11 @@ async function serve(req: Request) {
     path === "/" || appPath.test(path) || agentPages.includes(path)
       ? "index.html"
       : path.slice(1);
-  if (/^[\w.-]+\.(js|css|html|txt|md)$/.test(name)) {
+  if (
+    /^(library\/([\w-]+\/)?)?[\w.-]+\.(js|css|html|txt|md|json|woff2)$/.test(
+      name,
+    )
+  ) {
     const file = Bun.file(join(browserDir, name));
     if (await file.exists())
       return new Response(file, { status: name === "410.html" ? 410 : 200 });

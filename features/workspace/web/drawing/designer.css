@@ -153,23 +153,16 @@ lit-designer {
   border: 0;
   outline: 0;
   background: transparent;
-  font:
-    400 16px/1.25 system-ui,
-    sans-serif;
   line-height: 1.25;
   margin: 0;
   overflow: hidden;
   padding: 0;
   resize: none;
-  text-align: center;
   white-space: pre;
 }
 .board-field.wraps {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-.board-field.left {
-  text-align: left;
 }
 .board-tools,
 .board-options,
@@ -385,6 +378,85 @@ dl.board-pop dd {
   border-color: transparent;
   font-size: 13px;
   padding: 6px 4px;
+}
+lit-letters {
+  display: grid;
+  gap: 12px;
+}
+.figure-group lit-letters {
+  margin-top: 10px;
+}
+.font-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.font-list button {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.25;
+  padding: 5px 9px;
+  text-align: left;
+}
+.board-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  border: 1px solid #d5e0db;
+  border-radius: 16px;
+  box-shadow: 0 18px 60px #163c3840;
+  color: inherit;
+  margin: auto;
+  padding: 20px;
+}
+.board-dialog::backdrop {
+  background: rgb(23 48 42 / 35%);
+}
+.board-dialog form {
+  display: grid;
+  gap: 14px;
+}
+.board-dialog h2,
+.board-dialog p {
+  margin: 0;
+}
+.board-dialog .choices {
+  align-items: center;
+}
+.board-dialog .choices .hint {
+  width: 100%;
+  font-size: 13px;
+}
+.bulk-text,
+.bulk-own,
+.bulk-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bulk-own .form-input {
+  width: 140px;
+}
+.bulk-end {
+  justify-content: flex-end;
+}
+.bulk-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  max-height: 238px;
+  overflow: auto;
+}
+.bulk-notes li {
+  height: 72px;
+  overflow: hidden;
+  color: #17302a;
+  font-size: 12px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  padding: 8px;
+  white-space: pre-line;
 }
 .switch-line {
   display: flex;

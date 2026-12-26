@@ -1,5 +1,5 @@
 import { drawn } from "./correct";
-import type { Editor } from "./editor";
+import type { Editor, Letters } from "./editor";
 import { figureOf, type Figure } from "./figures";
 import { sideOf, ways } from "./links";
 import {
@@ -11,11 +11,14 @@ import {
   type Box,
   type Point,
 } from "./path";
+import { takeOff } from "./pads";
+import { lifted } from "./peel";
 import {
   fitted,
   meets,
   outerOf,
   shifted,
+  strip,
   toLocal,
   toWorld,
   type Boxed,
@@ -95,7 +98,7 @@ export function scaled(piece: Piece, fixed: Point, by: number): Piece {
     width: Math.max(1, piece.width * by),
     height: Math.max(1, piece.height * by),
   };
-  if (piece.type === "text" || piece.type === "shape")
+  if ("size" in piece && piece.size)
     return { ...piece, ...box, size: sized(piece.size * by) };
   return { ...piece, ...box };
 }
@@ -254,6 +257,27 @@ function select(editor: Editor): Tool {
       scene.live(pieces.map((piece) => scaled(piece, fixed, by)));
     };
   };
+  /** Lifts the top note of a stack. Further away it comes off. */
+  const tearFrom = (pad: Of<"pad">): Drag => {
+    const { sheets } = editor.renderer;
+    const grip = toLocal(pad, start.point);
+    let carry: Drag | undefined;
+    return (press) => {
+      if (carry) return carry(press);
+      const now = toLocal(pad, press.point);
+      const by = { x: now.x - grip.x, y: now.y - grip.y };
+      const lift = lifted(pad, grip, by);
+      if (Math.hypot(by.x, by.y) < pad.height * 0.6)
+        return sheets.lift(pad.id, lift);
+      sheets.drop();
+      const { note, rest } = takeOff(pad, scene.nextId(), scene.above());
+      scene.live(rest ? [rest, note] : [note], rest ? [] : [pad.id]);
+      sheets.fly(note.id, { x: 0, y: 0 }, lift);
+      editor.select([note.id]);
+      carry = moveBy([note]);
+      carry(press);
+    };
+  };
   const connectFrom = (from: Boxed, handle: Handle): Drag => {
     const side = ways.findIndex((x) => x.x === handle.x && x.y === handle.y);
     const id = scene.nextId();
@@ -306,6 +330,11 @@ function select(editor: Editor): Tool {
         click = () => editor.select([piece.id]);
       const moving = editor.pieces.filter((x) => !x.locked);
       if (!moving.length) return;
+      if (piece.type === "pad" && !shift && !alt && onSheet(piece, point)) {
+        editor.select([piece.id]);
+        drag = tearFrom(piece);
+        return;
+      }
       drag = (press) => {
         // The copy stays and the original is pulled away, which looks the same.
         if (alt) editor.copies(moving);
@@ -323,6 +352,7 @@ function select(editor: Editor): Tool {
       editor.refresh();
     },
     up() {
+      editor.renderer.sheets.release();
       if (began) scene.settle();
       else click?.();
       editor.target = undefined;
@@ -331,6 +361,7 @@ function select(editor: Editor): Tool {
       if (made) editor.select([...editor.selection]);
     },
     cancel() {
+      editor.renderer.sheets.drop();
       scene.cancel();
       editor.target = undefined;
       reset();
@@ -373,12 +404,18 @@ function pen(editor: Editor): Tool {
     },
   };
 }
+/** Only what is chosen, because files know no empty values. */
+export const lettersOf = (letters: Letters): Letters =>
+  Object.fromEntries(Object.entries(letters).filter(([, value]) => value));
+/** Below its glued strip a stack gives notes. */
+export const onSheet = (pad: Of<"pad">, point: Point) =>
+  toLocal(pad, point).y > pad.height * strip;
 /** Tools that pull up a box. A click without a way takes the usual size. */
 function box(
   editor: Editor,
   usual: () => { width: number; height: number },
   make: (box: Box, id: number) => Piece,
-  write = false,
+  writes = () => false,
 ): Tool {
   const { scene, view } = editor;
   let from: Point;
@@ -420,6 +457,7 @@ function box(
         const [x, y] = [from.x - width / 2, from.y - height / 2];
         scene.live([make({ x, y, width, height }, id)]);
       }
+      const write = writes();
       if (!write) scene.settle();
       editor.use("select");
       editor.select([id]);
@@ -505,6 +543,7 @@ export const createTools = (editor: Editor): Record<ToolId, Tool> => {
         color: style.color,
         stroke: style.stroke,
         size: 20,
+        ...lettersOf({ ...style.letters.shape, size: undefined }),
         ...(style.dash && { dash: style.dash }),
         ...(style.fill && { fill: style.fill }),
       }),
@@ -514,18 +553,21 @@ export const createTools = (editor: Editor): Record<ToolId, Tool> => {
       () => ({ width: 180, height: 180 }),
       ({ x, y, width, height }, id) => {
         const side = Math.max(40, width, height);
-        return {
-          type: "note",
+        const note = {
           id,
           z: scene.get(id)?.z ?? scene.above(),
           x,
           y,
           width: side,
           height: side,
-          fill: style.note,
+          fill: editor.style.note,
+          ...lettersOf(editor.style.letters.note),
         };
+        return editor.style.stack
+          ? { ...note, type: "pad", notes: [], endless: true }
+          : { ...note, type: "note" };
       },
-      true,
+      () => !editor.style.stack,
     ),
     text: {
       down() {},

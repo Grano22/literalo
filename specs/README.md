@@ -36,3 +36,4 @@
 | [031 Illustration Designer](031-illustration-designer.md) | Implemented |
 | [032 Architecture diagrams](032-architecture.md) | Implemented |
 | [033 Board editor](033-board-editor.md) | Implemented |
+| [034 Sticky notes](034-sticky-notes.md) | Implemented |

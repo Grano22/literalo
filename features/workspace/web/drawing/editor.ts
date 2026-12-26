@@ -8,22 +8,26 @@ import {
   type Drawn,
 } from "./correct";
 import { figures, type Figure } from "./figures";
+import { onFont } from "./fonts";
 import { around, boundaryOf, type Format, type Region } from "./formats";
 import { sideOf, ways } from "./links";
 import {
   boundsOf,
   centerOf,
   cornersOf,
+  grown,
   holds,
   overlap,
   rotate,
   type Box,
   type Point,
 } from "./path";
+import { takeOff } from "./pads";
 import {
   board,
   fitted,
   outerOf,
+  shifted,
   toWorld,
   type Boxed,
   type End,
@@ -34,10 +38,13 @@ import { limit, recognize, type Found } from "./recognize";
 import { Renderer, type Handle, type Overlay } from "./renderer";
 import { Scene } from "./scene";
 import type { Guide } from "./snap";
+import { forgetWidths, type Align } from "./text";
 import {
   createTools,
   isBoxed,
+  lettersOf,
   move,
+  onSheet,
   round,
   scaled,
   turned,
@@ -47,29 +54,45 @@ import {
 } from "./tools";
 import { View } from "./view";
 
+export type Letters = {
+  font?: string;
+  bold?: true;
+  italic?: true;
+  align?: Align;
+  letterColor?: string;
+  /** Only notes. Other text always has a size. */
+  size?: number;
+};
 export type Style = {
   color: string;
   stroke: number;
   dash?: "dashed" | "dotted";
   fill?: string;
   note: string;
+  /** Sticky notes come as a stack to tear them from. */
+  stack: boolean;
+  /** How the text of new pieces is set, by what holds it. */
+  letters: Record<"note" | "text" | "shape", Letters>;
   size: number;
   figure: string;
   route: Of<"link">["route"];
   heads: [boolean, boolean];
   soft: boolean;
 };
+const letters = ["size", "font", "bold", "italic", "align"] as const;
 /** What can be changed on each type of piece. */
 const styled = {
-  shape: ["color", "stroke", "dash", "fill", "size"],
-  note: ["fill"],
-  text: ["color", "size"],
+  shape: ["color", "stroke", "dash", "fill", "letterColor", ...letters],
+  note: ["fill", "letterColor", ...letters],
+  pad: ["fill", "letterColor", ...letters],
+  text: ["color", ...letters],
   frame: [],
   link: ["color", "stroke", "dash", "route", "heads"],
 } as const;
-export type Look = Partial<
-  Pick<Style, "color" | "stroke" | "dash" | "fill" | "size" | "route" | "heads">
->;
+export type Look = Letters &
+  Partial<
+    Pick<Style, "color" | "stroke" | "dash" | "fill" | "route" | "heads">
+  >;
 export type Edge = "left" | "center" | "right" | "top" | "middle" | "bottom";
 const everything = new Set(figures.map(({ id }) => id));
 
@@ -95,6 +118,8 @@ export class Editor {
     color: "#17302a",
     stroke: 3,
     note: "#fff1a1",
+    stack: false,
+    letters: { note: {}, text: {}, shape: {} },
     size: 20,
     figure: "Shapes/Rectangle",
     route: "elbow",
@@ -125,9 +150,15 @@ export class Editor {
     this.renderer.overlay = () => this.overlay();
     this.renderer.painted = () => this.changed();
     this.tools = createTools(this);
+    this.unheard = onFont((font) => {
+      forgetWidths();
+      this.scene.renew((piece) => "font" in piece && piece.font === font);
+    });
   }
+  private unheard: () => void;
   stop() {
     clearTimeout(this.timer);
+    this.unheard();
     this.renderer.stop();
   }
   refresh = () => this.renderer.refresh();
@@ -346,7 +377,12 @@ export class Editor {
     this.cursor =
       tool === "link"
         ? "crosshair"
-        : (handle?.cursor ?? (piece ? "move" : "default"));
+        : (handle?.cursor ??
+          (piece?.type === "pad" && !piece.locked && onSheet(piece, point)
+            ? "grab"
+            : piece
+              ? "move"
+              : "default"));
     if (piece !== this.hovered) {
       this.hovered = piece;
       this.refresh();
@@ -533,15 +569,33 @@ export class Editor {
       for (const key of keys)
         if ((styled[piece.type] as readonly string[]).includes(key)) {
           if (look[key] !== undefined) next[key] = look[key];
-          else if (piece.type !== "note") delete next[key];
+          else if (key !== "fill" || piece.type === "shape") delete next[key];
         }
       const changed = next as Piece;
       return changed.type === "text" ? fitted(changed) : changed;
     });
-    const only =
-      this.pieces.length && this.pieces.every((x) => x.type === "note");
-    if (only && look.fill) this.style.note = look.fill;
-    else Object.assign(this.style, look);
+    const { style } = this;
+    const { fill, letterColor, font, bold, italic, align, size, ...rest } =
+      look;
+    // What comes next looks like what was changed last.
+    const set = Object.fromEntries(
+      keys
+        .filter(
+          (key) => key === "letterColor" || letters.includes(key as "size"),
+        )
+        .map((key) => [key, look[key]]),
+    );
+    for (const type of new Set(this.pieces.map((x) => x.type))) {
+      const kind = type === "pad" ? "note" : type;
+      if (kind === "note" || kind === "text" || kind === "shape") {
+        const { size: _, ...others } = set;
+        Object.assign(style.letters[kind], kind === "note" ? set : others);
+      }
+      if (kind === "note" && fill) style.note = fill;
+      if (kind === "shape" && "fill" in look) style.fill = fill;
+      if (kind !== "note" && size) style.size = size;
+    }
+    Object.assign(style, rest);
   }
   remove(ids: Iterable<number> = this.selection) {
     const gone = new Set(
@@ -737,6 +791,87 @@ export class Editor {
     this.select(links.map(({ id }) => id));
   }
 
+  // Sticky notes
+  /** Takes the next note from a stack and lays it beside. */
+  takeNext() {
+    const { scene } = this;
+    const [pad] = this.pieces;
+    if (pad?.type !== "pad" || pad.locked) return;
+    const { note, rest } = takeOff(pad, scene.nextId(), scene.above());
+    const step = pad.width + 24;
+    const at = { x: pad.x + step, y: pad.y };
+    const taken = () =>
+      scene
+        .within(grown({ ...at, width: pad.width, height: pad.height }, -4))
+        .some((x) => isBoxed(x) && x.type !== "frame");
+    for (let i = 0; i < 60 && taken(); i++) at.x += step;
+    const next = shifted(note, at.x - pad.x, 0);
+    scene.commit(rest ? [rest, next] : [next], rest ? [] : [pad.id]);
+    this.renderer.sheets.fly(next.id, { x: pad.x - at.x, y: 0 });
+    this.select([rest ? rest.id : next.id]);
+    return next;
+  }
+  endless(on: boolean) {
+    this.change((piece) => {
+      if (piece.type !== "pad") return piece;
+      const { endless: _, ...rest } = piece;
+      return on ? { ...rest, endless: true } : rest;
+    });
+  }
+  /** Adds many notes at once, in a grid or as one stack. */
+  addNotes(texts: string[], { stack = false, colors = [this.style.note] }) {
+    const { scene, view } = this;
+    if (!texts.length) return;
+    const [side, gap] = [180, 20];
+    const across = stack ? 1 : Math.ceil(Math.sqrt(texts.length * 1.5));
+    const down = stack ? 1 : Math.ceil(texts.length / across);
+    const width = across * (side + gap) - gap;
+    const height = down * (side + gap) - gap;
+    const middle = centerOf(view.box);
+    const area = {
+      x: round(middle.x - width / 2, 1),
+      y: round(middle.y - height / 2, 1),
+      width,
+      height,
+    };
+    // Beside everything else, when they would cover something.
+    if (scene.within(area).some((x) => x.type !== "frame"))
+      area.x =
+        scene.bounds(scene.all()).x + scene.bounds(scene.all()).width + 60;
+    const look = lettersOf(this.style.letters.note);
+    const box = { width: side, height: side, ...look };
+    let id = scene.nextId();
+    const [first, ...others] = texts;
+    const pieces: Piece[] = stack
+      ? [
+          {
+            ...box,
+            type: "pad",
+            id,
+            z: scene.above(),
+            x: area.x,
+            y: area.y,
+            fill: colors[0],
+            ...(first && { text: first }),
+            notes: others,
+          },
+        ]
+      : texts.map((text, i) => ({
+          ...box,
+          type: "note",
+          id: id++,
+          z: scene.above() + i,
+          x: area.x + (i % across) * (side + gap),
+          y: area.y + Math.floor(i / across) * (side + gap),
+          fill: colors[i % colors.length],
+          ...(text && { text }),
+        }));
+    this.use("select");
+    scene.commit(pieces);
+    this.select(pieces.map((x) => x.id));
+    if (!holds(view.box, scene.bounds(pieces))) this.fit(true);
+  }
+
   // Text
   newText(point: Point) {
     const { color, size } = this.style;
@@ -751,6 +886,7 @@ export class Editor {
       height: 1,
       text: "",
       size,
+      ...lettersOf(this.style.letters.text),
       color,
     });
     this.scene.live([piece]);

@@ -298,6 +298,7 @@
     <unit id="2159130950882492111">
       <notes>
         <note category="location">features/accounts/web/account.html:174,176</note>
+        <note category="location">features/workspace/web/drawing/bulk.html:122,124</note>
       </notes>
       <segment>
         <source>Cancel</source>
@@ -1465,8 +1466,8 @@
     <unit id="2603482535677312633">
       <notes>
         <note category="location">features/mcp/web/grant.ts:161</note>
-        <note category="location">features/workspace/web/drawing/designer.html:662,664</note>
-        <note category="location">features/workspace/web/drawing/designer.html:664,666</note>
+        <note category="location">features/workspace/web/drawing/designer.html:704,706</note>
+        <note category="location">features/workspace/web/drawing/designer.html:706,708</note>
       </notes>
       <segment>
         <source>Write</source>
@@ -2521,6 +2522,9 @@
     <unit id="4249324484211564661">
       <notes>
         <note category="location">features/workspace/web/assets/preview.ts:13</note>
+        <note category="location">features/workspace/web/drawing/designer.html:664,666</note>
+        <note category="location">features/workspace/web/drawing/designer.html:666,667</note>
+        <note category="location">features/workspace/web/drawing/letters.ts:12,15</note>
       </notes>
       <segment>
         <source>Font</source>
@@ -2537,8 +2541,9 @@
     <unit id="6162693758764653365">
       <notes>
         <note category="location">features/workspace/web/assets/preview.ts:16</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:94</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:492</note>
+        <note category="location">features/workspace/web/drawing/designer.html:341,343</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:105</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:520</note>
       </notes>
       <segment>
         <source>Text</source>
@@ -2704,6 +2709,189 @@
         <source>Selected. Copy it with the keyboard.</source>
       </segment>
     </unit>
+    <unit id="775842431393760912">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:9,11</note>
+      </notes>
+      <segment>
+        <source>Add many sticky notes</source>
+      </segment>
+    </unit>
+    <unit id="7556196006864310657">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:11,13</note>
+      </notes>
+      <segment>
+        <source>Text of the notes</source>
+      </segment>
+    </unit>
+    <unit id="5014483364123524523">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:13,18</note>
+      </notes>
+      <segment>
+        <source> Paste from the clipboard </source>
+      </segment>
+    </unit>
+    <unit id="6732709428133146543">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:21,24</note>
+      </notes>
+      <segment>
+        <source>Paste a list, or leave this empty for empty notes</source>
+      </segment>
+    </unit>
+    <unit id="5215104593568187308">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:34,37</note>
+        <note category="location">features/workspace/web/drawing/bulk.html:37,40</note>
+      </notes>
+      <segment>
+        <source>A new note starts after</source>
+      </segment>
+    </unit>
+    <unit id="3452672923748343309">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:50,53</note>
+        <note category="location">features/workspace/web/drawing/bulk.ts:40</note>
+      </notes>
+      <segment>
+        <source>Own separator</source>
+      </segment>
+    </unit>
+    <unit id="1295614462098694869">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:60,62</note>
+      </notes>
+      <segment>
+        <source>Preview</source>
+      </segment>
+    </unit>
+    <unit id="5968272616854506686">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:67,70</note>
+      </notes>
+      <segment>
+        <source>Empty notes</source>
+      </segment>
+    </unit>
+    <unit id="5474901734608805094">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:79,82</note>
+      </notes>
+      <segment>
+        <source>Layout</source>
+      </segment>
+    </unit>
+    <unit id="5426333350006825000">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:86,90</note>
+      </notes>
+      <segment>
+        <source> Side by side </source>
+      </segment>
+    </unit>
+    <unit id="1339285831913561314">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:94,99</note>
+      </notes>
+      <segment>
+        <source> As a stack </source>
+      </segment>
+    </unit>
+    <unit id="9011959596901584887">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:99,101</note>
+        <note category="location">features/workspace/web/drawing/designer.html:213,215</note>
+        <note category="location">features/workspace/web/drawing/designer.html:305,307</note>
+        <note category="location">features/workspace/web/drawing/designer.html:478,480</note>
+        <note category="location">features/workspace/web/drawing/designer.html:480,481</note>
+        <note category="location">features/workspace/web/drawing/designer.html:504,506</note>
+      </notes>
+      <segment>
+        <source>Color</source>
+      </segment>
+    </unit>
+    <unit id="5871041246122909837">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:113,117</note>
+      </notes>
+      <segment>
+        <source>Mixed colors</source>
+      </segment>
+    </unit>
+    <unit id="7915842388049488046">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:118,121</note>
+      </notes>
+      <segment>
+        <source> Only the first <ph id="0" equiv="INTERPOLATION" disp="{{ most }}"/> notes are added. <ph id="1" equiv="INTERPOLATION_1" disp="{{ left() }}"/> are left out. </source>
+      </segment>
+    </unit>
+    <unit id="6638008510867954766">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.html:124,130</note>
+      </notes>
+      <segment>
+        <source>{VAR_PLURAL, plural, =1 {Add 1 note} other {Add <ph id="0" equiv="INTERPOLATION"/> notes}}</source>
+      </segment>
+    </unit>
+    <unit id="7838476952710404110">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.ts:35</note>
+      </notes>
+      <segment>
+        <source>New lines</source>
+      </segment>
+    </unit>
+    <unit id="9153704657646200702">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.ts:36</note>
+      </notes>
+      <segment>
+        <source>Empty lines</source>
+      </segment>
+    </unit>
+    <unit id="3256861246297683894">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.ts:37</note>
+      </notes>
+      <segment>
+        <source>Bullet points</source>
+      </segment>
+    </unit>
+    <unit id="2034710711497885735">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.ts:38</note>
+      </notes>
+      <segment>
+        <source>Commas</source>
+      </segment>
+    </unit>
+    <unit id="4093447027395379974">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.ts:39</note>
+      </notes>
+      <segment>
+        <source>Tabs and cells</source>
+      </segment>
+    </unit>
+    <unit id="8067390222196416260">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.ts:86</note>
+      </notes>
+      <segment>
+        <source>The clipboard holds no text.</source>
+      </segment>
+    </unit>
+    <unit id="9143559902650826074">
+      <notes>
+        <note category="location">features/workspace/web/drawing/bulk.ts:89</note>
+      </notes>
+      <segment>
+        <source>The browser did not allow reading the clipboard. Paste into the field instead.</source>
+      </segment>
+    </unit>
     <unit id="7900918524674848425">
       <notes>
         <note category="location">features/workspace/web/drawing/designer.html:11,14</note>
@@ -2840,7 +3028,7 @@
     <unit id="4547808938813895333">
       <notes>
         <note category="location">features/workspace/web/drawing/designer.html:192,193</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:90</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:101</note>
       </notes>
       <segment>
         <source>Pen</source>
@@ -2849,6 +3037,7 @@
     <unit id="6599752784987327249">
       <notes>
         <note category="location">features/workspace/web/drawing/designer.html:193,196</note>
+        <note category="location">features/workspace/web/drawing/designer.html:310,313</note>
       </notes>
       <segment>
         <source>Kind</source>
@@ -2870,23 +3059,11 @@
         <source> Highlighter </source>
       </segment>
     </unit>
-    <unit id="9011959596901584887">
-      <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:213,215</note>
-        <note category="location">features/workspace/web/drawing/designer.html:305,307</note>
-        <note category="location">features/workspace/web/drawing/designer.html:441,443</note>
-        <note category="location">features/workspace/web/drawing/designer.html:443,444</note>
-        <note category="location">features/workspace/web/drawing/designer.html:467,469</note>
-      </notes>
-      <segment>
-        <source>Color</source>
-      </segment>
-    </unit>
     <unit id="8543119714580512727">
       <notes>
         <note category="location">features/workspace/web/drawing/designer.html:218,220</note>
-        <note category="location">features/workspace/web/drawing/designer.html:537,539</note>
-        <note category="location">features/workspace/web/drawing/designer.html:539,540</note>
+        <note category="location">features/workspace/web/drawing/designer.html:574,576</note>
+        <note category="location">features/workspace/web/drawing/designer.html:576,577</note>
         <note category="location">features/workspace/web/labels.ts:141</note>
       </notes>
       <segment>
@@ -2936,7 +3113,7 @@
     <unit id="4427129289566046309">
       <notes>
         <note category="location">features/workspace/web/drawing/designer.html:283,285</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:91</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:102</note>
       </notes>
       <segment>
         <source>Shape</source>
@@ -2953,7 +3130,7 @@
     <unit id="4408188076715733566">
       <notes>
         <note category="location">features/workspace/web/drawing/designer.html:293,297</note>
-        <note category="location">features/workspace/web/drawing/designer.html:311,315</note>
+        <note category="location">features/workspace/web/drawing/designer.html:335,337</note>
       </notes>
       <segment>
         <source> Insert in the middle </source>
@@ -2962,18 +3139,50 @@
     <unit id="3398147109916597309">
       <notes>
         <note category="location">features/workspace/web/drawing/designer.html:300,304</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:93</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:499</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:104</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:527</note>
       </notes>
       <segment>
         <source>Sticky note</source>
       </segment>
     </unit>
+    <unit id="3991172454649285393">
+      <notes>
+        <note category="location">features/workspace/web/drawing/designer.html:317,320</note>
+      </notes>
+      <segment>
+        <source> One note </source>
+      </segment>
+    </unit>
+    <unit id="7683702106854014967">
+      <notes>
+        <note category="location">features/workspace/web/drawing/designer.html:325,328</note>
+      </notes>
+      <segment>
+        <source> Stack </source>
+      </segment>
+    </unit>
+    <unit id="7949408541912191323">
+      <notes>
+        <note category="location">features/workspace/web/drawing/designer.html:330,334</note>
+      </notes>
+      <segment>
+        <source> Pull a note off the stack. The strip at the top moves the whole stack. </source>
+      </segment>
+    </unit>
+    <unit id="8496682031560912976">
+      <notes>
+        <note category="location">features/workspace/web/drawing/designer.html:338,340</note>
+      </notes>
+      <segment>
+        <source> Add many… </source>
+      </segment>
+    </unit>
     <unit id="8762717495968250505">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:316,317</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:92</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:500</note>
+        <note category="location">features/workspace/web/drawing/designer.html:352,353</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:103</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:529</note>
       </notes>
       <segment>
         <source>Connector</source>
@@ -2981,7 +3190,7 @@
     </unit>
     <unit id="6633987619890655121">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:317,319</note>
+        <note category="location">features/workspace/web/drawing/designer.html:353,355</note>
       </notes>
       <segment>
         <source>Way</source>
@@ -2989,7 +3198,7 @@
     </unit>
     <unit id="4765318825251715831">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:329,333</note>
+        <note category="location">features/workspace/web/drawing/designer.html:365,369</note>
       </notes>
       <segment>
         <source> Drag from one object to another. The connector stays attached. </source>
@@ -2997,9 +3206,9 @@
     </unit>
     <unit id="8908117042972169424">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:334,335</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:95</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:493</note>
+        <note category="location">features/workspace/web/drawing/designer.html:370,371</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:106</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:521</note>
       </notes>
       <segment>
         <source>Frame</source>
@@ -3007,7 +3216,7 @@
     </unit>
     <unit id="7060932268156331103">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:335,337</note>
+        <note category="location">features/workspace/web/drawing/designer.html:371,373</note>
       </notes>
       <segment>
         <source>Drag on the board, or insert a size:</source>
@@ -3015,7 +3224,7 @@
     </unit>
     <unit id="4127845686816625049">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:347,349</note>
+        <note category="location">features/workspace/web/drawing/designer.html:383,385</note>
       </notes>
       <segment>
         <source>On this board</source>
@@ -3023,7 +3232,7 @@
     </unit>
     <unit id="7135702134770124349">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:367,370</note>
+        <note category="location">features/workspace/web/drawing/designer.html:404,407</note>
       </notes>
       <segment>
         <source>Selection</source>
@@ -3031,7 +3240,7 @@
     </unit>
     <unit id="4545041448523656285">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:376,379</note>
+        <note category="location">features/workspace/web/drawing/designer.html:413,416</note>
       </notes>
       <segment>
         <source>Unlock</source>
@@ -3039,8 +3248,8 @@
     </unit>
     <unit id="7781383764714543044">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:391,393</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:498</note>
+        <note category="location">features/workspace/web/drawing/designer.html:428,430</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:526</note>
       </notes>
       <segment>
         <source>Free drawing</source>
@@ -3048,7 +3257,7 @@
     </unit>
     <unit id="4608556088906589158">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:393,396</note>
+        <note category="location">features/workspace/web/drawing/designer.html:430,433</note>
       </notes>
       <segment>
         <source>Figure</source>
@@ -3056,7 +3265,7 @@
     </unit>
     <unit id="507680024013684580">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:399,401</note>
+        <note category="location">features/workspace/web/drawing/designer.html:436,438</note>
       </notes>
       <segment>
         <source>Similar to your drawing</source>
@@ -3064,7 +3273,7 @@
     </unit>
     <unit id="4196568695747245734">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:413,416</note>
+        <note category="location">features/workspace/web/drawing/designer.html:450,453</note>
       </notes>
       <segment>
         <source> Show my drawing </source>
@@ -3072,7 +3281,7 @@
     </unit>
     <unit id="6417647399852826595">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:432,435</note>
+        <note category="location">features/workspace/web/drawing/designer.html:469,472</note>
       </notes>
       <segment>
         <source> Correct each </source>
@@ -3080,10 +3289,10 @@
     </unit>
     <unit id="1632138162683568461">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:482,484</note>
-        <note category="location">features/workspace/web/drawing/designer.html:484,485</note>
-        <note category="location">features/workspace/web/drawing/designer.html:511,513</note>
         <note category="location">features/workspace/web/drawing/designer.html:519,521</note>
+        <note category="location">features/workspace/web/drawing/designer.html:521,522</note>
+        <note category="location">features/workspace/web/drawing/designer.html:548,550</note>
+        <note category="location">features/workspace/web/drawing/designer.html:556,558</note>
       </notes>
       <segment>
         <source>Fill</source>
@@ -3091,7 +3300,7 @@
     </unit>
     <unit id="1813544996885628655">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:521,522</note>
+        <note category="location">features/workspace/web/drawing/designer.html:558,559</note>
       </notes>
       <segment>
         <source>No fill</source>
@@ -3099,7 +3308,7 @@
     </unit>
     <unit id="2018922024247045709">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:551,553</note>
+        <note category="location">features/workspace/web/drawing/designer.html:588,590</note>
       </notes>
       <segment>
         <source>Width</source>
@@ -3107,7 +3316,7 @@
     </unit>
     <unit id="6986498555441317551">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:567,569</note>
+        <note category="location">features/workspace/web/drawing/designer.html:604,606</note>
       </notes>
       <segment>
         <source>Pattern</source>
@@ -3115,8 +3324,8 @@
     </unit>
     <unit id="5925496591914142679">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:599,602</note>
-        <note category="location">features/workspace/web/drawing/designer.html:601,603</note>
+        <note category="location">features/workspace/web/drawing/designer.html:636,639</note>
+        <note category="location">features/workspace/web/drawing/designer.html:638,640</note>
       </notes>
       <segment>
         <source>Arrow at the start</source>
@@ -3124,27 +3333,33 @@
     </unit>
     <unit id="7962128824690056709">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:611,614</note>
-        <note category="location">features/workspace/web/drawing/designer.html:613,615</note>
+        <note category="location">features/workspace/web/drawing/designer.html:648,651</note>
+        <note category="location">features/workspace/web/drawing/designer.html:650,652</note>
       </notes>
       <segment>
         <source>Arrow at the end</source>
       </segment>
     </unit>
-    <unit id="4547376068759243702">
+    <unit id="1082500015812474196">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:626,629</note>
-        <note category="location">features/workspace/web/drawing/designer.html:628,630</note>
-        <note category="location">features/workspace/web/drawing/designer.html:640,643</note>
+        <note category="location">features/workspace/web/drawing/designer.html:688,691</note>
       </notes>
       <segment>
-        <source>Text size</source>
+        <source>Take the next note</source>
+      </segment>
+    </unit>
+    <unit id="4946558094050659822">
+      <notes>
+        <note category="location">features/workspace/web/drawing/designer.html:696,699</note>
+      </notes>
+      <segment>
+        <source> Endless </source>
       </segment>
     </unit>
     <unit id="6998464152354639086">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:676,678</note>
-        <note category="location">features/workspace/web/drawing/designer.html:678,679</note>
+        <note category="location">features/workspace/web/drawing/designer.html:718,720</note>
+        <note category="location">features/workspace/web/drawing/designer.html:720,721</note>
       </notes>
       <segment>
         <source>Align</source>
@@ -3152,8 +3367,8 @@
     </unit>
     <unit id="827708134028068694">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:700,702</note>
-        <note category="location">features/workspace/web/drawing/designer.html:702,704</note>
+        <note category="location">features/workspace/web/drawing/designer.html:742,744</note>
+        <note category="location">features/workspace/web/drawing/designer.html:744,746</note>
       </notes>
       <segment>
         <source>Same gaps across</source>
@@ -3161,8 +3376,8 @@
     </unit>
     <unit id="7820500340766296391">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:712,714</note>
-        <note category="location">features/workspace/web/drawing/designer.html:714,716</note>
+        <note category="location">features/workspace/web/drawing/designer.html:754,756</note>
+        <note category="location">features/workspace/web/drawing/designer.html:756,758</note>
       </notes>
       <segment>
         <source>Same gaps down</source>
@@ -3170,8 +3385,8 @@
     </unit>
     <unit id="813263746069473514">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:728,730</note>
-        <note category="location">features/workspace/web/drawing/designer.html:730,732</note>
+        <note category="location">features/workspace/web/drawing/designer.html:770,772</note>
+        <note category="location">features/workspace/web/drawing/designer.html:772,774</note>
       </notes>
       <segment>
         <source>Connect</source>
@@ -3179,7 +3394,7 @@
     </unit>
     <unit id="5763180109355525769">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:739,742</note>
+        <note category="location">features/workspace/web/drawing/designer.html:781,784</note>
       </notes>
       <segment>
         <source> Ungroup </source>
@@ -3187,8 +3402,8 @@
     </unit>
     <unit id="8623978917681527907">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:746,748</note>
-        <note category="location">features/workspace/web/drawing/designer.html:748,750</note>
+        <note category="location">features/workspace/web/drawing/designer.html:788,790</note>
+        <note category="location">features/workspace/web/drawing/designer.html:790,792</note>
       </notes>
       <segment>
         <source>Group</source>
@@ -3196,8 +3411,8 @@
     </unit>
     <unit id="2350638855060248643">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:759,762</note>
-        <note category="location">features/workspace/web/drawing/designer.html:761,764</note>
+        <note category="location">features/workspace/web/drawing/designer.html:801,804</note>
+        <note category="location">features/workspace/web/drawing/designer.html:803,806</note>
       </notes>
       <segment>
         <source>To the front</source>
@@ -3205,8 +3420,8 @@
     </unit>
     <unit id="2132951978048162265">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:770,773</note>
-        <note category="location">features/workspace/web/drawing/designer.html:772,775</note>
+        <note category="location">features/workspace/web/drawing/designer.html:812,815</note>
+        <note category="location">features/workspace/web/drawing/designer.html:814,817</note>
       </notes>
       <segment>
         <source>To the back</source>
@@ -3214,8 +3429,8 @@
     </unit>
     <unit id="6621329748219109148">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:781,784</note>
-        <note category="location">features/workspace/web/drawing/designer.html:783,786</note>
+        <note category="location">features/workspace/web/drawing/designer.html:823,826</note>
+        <note category="location">features/workspace/web/drawing/designer.html:825,828</note>
       </notes>
       <segment>
         <source>Duplicate</source>
@@ -3223,8 +3438,8 @@
     </unit>
     <unit id="5635860082093871248">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:793,795</note>
-        <note category="location">features/workspace/web/drawing/designer.html:795,797</note>
+        <note category="location">features/workspace/web/drawing/designer.html:835,837</note>
+        <note category="location">features/workspace/web/drawing/designer.html:837,839</note>
       </notes>
       <segment>
         <source>Lock</source>
@@ -3232,9 +3447,9 @@
     </unit>
     <unit id="7022070615528435141">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:804,806</note>
-        <note category="location">features/workspace/web/drawing/designer.html:806,808</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:187</note>
+        <note category="location">features/workspace/web/drawing/designer.html:846,848</note>
+        <note category="location">features/workspace/web/drawing/designer.html:848,850</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:193</note>
       </notes>
       <segment>
         <source>Delete</source>
@@ -3242,7 +3457,7 @@
     </unit>
     <unit id="6421460271971606186">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:834,837</note>
+        <note category="location">features/workspace/web/drawing/designer.html:885,888</note>
       </notes>
       <segment>
         <source>Zoom</source>
@@ -3250,8 +3465,8 @@
     </unit>
     <unit id="106853909657073416">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:838,841</note>
-        <note category="location">features/workspace/web/drawing/designer.html:840,844</note>
+        <note category="location">features/workspace/web/drawing/designer.html:889,892</note>
+        <note category="location">features/workspace/web/drawing/designer.html:891,895</note>
       </notes>
       <segment>
         <source>Fit everything</source>
@@ -3259,7 +3474,7 @@
     </unit>
     <unit id="944767796496567082">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:849,853</note>
+        <note category="location">features/workspace/web/drawing/designer.html:900,904</note>
       </notes>
       <segment>
         <source>Zoom out</source>
@@ -3267,7 +3482,7 @@
     </unit>
     <unit id="525790666772115120">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:858,862</note>
+        <note category="location">features/workspace/web/drawing/designer.html:909,913</note>
       </notes>
       <segment>
         <source>Zoom to 100%</source>
@@ -3275,7 +3490,7 @@
     </unit>
     <unit id="6500061599200357251">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:868,871</note>
+        <note category="location">features/workspace/web/drawing/designer.html:919,922</note>
       </notes>
       <segment>
         <source>Zoom in</source>
@@ -3283,8 +3498,8 @@
     </unit>
     <unit id="2850704758582178666">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:878,880</note>
-        <note category="location">features/workspace/web/drawing/designer.html:880,881</note>
+        <note category="location">features/workspace/web/drawing/designer.html:929,931</note>
+        <note category="location">features/workspace/web/drawing/designer.html:931,932</note>
       </notes>
       <segment>
         <source>Keys</source>
@@ -3292,7 +3507,7 @@
     </unit>
     <unit id="3797570084942068182">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:88</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:99</note>
       </notes>
       <segment>
         <source>Select</source>
@@ -3300,7 +3515,7 @@
     </unit>
     <unit id="6218178220162600470">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:89</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:100</note>
       </notes>
       <segment>
         <source>Move the view</source>
@@ -3308,7 +3523,7 @@
     </unit>
     <unit id="8027390660031780542">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:96</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:107</note>
       </notes>
       <segment>
         <source>Eraser</source>
@@ -3316,7 +3531,7 @@
     </unit>
     <unit id="8337104805084608268">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:99</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:110</note>
       </notes>
       <segment>
         <source>Fine</source>
@@ -3324,7 +3539,7 @@
     </unit>
     <unit id="6644660971529753904">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:100</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:111</note>
       </notes>
       <segment>
         <source>Thin</source>
@@ -3332,8 +3547,8 @@
     </unit>
     <unit id="5982496808088686844">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:101</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:111</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:112</note>
+        <note category="location">features/workspace/web/drawing/letters.ts:117</note>
       </notes>
       <segment>
         <source>Medium</source>
@@ -3341,7 +3556,7 @@
     </unit>
     <unit id="4069512868341713557">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:102</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:113</note>
       </notes>
       <segment>
         <source>Thick</source>
@@ -3349,7 +3564,7 @@
     </unit>
     <unit id="592980626739521579">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:105</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:116</note>
       </notes>
       <segment>
         <source>Solid</source>
@@ -3357,7 +3572,7 @@
     </unit>
     <unit id="6113179921997948226">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:106</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:117</note>
       </notes>
       <segment>
         <source>Dashed</source>
@@ -3365,39 +3580,15 @@
     </unit>
     <unit id="2812108764688288077">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:107</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:118</note>
       </notes>
       <segment>
         <source>Dotted</source>
       </segment>
     </unit>
-    <unit id="7131377065256068978">
-      <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:110</note>
-      </notes>
-      <segment>
-        <source>Small</source>
-      </segment>
-    </unit>
-    <unit id="3905533329051691155">
-      <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:112</note>
-      </notes>
-      <segment>
-        <source>Large</source>
-      </segment>
-    </unit>
-    <unit id="572374137936995270">
-      <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:113</note>
-      </notes>
-      <segment>
-        <source>Huge</source>
-      </segment>
-    </unit>
     <unit id="1388105935137659609">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:116</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:121</note>
       </notes>
       <segment>
         <source>Right angles</source>
@@ -3405,7 +3596,7 @@
     </unit>
     <unit id="1754530275199330308">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:117</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:122</note>
       </notes>
       <segment>
         <source>Curved</source>
@@ -3413,7 +3604,7 @@
     </unit>
     <unit id="8703271781593313554">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:118</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:123</note>
       </notes>
       <segment>
         <source>Straight</source>
@@ -3421,7 +3612,7 @@
     </unit>
     <unit id="7006571890647914260">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:121</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:126</note>
       </notes>
       <segment>
         <source>Dots</source>
@@ -3429,7 +3620,7 @@
     </unit>
     <unit id="3845152859531369645">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:122</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:127</note>
       </notes>
       <segment>
         <source>Lines</source>
@@ -3437,7 +3628,7 @@
     </unit>
     <unit id="2304101489603213617">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:123</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:128</note>
       </notes>
       <segment>
         <source>No grid</source>
@@ -3445,7 +3636,7 @@
     </unit>
     <unit id="5081339521690645825">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:126</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:131</note>
       </notes>
       <segment>
         <source>Align left</source>
@@ -3453,7 +3644,7 @@
     </unit>
     <unit id="446976639994116478">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:127</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:132</note>
       </notes>
       <segment>
         <source>Align centers</source>
@@ -3461,7 +3652,7 @@
     </unit>
     <unit id="3473696249944591885">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:128</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:133</note>
       </notes>
       <segment>
         <source>Align right</source>
@@ -3469,7 +3660,7 @@
     </unit>
     <unit id="2009003185480505794">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:129</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:134</note>
       </notes>
       <segment>
         <source>Align top</source>
@@ -3477,7 +3668,7 @@
     </unit>
     <unit id="6681454408636777605">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:130</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:135</note>
       </notes>
       <segment>
         <source>Align middles</source>
@@ -3485,7 +3676,7 @@
     </unit>
     <unit id="5148680616628215544">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:131</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:136</note>
       </notes>
       <segment>
         <source>Align bottom</source>
@@ -3493,8 +3684,8 @@
     </unit>
     <unit id="3891478385025215430">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:134</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:149</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:139</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:154</note>
       </notes>
       <segment>
         <source>Yellow</source>
@@ -3502,8 +3693,8 @@
     </unit>
     <unit id="8598918991528773310">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:135</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:148</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:140</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:153</note>
       </notes>
       <segment>
         <source>Orange</source>
@@ -3511,7 +3702,7 @@
     </unit>
     <unit id="6194760889104675204">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:136</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:141</note>
       </notes>
       <segment>
         <source>Pink</source>
@@ -3519,8 +3710,8 @@
     </unit>
     <unit id="2959209095246465690">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:137</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:146</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:142</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:151</note>
       </notes>
       <segment>
         <source>Purple</source>
@@ -3528,8 +3719,8 @@
     </unit>
     <unit id="4082253113407591781">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:138</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:145</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:143</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:150</note>
       </notes>
       <segment>
         <source>Blue</source>
@@ -3537,8 +3728,8 @@
     </unit>
     <unit id="119581980963263815">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:139</note>
         <note category="location">features/workspace/web/drawing/designer.ts:144</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:149</note>
       </notes>
       <segment>
         <source>Green</source>
@@ -3546,8 +3737,8 @@
     </unit>
     <unit id="4900843401298115395">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:140</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:150</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:145</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:155</note>
       </notes>
       <segment>
         <source>Gray</source>
@@ -3555,7 +3746,7 @@
     </unit>
     <unit id="1008223978609724497">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:143</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:148</note>
       </notes>
       <segment>
         <source>Ink</source>
@@ -3563,7 +3754,7 @@
     </unit>
     <unit id="4046446611860328467">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:147</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:152</note>
       </notes>
       <segment>
         <source>Red</source>
@@ -3571,7 +3762,7 @@
     </unit>
     <unit id="7850674593676755019">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:151</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:156</note>
       </notes>
       <segment>
         <source>White</source>
@@ -3579,7 +3770,7 @@
     </unit>
     <unit id="8106555178203589377">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:172</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:177</note>
       </notes>
       <segment>
         <source>Light <ph id="0" equiv="color" disp="x.name"/></source>
@@ -3587,7 +3778,7 @@
     </unit>
     <unit id="4513273470283382510">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:177</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:182</note>
       </notes>
       <segment>
         <source>Undo, redo</source>
@@ -3595,7 +3786,7 @@
     </unit>
     <unit id="2186931157503519777">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:178</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:183</note>
       </notes>
       <segment>
         <source>Copy, cut, paste, duplicate</source>
@@ -3603,7 +3794,7 @@
     </unit>
     <unit id="5128567631805776056">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:179</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:184</note>
       </notes>
       <segment>
         <source>Select everything</source>
@@ -3611,7 +3802,7 @@
     </unit>
     <unit id="3150619002508936302">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:180</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:185</note>
       </notes>
       <segment>
         <source>Group, ungroup</source>
@@ -3619,7 +3810,7 @@
     </unit>
     <unit id="8330239540097831045">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:181</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:186</note>
       </notes>
       <segment>
         <source>Step through objects, with ⇧ add them</source>
@@ -3627,7 +3818,7 @@
     </unit>
     <unit id="6375326407537689773">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:182</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:187</note>
       </notes>
       <segment>
         <source>Move, with ⇧ in small steps, or move the view</source>
@@ -3635,7 +3826,7 @@
     </unit>
     <unit id="1801563217268107302">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:183</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:188</note>
       </notes>
       <segment>
         <source>Resize the selection</source>
@@ -3643,7 +3834,7 @@
     </unit>
     <unit id="644053259307903969">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:184</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:189</note>
       </notes>
       <segment>
         <source>Turn the selection</source>
@@ -3651,7 +3842,7 @@
     </unit>
     <unit id="1831577214284481455">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:185</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:190</note>
       </notes>
       <segment>
         <source>To the back, to the front</source>
@@ -3659,15 +3850,23 @@
     </unit>
     <unit id="2687022177133699004">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:186</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:191</note>
       </notes>
       <segment>
         <source>Write in the object</source>
       </segment>
     </unit>
+    <unit id="11991242457274979">
+      <notes>
+        <note category="location">features/workspace/web/drawing/designer.ts:192</note>
+      </notes>
+      <segment>
+        <source>Take the next note from a stack</source>
+      </segment>
+    </unit>
     <unit id="2904626729501593485">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:188</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:194</note>
       </notes>
       <segment>
         <source>Hold and drag to move the view</source>
@@ -3675,7 +3874,7 @@
     </unit>
     <unit id="5557868909746889359">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:189</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:195</note>
       </notes>
       <segment>
         <source>Zoom in, out, 100%</source>
@@ -3683,7 +3882,7 @@
     </unit>
     <unit id="1831521862416412531">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:190</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:196</note>
       </notes>
       <segment>
         <source>Fit everything, fit the selection</source>
@@ -3691,7 +3890,7 @@
     </unit>
     <unit id="7954486265046628898">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:191</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:197</note>
       </notes>
       <segment>
         <source>Drag a copy</source>
@@ -3699,7 +3898,7 @@
     </unit>
     <unit id="5365686100393591820">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:192</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:198</note>
       </notes>
       <segment>
         <source>Drag without snapping</source>
@@ -3707,7 +3906,7 @@
     </unit>
     <unit id="3518196433285535799">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:274</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:285</note>
       </notes>
       <segment>
         <source>Frame <ph id="0" equiv="count" disp="count"/></source>
@@ -3715,7 +3914,7 @@
     </unit>
     <unit id="6471117397794408522">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:278</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:289</note>
       </notes>
       <segment>
         <source>Corrected to <ph id="0" equiv="figure" disp="label(name)"/></source>
@@ -3723,7 +3922,7 @@
     </unit>
     <unit id="6793200220434999047">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:279</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:290</note>
       </notes>
       <segment>
         <source>Your drawing stays. Choose a figure to change it.</source>
@@ -3731,7 +3930,7 @@
     </unit>
     <unit id="8910372797666098646">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:306</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:323</note>
       </notes>
       <segment>
         <source>This picture cannot be edited here. Only illustrations drawn in Literalo can.</source>
@@ -3739,7 +3938,7 @@
     </unit>
     <unit id="1578050973236275863">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:320</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:337</note>
       </notes>
       <segment>
         <source>Your unsaved drawing is back.</source>
@@ -3747,7 +3946,7 @@
     </unit>
     <unit id="1347149980909579458">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:486</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:514</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="count" disp="pieces.length"/> objects selected</source>
@@ -3755,15 +3954,31 @@
     </unit>
     <unit id="2995391117638886483">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:488</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:516</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="object" disp="this.nameOf(pieces[0])"/> · <ph id="1" equiv="place" disp="all.indexOf(pieces[0]) + 1"/> of <ph id="2" equiv="count" disp="all.length"/></source>
       </segment>
     </unit>
+    <unit id="4137466453375134481">
+      <notes>
+        <note category="location">features/workspace/web/drawing/designer.ts:528</note>
+      </notes>
+      <segment>
+        <source>Stack of sticky notes</source>
+      </segment>
+    </unit>
+    <unit id="4401376700938688754">
+      <notes>
+        <note category="location">features/workspace/web/drawing/designer.ts:593</note>
+      </notes>
+      <segment>
+        <source>Notes added: <ph id="0" equiv="count" disp="texts.length"/></source>
+      </segment>
+    </unit>
     <unit id="7634850158795876493">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:586</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:634</note>
       </notes>
       <segment>
         <source>Changed to <ph id="0" equiv="figure" disp="label(figure.name)"/></source>
@@ -3771,7 +3986,7 @@
     </unit>
     <unit id="7483151323222491515">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:587</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:635</note>
       </notes>
       <segment>
         <source>This is your drawing again.</source>
@@ -3779,7 +3994,7 @@
     </unit>
     <unit id="8652128399492854188">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:880</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:936</note>
       </notes>
       <segment>
         <source>Draw something first.</source>
@@ -3787,7 +4002,7 @@
     </unit>
     <unit id="139637458568033716">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:881</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:937</note>
       </notes>
       <segment>
         <source>Enter a name to save the illustration.</source>
@@ -3795,10 +4010,124 @@
     </unit>
     <unit id="1076533058300327004">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:892</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:959</note>
       </notes>
       <segment>
         <source>This illustration is larger than 2 MiB. Remove some free drawings.</source>
+      </segment>
+    </unit>
+    <unit id="6188815793714608401">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:19,22</note>
+      </notes>
+      <segment>
+        <source> Standard </source>
+      </segment>
+    </unit>
+    <unit id="4547376068759243702">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:32,35</note>
+      </notes>
+      <segment>
+        <source>Text size</source>
+      </segment>
+    </unit>
+    <unit id="3428328345812535136">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:40,43</note>
+      </notes>
+      <segment>
+        <source> Automatic </source>
+      </segment>
+    </unit>
+    <unit id="5617299029731916772">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:53,56</note>
+      </notes>
+      <segment>
+        <source>Text style</source>
+      </segment>
+    </unit>
+    <unit id="771664384252640128">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:58,61</note>
+        <note category="location">features/workspace/web/drawing/letters.ts:60,62</note>
+      </notes>
+      <segment>
+        <source>Bold</source>
+      </segment>
+    </unit>
+    <unit id="266505507282188406">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:70,73</note>
+        <note category="location">features/workspace/web/drawing/letters.ts:72,74</note>
+      </notes>
+      <segment>
+        <source>Italic</source>
+      </segment>
+    </unit>
+    <unit id="5638474687255279643">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:94,98</note>
+      </notes>
+      <segment>
+        <source>Text color</source>
+      </segment>
+    </unit>
+    <unit id="810888510148304696">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:96,99</note>
+      </notes>
+      <segment>
+        <source>Automatic</source>
+      </segment>
+    </unit>
+    <unit id="7131377065256068978">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:116</note>
+      </notes>
+      <segment>
+        <source>Small</source>
+      </segment>
+    </unit>
+    <unit id="3905533329051691155">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:118</note>
+      </notes>
+      <segment>
+        <source>Large</source>
+      </segment>
+    </unit>
+    <unit id="572374137936995270">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:119</note>
+      </notes>
+      <segment>
+        <source>Huge</source>
+      </segment>
+    </unit>
+    <unit id="5198596036553705783">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:122</note>
+      </notes>
+      <segment>
+        <source>Text to the left</source>
+      </segment>
+    </unit>
+    <unit id="5876381550184701110">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:125</note>
+      </notes>
+      <segment>
+        <source>Text in the middle</source>
+      </segment>
+    </unit>
+    <unit id="1321266369177548248">
+      <notes>
+        <note category="location">features/workspace/web/drawing/letters.ts:128</note>
+      </notes>
+      <segment>
+        <source>Text to the right</source>
       </segment>
     </unit>
     <unit id="3582267955827734912">

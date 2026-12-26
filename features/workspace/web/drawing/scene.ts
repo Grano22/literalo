@@ -1,6 +1,7 @@
 import { Grid } from "./grid";
 import { boundsOf, cornersOf, overlap, type Box, type Point } from "./path";
 import {
+  forget,
   inkOf,
   outerOf,
   resolve,
@@ -133,6 +134,12 @@ export class Scene {
   repaint(id: number) {
     const entry = this.entries.get(id);
     if (entry) this.changed([entry.ink]);
+  }
+  /** Computes some pieces again, such as when their font has arrived. */
+  renew(wanted: (piece: Piece) => boolean) {
+    const pieces = this.all().filter(wanted);
+    pieces.forEach(forget);
+    if (pieces.length) this.apply(pieces, []);
   }
   /** Ends the open step, which then can be undone. */
   settle() {

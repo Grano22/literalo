@@ -20,7 +20,8 @@ import { fileAddress } from "../assets/preview";
 import { toBase64 } from "../assets/staging";
 import { label } from "../labels";
 import { Workspace } from "../workspace";
-import { Editor, type Edge, type Look } from "./editor";
+import { BulkNotes, type Bulk } from "./bulk";
+import { Editor, type Edge, type Letters, type Look } from "./editor";
 import {
   figureOf,
   figures,
@@ -29,15 +30,17 @@ import {
   type Figure,
   type Group,
 } from "./figures";
+import { fontRules } from "./fonts";
 import { formatOf, formats } from "./formats";
+import { LetterFields } from "./letters";
 import { Minimap } from "./minimap";
 import { Figures, Icon, Swatches, type IconName } from "./parts";
 import { boundsOf } from "./path";
-import { readable, spaceOf, type Piece } from "./pieces";
+import { lettersAt, readable, spaceOf, strip, type Piece } from "./pieces";
 import { listen } from "./pointer";
 import type { Found } from "./recognize";
 import { fromSvg, read, toSvg, type Board } from "./svg";
-import { lineHeight, textWidth } from "./text";
+import { faceOf, lineHeight, textWidth, type Align, type Face } from "./text";
 import type { ToolId } from "./tools";
 
 const remembered = "literalo-figures";
@@ -57,7 +60,15 @@ type Menu =
 
 @Component({
   selector: "lit-designer",
-  imports: [DiagramFields, Figures, Icon, License, Swatches],
+  imports: [
+    BulkNotes,
+    DiagramFields,
+    Figures,
+    Icon,
+    LetterFields,
+    License,
+    Swatches,
+  ],
   templateUrl: "./designer.html",
   host: {
     "(keydown)": "key($event)",
@@ -105,12 +116,6 @@ export class Designer implements OnInit, OnDestroy {
     { value: undefined, name: $localize`Solid` },
     { value: "dashed" as const, name: $localize`Dashed` },
     { value: "dotted" as const, name: $localize`Dotted` },
-  ];
-  sizes = [
-    { value: 14, name: $localize`Small` },
-    { value: 20, name: $localize`Medium` },
-    { value: 32, name: $localize`Large` },
-    { value: 56, name: $localize`Huge` },
   ];
   routes: { value: "straight" | "curved" | "elbow"; name: string }[] = [
     { value: "elbow", name: $localize`Right angles` },
@@ -184,6 +189,7 @@ export class Designer implements OnInit, OnDestroy {
     [", .", $localize`Turn the selection`],
     ["[, ]", $localize`To the back, to the front`],
     ["Enter", $localize`Write in the object`],
+    ["⇧ Enter", $localize`Take the next note from a stack`],
     ["Delete", $localize`Delete`],
     ["Space", $localize`Hold and drag to move the view`],
     ["⌘/Ctrl +, −, 0", $localize`Zoom in, out, 100%`],
@@ -218,6 +224,9 @@ export class Designer implements OnInit, OnDestroy {
   private base = viewChild.required<ElementRef<HTMLCanvasElement>>("base");
   private top = viewChild.required<ElementRef<HTMLCanvasElement>>("top");
   private map = viewChild.required<ElementRef<HTMLCanvasElement>>("map");
+  private context = viewChild<ElementRef<HTMLElement>>("context");
+  /** The width of the toolbar at the selection, which must not leave the board. */
+  private wide = signal(520);
   private field = viewChild<ElementRef<HTMLTextAreaElement>>("field");
   private resized = new ResizeObserver(() => this.fit());
   private keeping?: ReturnType<typeof setTimeout>;
@@ -252,6 +261,8 @@ export class Designer implements OnInit, OnDestroy {
     // A button that disappears takes the focus along, and the keys with it.
     afterEveryRender(() => {
       if (document.activeElement === document.body) this.focus();
+      const { offsetWidth } = this.context()?.nativeElement ?? {};
+      if (offsetWidth) this.wide.set(offsetWidth);
     });
     effect(() => {
       const field = this.field()?.nativeElement;
@@ -284,8 +295,14 @@ export class Designer implements OnInit, OnDestroy {
       this.minimap.update();
       this.input.cursor();
       if (editor.selection !== chosen) {
+        const before = chosen;
         chosen = editor.selection;
-        if (this.menu() !== "details") this.menu.set(null);
+        // Letters take several choices, so they stay with the same pieces.
+        const same =
+          before.size === chosen.size &&
+          [...chosen].every((x) => before.has(x));
+        if (this.menu() !== "details" && !(same && this.menu() === "size"))
+          this.menu.set(null);
       }
       this.revision.update((n) => n + 1);
     };
@@ -391,18 +408,27 @@ export class Designer implements OnInit, OnDestroy {
       locked,
       grouped: pieces.some((x) => x.group),
       writable: single && !locked,
-      noted: of("note") && !of("shape"),
+      noted: of("note", "pad") && !of("shape"),
+      auto: !of("shape", "text"),
+      stack: single && one.type === "pad" ? one : undefined,
       lined: of("shape", "link"),
       colored: of("shape", "link", "text"),
-      filled: of("shape", "note"),
-      worded: of("shape", "text"),
+      filled: of("shape", "note", "pad"),
+      worded: of("shape", "text", "note", "pad"),
+      letters: {
+        font: find("font"),
+        bold: find("bold"),
+        italic: find("italic"),
+        align: find("align"),
+        size: find("size"),
+        letterColor: find("letterColor"),
+      } as Letters,
       linked: of("link"),
       boxes: pieces.filter((x) => x.type !== "link").length,
       color: find("color") as string | undefined,
       fill: find("fill") as string | undefined,
       stroke: find("stroke"),
       dash: find("dash"),
-      words: find("size"),
       route: find("route"),
       heads: (find("heads") ?? [false, false]) as [boolean, boolean],
       correctable: correctable.length > 0,
@@ -419,7 +445,11 @@ export class Designer implements OnInit, OnDestroy {
   private place(box: { x: number; y: number; width: number; height: number }) {
     const { width, height } = this.editor.view;
     if (this.editor.tool !== "select" || width < 700) return { docked: true };
-    const x = Math.min(Math.max(box.x + box.width / 2, 330), width - 260);
+    const half = this.wide() / 2 + 8;
+    const x = Math.max(
+      Math.min(box.x + box.width / 2, width - half),
+      Math.min(half + 70, width / 2),
+    );
     const above = box.y - 74;
     const below = box.y + box.height + 40;
     const y = above > 8 ? above : below < height - 70 ? below : 12;
@@ -433,15 +463,8 @@ export class Designer implements OnInit, OnDestroy {
     const lines = Math.max(1, geometry.text.length);
     const high = lines * size * lineHeight;
     const text = piece.text ?? "";
-    let [x, y, width, wrap, left, angle, color] = [
-      0,
-      0,
-      0,
-      true,
-      false,
-      0,
-      "#17302a",
-    ];
+    let [x, y, width, wrap, angle, color] = [0, 0, 0, true, 0, "#17302a"];
+    let align: Align = "center";
     if (piece.type === "link") {
       const wide = geometry.text.map((line) => textWidth(line, size));
       width = Math.max(60, ...wide) + size * 2;
@@ -449,7 +472,7 @@ export class Designer implements OnInit, OnDestroy {
       y = geometry.middle!.y - high / 2;
       wrap = false;
     } else if (piece.type === "text" || piece.type === "frame") {
-      left = true;
+      align = piece.type === "text" ? lettersAt(piece).align : "left";
       wrap = piece.type === "text" && !!piece.fixed;
       width = wrap ? piece.width : Math.max(piece.width, size * 3) + size;
       x = piece.x;
@@ -460,21 +483,26 @@ export class Designer implements OnInit, OnDestroy {
       width = spaceOf(piece) + 2;
       x = piece.x + (piece.width - width) / 2;
       y = piece.y + (piece.height - high) / 2;
+      if (piece.type === "pad") y += (piece.height * strip) / 2;
+      align = lettersAt(piece).align;
       angle = piece.angle ?? 0;
-      color = readable(
-        piece.type === "note" || geometry.closed ? piece.fill : undefined,
-      );
+      color =
+        piece.letterColor ?? readable(geometry.closed ? piece.fill : undefined);
     }
     const at = view.toScreen({ x, y });
+    const letters = "font" in piece || "bold" in piece || "italic" in piece;
+    const face = faceOf(letters ? (piece as Face) : {}, size * view.scale)
+      // The line height belongs to the same rule.
+      .replace("px ", `px/${lineHeight} `);
     return {
       id: piece.id,
       ...at,
       width,
       high,
-      size,
+      face,
       scale: view.scale,
       wrap,
-      left,
+      align,
       angle,
       color,
       text,
@@ -497,6 +525,7 @@ export class Designer implements OnInit, OnDestroy {
       : {
           shape: $localize`Free drawing`,
           note: $localize`Sticky note`,
+          pad: $localize`Stack of sticky notes`,
           link: $localize`Connector`,
         }[piece.type];
     return words ? name + " “" + words + "”" : name;
@@ -545,6 +574,25 @@ export class Designer implements OnInit, OnDestroy {
   drawable = [...figures.filter((x) => x.group === "Shapes"), ...more].filter(
     ({ turns, id }) => !turns && id !== "Shapes/Line",
   );
+  /** How the text of the next notes is set. */
+  setLetters(letters: Letters) {
+    Object.assign(this.editor.style.letters.note, letters);
+    this.editor.refresh();
+  }
+  takeNext() {
+    this.editor.takeNext();
+  }
+  endless(on: boolean) {
+    this.editor.endless(on);
+  }
+  /** The text that many notes are made of, while that is asked. */
+  bulk = signal<string | null>(null);
+  addNotes({ texts, ...rest }: Bulk) {
+    this.bulk.set(null);
+    this.editor.addNotes(texts, rest);
+    this.message.set($localize`Notes added: ${texts.length}:count:`);
+    this.focus();
+  }
   insert(tool: "shape" | "note" | "text" | "frame") {
     this.editor.insert(tool);
     if (tool === "shape" || tool === "frame") this.focus();
@@ -779,7 +827,12 @@ export class Designer implements OnInit, OnDestroy {
       arrowup: () => view.pan(0, -80),
       arrowdown: () => view.pan(0, 80),
       " ": () => this.input.space(true),
-      enter: () => (editor.selection.size ? this.write() : this.enter()),
+      enter: () =>
+        shiftKey
+          ? this.takeNext()
+          : editor.selection.size
+            ? this.write()
+            : this.enter(),
       pagedown: () => this.step(1, shiftKey),
       pageup: () => this.step(-1, shiftKey),
       "?": () => this.open("help"),
@@ -826,6 +879,9 @@ export class Designer implements OnInit, OnDestroy {
       if (own && editor.paste(JSON.parse(own))) return;
     } catch {}
     if (!text) return;
+    // Several lines are most likely meant for several notes.
+    if (editor.tool === "note" && text.includes("\n"))
+      return this.bulk.set(text);
     editor.insert("text");
     editor.type(text);
     editor.wrote();
@@ -882,11 +938,22 @@ export class Designer implements OnInit, OnDestroy {
       );
       return;
     }
-    const bytes = new TextEncoder().encode(
-      toSvg({ pieces: scene.all(), format, region }, title, (id) =>
-        scene.geometry(id),
+    this.busy.set(true);
+    const pieces = scene.all();
+    const rules = await fontRules(
+      pieces.flatMap((x) =>
+        "font" in x ? { ...x, text: scene.geometry(x.id).text.join(" ") } : [],
       ),
     );
+    const bytes = new TextEncoder().encode(
+      toSvg(
+        { pieces, format, region },
+        title,
+        (id) => scene.geometry(id),
+        rules,
+      ),
+    );
+    this.busy.set(false);
     if (bytes.length > maxAssetSize) {
       this.problem.set(
         $localize`This illustration is larger than 2 MiB. Remove some free drawings.`,

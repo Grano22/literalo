@@ -14,3 +14,5 @@ dist/
 /sync.settings.json
 
 /.literalo-run/
+
+/public/library/
