@@ -8,3 +8,4 @@
 - English is the initial locale. Complete message extraction and translation before adding locales. Public indexing stays disabled for private workspace data.
 - Governance, costs, market data, LLM integrations and signed cross-platform releases remain open.
 - The local build targets the host platform. Bun embeds the Angular browser directory as browser/ and ignores project .env and bunfig.toml files at launch. Use explicit environment variables for PORT and LITERALO_HOME.
+- Project Owner is optional and stores a verified account ID. Account search returns at most 10 verified matches; exact owner lookups are restricted to at most 20 requested IDs per request.

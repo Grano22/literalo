@@ -1,5 +1,5 @@
 import { checkEditor, checkStoredAssets } from "./editor-smoke.mjs";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { chromium } from "playwright-core";
 import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
@@ -46,11 +46,29 @@ try {
   const p = await (await browser.newContext()).newPage();
   p.setDefaultTimeout(3000);
   p.on("pageerror", console.error);
+  let lastSaveRequest;
+  const searchRequests = [];
+  p.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/rpc/save") {
+      lastSaveRequest = {
+        url: new URL(request.url()).pathname + new URL(request.url()).search,
+        headers: Object.fromEntries(
+          Object.entries(request.headers()).filter(
+            ([name]) => name === "content-type" || name.startsWith("x-orpc-"),
+          ),
+        ),
+        body: request.postData(),
+      };
+    }
+    if (request.url().includes("/accounts/search?q="))
+      searchRequests.push(request.url());
+  });
   p.on("console", (m) => {
     if (m.type() === "error") console.log(m.text());
   });
   const url = await start();
   assert.equal((await fetch(new URL("/events", url))).status, 401);
+  assert.equal((await fetch(new URL("/accounts/search?q=ad", url))).status, 401);
   for (const resource of ["about.md", "robots.txt", "llms.txt", "410.html"]) {
     assert.equal(
       (await fetch(new URL(resource, url))).status,
@@ -78,6 +96,19 @@ try {
     assert.ok(await save.isDisabled());
     await title.fill("Atlas");
     await checkEditor(p);
+    const owner = p.getByRole("combobox", { name: "Owner" });
+    await owner.fill("ad");
+    await p.waitForTimeout(100);
+    assert.equal(searchRequests.length, 0, "owner lookup waits for debounce");
+    await p.getByRole("option", { name: /Administrator.*admin@literalo\.invalid/ }).waitFor();
+    assert.equal(searchRequests.length, 1);
+    const accountResults = await p.evaluate(async () =>
+      (await fetch("/accounts/search?q=ad")).json(),
+    );
+    assert.deepEqual(Object.keys(accountResults[0]).sort(), ["email", "id", "name"]);
+    await owner.press("ArrowDown");
+    await owner.press("Enter");
+    await p.getByText("Administrator · admin@literalo.invalid", { exact: true }).waitFor();
     const body = p.locator(".editor-body");
     const columns = () =>
       body.evaluate(
@@ -90,13 +121,56 @@ try {
     await p.getByLabel("Category").fill("Northwind");
     await save.click();
     await p.locator("dialog").waitFor({ state: "hidden" });
+    const invalidRequest = JSON.parse(lastSaveRequest.body);
+    const invalidInput = invalidRequest.json;
+    assert.ok(invalidInput?.key && invalidInput.item);
+    const savedKey = invalidInput.key;
+    invalidInput.key = randomUUID();
+    assert.notEqual(invalidInput.key, savedKey);
+    const findProject = (value) => {
+      if (!value || typeof value !== "object") return null;
+      if (value.kind === "Project" && value.data?.Owner) return value;
+      for (const child of Object.values(value)) {
+        const found = findProject(child);
+        if (found) return found;
+      }
+      return null;
+    };
+    const invalidProject = findProject(invalidRequest);
+    assert.ok(invalidProject, "project save request includes selected owner ID");
+    invalidProject.id = randomUUID();
+    invalidProject.revision = 0;
+    invalidProject.data.Owner = "not-a-real-account";
+    const invalidResponse = await p.evaluate(async (request) => {
+      const response = await fetch(request.url, {
+        method: "POST",
+        headers: request.headers,
+        body: JSON.stringify(request.body),
+      });
+      return { status: response.status, text: await response.text() };
+    }, { ...lastSaveRequest, body: invalidRequest });
+    assert.equal(invalidResponse.status, 200);
+    assert.equal(
+      JSON.parse(invalidResponse.text).json,
+      "conflict",
+      "fresh save key with an invalid owner ID is rejected",
+    );
     await p.setViewportSize({ width: 1280, height: 800 });
     await click("Projects");
     await click("+ New Project");
     await title.fill("Borealis");
     await p.getByLabel("Category").fill("Canopy");
+    await p.getByRole("combobox", { name: "Owner" }).fill("admin");
+    await p.getByRole("option", { name: /Administrator.*admin@literalo\.invalid/ }).waitFor();
     await click("Save");
     await p.locator("dialog").waitFor({ state: "hidden" });
+    const borealis = p.locator("article").filter({ hasText: "Borealis" });
+    await borealis.waitFor();
+    assert.equal(
+      await borealis.getByText("Administrator · admin@literalo.invalid", { exact: true }).count(),
+      0,
+      "query text without selecting a suggestion is not saved",
+    );
     await click("Projects");
     const filter = p.getByLabel("Filter by");
     const search = p.getByLabel("Search");

@@ -153,6 +153,12 @@ export async function workspace(
     requestKey: string,
     item: Item,
   ): Promise<Result> {
+    if (
+      item.kind === "Project" &&
+      item.data.Owner !== undefined &&
+      !isVerifiedUser(item.data.Owner)
+    )
+      return "conflict";
     const key = owner + ":" + requestKey;
     const body = JSON.stringify(item);
     await db

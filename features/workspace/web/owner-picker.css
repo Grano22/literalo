@@ -1,0 +1,63 @@
+.owner-picker {
+  position: relative;
+}
+.owner-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.owner-selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid #c0ccc6;
+  border-radius: 8px;
+  background: #f8fbf8;
+  padding: 8px 10px;
+}
+.owner-selection span,
+.owner-options span {
+  overflow-wrap: anywhere;
+}
+.owner-status {
+  display: block;
+  margin-top: 5px;
+  color: #506460;
+  font-size: 13px;
+}
+.owner-options {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid #b6c8c0;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 8px 24px #152d2320;
+}
+.owner-options li {
+  display: flex;
+  flex-direction: column;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.owner-options li[aria-selected="true"],
+.owner-options li:hover {
+  background: #dfefe6;
+}
+.owner-options li strong {
+  font-size: 14px;
+}
+.owner-options li span {
+  color: #506460;
+  font-size: 13px;
+}

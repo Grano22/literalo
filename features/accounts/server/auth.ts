@@ -139,7 +139,48 @@ export async function accounts(directory: string, origin: string) {
     const current = await auth.api.getSession({ headers: req.headers });
     return current?.user.emailVerified ? current.user : null;
   }
+  const verifiedUserQuery = db.query<
+    { id: string; name: string; email: string },
+    [string]
+  >("SELECT id,name,email FROM user WHERE id=? AND emailVerified=1");
+  function findVerifiedUsers(ids: string[]) {
+    const found = new Map<string, { id: string; name: string; email: string }>();
+    for (const id of ids.slice(0, 20)) {
+      if (id.length < 1 || id.length > 128 || found.has(id)) continue;
+      const user = verifiedUserQuery.get(id);
+      if (user) found.set(id, user);
+    }
+    return [...found.values()];
+  }
+  function searchVerifiedUsers(query: string) {
+    const value = query.trim();
+    if (value.length < 2 || value.length > 100) return [];
+    const pattern = "%" + value.replace(/[!%_]/g, "!$&") + "%";
+    return db
+      .query<
+        { id: string; name: string; email: string },
+        [string, string]
+      >(
+        "SELECT id,name,email FROM user WHERE emailVerified=1 AND (name LIKE ? ESCAPE '!' COLLATE NOCASE OR email LIKE ? ESCAPE '!' COLLATE NOCASE) ORDER BY name COLLATE NOCASE LIMIT 10",
+      )
+      .all(pattern, pattern);
+  }
+  function isVerifiedUser(id: string) {
+    return !!verifiedUserQuery.get(id);
+  }
   async function handle(req: Request, path: string) {
+    if (path === "/accounts/search") {
+      if (req.method !== "GET") return new Response(null, { status: 405 });
+      if (!(await session(req))) return new Response(null, { status: 401 });
+      const params = new URL(req.url).searchParams;
+      const query = params.get("q");
+      const ids = params.getAll("id");
+      if (query !== null && ids.length === 0)
+        return Response.json(searchVerifiedUsers(query));
+      if (query === null && ids.length > 0 && ids.length <= 20)
+        return Response.json(findVerifiedUsers(ids));
+      return new Response(null, { status: 400 });
+    }
     if (path === "/account" && req.method === "GET") {
       const user = await session(req);
       return Response.json({
@@ -226,5 +267,8 @@ export async function accounts(directory: string, origin: string) {
     session,
     adminId: admin.id,
     launch: setup ? origin + "/#setup=" + setup : origin + "/",
+    findVerifiedUsers,
+    searchVerifiedUsers,
+    isVerifiedUser,
   };
 }

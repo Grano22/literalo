@@ -13,7 +13,7 @@ const identity = await accounts(directory, origin);
 const workspaces = await workspace(
   directory,
   identity.adminId,
-  () => false,
+  identity.isVerifiedUser,
 );
 const { handler, events } = workspaces;
 const mcp = workspaceMcp(directory, workspaces);
@@ -48,7 +48,8 @@ async function serve(req: Request) {
   if (
     path.startsWith("/api/auth/") ||
     path === "/account" ||
-    path === "/account/setup"
+    path === "/account/setup" ||
+    path === "/accounts/search"
   ) {
     if (Number(req.headers.get("content-length")) > 65536)
       return new Response(null, { status: 413 });

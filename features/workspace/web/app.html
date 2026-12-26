@@ -199,6 +199,10 @@
                 <span class="tag-chip">{{ tag }}</span>
               }
             </div>
+          } @else if (f === "Owner") {
+            @if (store.ownerAccounts()[x.data[f]]; as owner) {
+              <p>{{ owner.name }} · {{ owner.email }}</p>
+            }
           } @else {
             <p>{{ x.data[f] }}</p>
           }

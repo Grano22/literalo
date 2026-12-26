@@ -14,7 +14,10 @@
             "index": "web/index.html",
             "tsConfig": "tsconfig.app.json",
             "outputPath": "dist",
-            "styles": ["web/style.css"],
+            "styles": [
+              "web/style.css",
+              "features/workspace/web/owner-picker.css"
+            ],
             "optimization": {
               "styles": { "inlineCritical": false },
               "scripts": true

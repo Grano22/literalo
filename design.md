@@ -4,6 +4,8 @@
 
 ### Projects
 
+Each project may have an Owner selected from verified workspace accounts. The project stores the account's stable ID, not user-entered text.
+
 ### Project Portfolio
 
 #### Project Portfolio Dashboard structure

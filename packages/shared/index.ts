@@ -15,6 +15,7 @@ export const statuses = [
 ] as const;
 export const fields = {
   Project: [
+    "Owner",
     "Description",
     "Category",
     "Type",
