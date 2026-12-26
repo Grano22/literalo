@@ -195,7 +195,7 @@
       @if (!editor.open) {
         <p role="alert">{{ problem() }}</p>
       }
-      <p role="status">{{ page === 0 ? notice() : "" }}</p>
+      <p role="status">{{ notice() }}</p>
       @let rows = records;
       @if (page === 1) {
         @if (project; as current) {
@@ -236,7 +236,11 @@
         <div class="board">
           @for (status of statuses; track status) {
             @let column = group(rows, status);
-            <section>
+            <section
+              [class.over]="over() === status"
+              (dragover)="hover($event, status)"
+              (drop)="drop($event, status)"
+            >
               <h3>{{ label(status) }} · {{ column.length }}</h3>
               @for (x of column; track x.id) {
                 <ng-container
@@ -264,7 +268,12 @@
     }
   </main>
   <ng-template #card let-x>
-    <article>
+    <article
+      [class.dragged]="dragged() === x.id"
+      (pointerdown)="grab($event)"
+      (dragstart)="drag($event, x)"
+      (dragend)="release()"
+    >
       @if (x.storage) {
         <small class="storage-label">
           @if (x.storage === "both") {
@@ -285,7 +294,10 @@
         <h2>{{ x.title }}</h2>
       }
       @if (page === 3) {
-        <small>#{{ x.id.slice(0, 8) }}</small>
+        <div class="ticket-id">
+          <code>#{{ x.id.slice(0, 8) }}</code>
+          <lit-copy name="ID" i18n-name [value]="x.id" />
+        </div>
         <select
           class="form-select"
           [attr.aria-label]="spoken.status(x.title)"
@@ -331,15 +343,23 @@
           f !== "Feature" &&
           (page !== 0 || f === "Description" || f === "Tags")
         ) {
-          <small>{{ label(f) }}</small>
-          @if (f === "Tags") {
-            <div class="my-2 flex flex-wrap gap-2">
-              @for (tag of splitTags(x.data[f]); track $index) {
-                <span class="tag-chip">{{ tag }}</span>
-              }
+          @if (page === 3) {
+            <div class="copy-field">
+              <small>{{ label(f) }}</small>
+              <p class="copy-text">{{ display(f, x.data[f]) }}</p>
+              <lit-copy [name]="label(f)" [value]="x.data[f]" />
             </div>
           } @else {
-            <p>{{ display(f, x.data[f]) }}</p>
+            <small>{{ label(f) }}</small>
+            @if (f === "Tags") {
+              <div class="my-2 flex flex-wrap gap-2">
+                @for (tag of splitTags(x.data[f]); track $index) {
+                  <span class="tag-chip">{{ tag }}</span>
+                }
+              </div>
+            } @else {
+              <p>{{ display(f, x.data[f]) }}</p>
+            }
           }
         }
       }

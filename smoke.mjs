@@ -1,4 +1,5 @@
 import { checkEditor, checkStoredAssets } from "./editor-smoke.mjs";
+import { checkBoard } from "./board-smoke.mjs";
 import { checkFeature } from "./feature-smoke.mjs";
 import { checkPortfolio } from "./portfolio-smoke.mjs";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -360,6 +361,7 @@ try {
       .waitFor();
     await click("Undo move");
     await p.getByText("Draft · 2").waitFor();
+    await checkBoard(p, idea, shot);
     await idea.locator("select").selectOption({ label: "Testing" });
     await p.getByText("Testing · 1").waitFor();
     if (binary) {

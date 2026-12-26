@@ -96,7 +96,7 @@ All also all filters
 
 #### Tickets dashboard structure
 
-Accessible from the top menu. It's a dashboards of boards, can be Kanban board with ticket list.
+Accessible from the top menu. It's a dashboards of boards, can be Kanban board with ticket list. Tickets are dragged between statuses. Their fields can be selected and copied.
 
 #### Ticket statuses
 

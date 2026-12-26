@@ -32,6 +32,7 @@ import {
   type Attachment,
   type AssetKey,
 } from "../../../packages/shared";
+import { Copy } from "./copy";
 import { Tags, splitTags } from "./tags";
 import { examples, optionIcon } from "./editor";
 import { NgTemplateOutlet } from "@angular/common";
@@ -70,6 +71,7 @@ import {
     Portfolio,
     StyleGuideFields,
     Assets,
+    Copy,
     Tags,
     FormsModule,
     NgTemplateOutlet,
@@ -316,6 +318,7 @@ export class App {
     if (this.saving() || !item.title.trim()) return;
     this.saving.set(true);
     this.problem.set("");
+    this.notice.set("");
     try {
       const body = JSON.stringify(item);
       if (this.previous !== body) {
@@ -346,7 +349,44 @@ export class App {
     }
   }
   async move(x: Item, status: string) {
-    if (await this.save({ ...x, data: { ...x.data, Status: status } }))
+    if (await this.save({ ...x, data: { ...x.data, Status: status } })) {
       this.undo.set({ ...x, revision: x.revision + 1 });
+      this.notice.set(
+        $localize`Moved ${x.title}:title: to ${label(status)}:status:`,
+      );
+    }
+  }
+  dragged = signal("");
+  over = signal("");
+  /** Text and controls keep the pointer. The rest of a ticket drags it. */
+  grab(event: Event) {
+    const inside = (event.target as Element).closest(
+      ".copy-field, button, select, a",
+    );
+    (event.currentTarget as HTMLElement).draggable =
+      this.page === 3 && this.board && !inside;
+  }
+  drag(event: DragEvent, x: Item) {
+    if (!event.dataTransfer || this.saving()) return event.preventDefault();
+    event.dataTransfer.effectAllowed = "move";
+    // Firefox only drags with data. The type keeps it out of text fields.
+    event.dataTransfer.setData("application/x-literalo-ticket", x.id);
+    this.dragged.set(x.id);
+  }
+  hover(event: DragEvent, status: string) {
+    if (!this.dragged()) return;
+    event.preventDefault();
+    this.over.set(status);
+  }
+  drop(event: DragEvent, status: string) {
+    const x = this.store.items().find(({ id }) => id === this.dragged());
+    this.release();
+    if (!x) return;
+    event.preventDefault();
+    if (x.data.Status !== status) void this.move(x, status);
+  }
+  release() {
+    this.dragged.set("");
+    this.over.set("");
   }
 }

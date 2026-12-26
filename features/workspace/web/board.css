@@ -1,0 +1,97 @@
+/* Holds the texts for screen readers, which would widen the page. */
+.board {
+  position: relative;
+}
+lit-copy {
+  position: relative;
+}
+.copy-field lit-copy {
+  position: static;
+}
+.board section {
+  border: 2px solid transparent;
+  transition: background 0.12s;
+}
+.board section.over {
+  border: 2px dashed #086658;
+  background: #d9ece3;
+}
+.board article {
+  cursor: grab;
+}
+.board article:hover {
+  border-color: #8fbcb0;
+}
+.board article.dragged {
+  opacity: 0.45;
+}
+.board h3 {
+  margin-top: 0;
+}
+.ticket-id {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0;
+}
+.ticket-id code {
+  color: #506460;
+  font-size: 13px;
+}
+.copy-field {
+  position: relative;
+  margin: 10px 0;
+  border: 1px solid #d5e3dd;
+  border-radius: 10px;
+  background: #f5faf8;
+  cursor: text;
+}
+.copy-field:hover {
+  border-color: #95c7bb;
+}
+.copy-field > small {
+  display: block;
+  margin: 0;
+  padding: 8px 40px 0 12px;
+  color: #506460;
+  cursor: text;
+}
+.copy-field .copy-text {
+  margin: 0;
+  padding: 2px 12px 9px;
+  font-size: 14px;
+  line-height: 1.5;
+  user-select: text;
+}
+.board .copy-text {
+  max-height: 150px;
+  overflow-y: auto;
+}
+.copy-field [role="status"] {
+  display: block;
+  padding: 0 12px 8px;
+  color: #506460;
+  font-size: 12px;
+}
+.copy {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: #4b6a62;
+  padding: 0;
+}
+.copy-field .copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.copy.copied {
+  background: #dcf3e8;
+  color: #075b50;
+}
+article:not(.board article) select + .feature-link {
+  margin-left: 8px;
+}
