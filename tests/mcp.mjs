@@ -33,7 +33,7 @@ try {
       throw Error("Server exited");
     }),
   ]);
-  const setup = new URL(data.toString().trim());
+  const setup = new URL(data.toString().split("\n")[0].trim());
   const password = randomUUID();
   const post = (path, body, cookie) =>
     fetch(origin + path, {

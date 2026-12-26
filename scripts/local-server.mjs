@@ -175,6 +175,7 @@ try {
           );
         if (url && listener() === child.pid) {
           console.log(url);
+          console.log("MCP server: " + origin + "/mcp");
           started = true;
           break;
         }

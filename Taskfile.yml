@@ -1,13 +1,24 @@
 version: '3'
 
 tasks:
+  default:
+    desc: List the available commands
+    silent: true
+    cmds:
+      - task --list
+
   create:binary:
-    desc: Build the standalone Literalo executable for this machine
+    desc: Check and build the standalone Literalo executable for this machine
+    cmds:
+      - npm run check
+      - task: compile
+
+  compile:
+    internal: true
     preconditions:
       - sh: test -x node_modules/.bin/bun
         msg: Run npm ci to install the local build tools.
     cmds:
-      - npm run check
       - npm run build
       - >-
         node_modules/.bin/bun build server.ts --compile
@@ -45,10 +56,20 @@ tasks:
     cmds:
       - node scripts/local-server.mjs dev stop
 
-  deploy:shared:
-    desc: Build, copy and restart the sibling Literalo executable
+  shared:
+    desc: Create ../literalo-shared with its services, then build, copy and run Literalo there
+    aliases: [deploy:shared]
     deps: [create:binary, shared:services]
     cmds:
+      - node scripts/local-server.mjs shared
+
+  shared:quick:
+    desc: Build, copy to ../literalo-shared and restart, skipping checks and Docker
+    preconditions:
+      - sh: test -f "${LITERALO_SHARED_DIR:-../literalo-shared}/app.env"
+        msg: Run task shared once to create the shared directory.
+    cmds:
+      - task: compile
       - node scripts/local-server.mjs shared
 
   shared:configure:

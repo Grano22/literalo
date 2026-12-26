@@ -41,7 +41,7 @@ async function start(env = {}) {
       throw Error("Server stopped");
     }),
   ]);
-  return data.toString().trim();
+  return data.toString().split("\n")[0].trim();
 }
 async function stop() {
   if (server?.exitCode === null && !server.signalCode) {

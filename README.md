@@ -59,7 +59,7 @@ Mark template text with `i18n` and strings in code with `$localize`. `npm run ch
 
 Click your name in the header, open **Service accounts**, name the credential, pick the projects and check each read or write permission it needs. Copy the token when it appears. Tokens expire after 30 days by default and can be revoked from the same screen. Choosing all projects includes future projects and permits project creation when Project write is enabled.
 
-Connect your MCP client using Streamable HTTP at `http://localhost:4310/mcp` and set the `Authorization` header to `Bearer <token>`. Use your running port, such as 4312 for `task dev`. Keep the token in the client's secret store or environment.
+The server prints its MCP address at startup. Connect your MCP client using Streamable HTTP at `http://localhost:4310/mcp` and set the `Authorization` header to `Bearer <token>`. Use your running port, such as 4312 for `task dev`. Keep the token in the client's secret store or environment.
 
 Use `tools/list` and its cursor to discover allowed tools. `find_tool` supports exact and partial names. `create_ticket` defaults to Draft. Use `list_tickets` with `projectId`, `status`, `query`, `filters`, `sort`, `limit` and the returned cursor. The other kinds have equivalent list and get tools, plus save tools for creation and updates. Preserve the same record ID and request key across write retries. An update requires the current revision. Get tools include file bytes only when requested.
 
@@ -89,7 +89,7 @@ Saved settings apply on restart. Leave secret fields blank to retain existing cr
 
 `task dev` replaces the managed development instance on port 4312, runs it in the background, and prints its URL. `task dev:stop` stops it. The launcher checks ownership before signaling a listener.
 
-Run `task deploy:shared` after development to build and atomically copy the executable to `../literalo-shared/literalo`. It starts the shared Compose services, prepares the bucket, and starts the shared Literalo instance on port 4311. Any running copy of the shared executable is stopped first, including one started by hand on another port. A copy started by hand does not read `app.env` or `sync.settings.json`. Docker Compose and AWS CLI are required. `task shared:stop` stops the executable. Stop the shared containers separately with `docker compose --project-directory ../literalo-shared stop`.
+Run `task` to list every command. Run `task shared` to create the shared directory if needed, check and build the executable, and atomically copy it to `../literalo-shared/literalo`. It also starts the shared Compose services, prepares the bucket, and starts the shared Literalo instance on port 4311. Any running copy of the shared executable is stopped first, including one started by hand on another port. A copy started by hand does not read `app.env` or `sync.settings.json`. Docker Compose and AWS CLI are required. After that first run, `task shared:quick` rebuilds, copies and restarts without the checks or Docker. `task shared:stop` stops the executable. Stop the shared containers separately with `docker compose --project-directory ../literalo-shared stop`.
 
 `task shared:configure` provisions the sibling directory without launching the services. Its existing files are preserved. Edit `sync.settings.json` for replication and `app.env` for server settings. The default application data directory is `../literalo-shared/workspace`. Logs are in the corresponding `.literalo-run` directory and can contain the private first-run setup link.
 

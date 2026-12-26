@@ -42,7 +42,7 @@ async function start(outage = false) {
       throw Error("Server stopped");
     }),
   ]);
-  return buf.toString().trim();
+  return buf.toString().split("\n")[0].trim();
 }
 async function stop() {
   if (server?.exitCode === null && !server.signalCode) {

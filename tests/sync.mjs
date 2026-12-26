@@ -68,7 +68,7 @@ async function replica(port, name, existingCookie, file = "") {
     }),
   ]);
   const password = randomUUID();
-  const url = new URL(buf.toString().trim());
+  const url = new URL(buf.toString().split("\n")[0].trim());
   if (!existingCookie) {
     assert.equal(
       (await post("/account/setup", { token: url.hash.slice(7), password }))

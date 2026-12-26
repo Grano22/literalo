@@ -144,4 +144,6 @@ Bun.serve({
     return res;
   },
 });
+// Launchers read the first line as the address to open.
 console.log(identity.launch);
+console.log("MCP server: " + origin + "/mcp");
