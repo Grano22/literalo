@@ -1,3 +1,10 @@
+import { Assets } from "./assets";
+import {
+  assetKey,
+  assetKeys,
+  type Attachment,
+  type AssetKey,
+} from "../packages/shared";
 import { Tags, splitTags } from "./tags";
 import { examples, optionIcon } from "./editor";
 import { NgTemplateOutlet } from "@angular/common";
@@ -57,7 +64,7 @@ class Workspace {
 }
 @Component({
   selector: "lit-app",
-  imports: [Tags, FormsModule, NgTemplateOutlet],
+  imports: [Assets, Tags, FormsModule, NgTemplateOutlet],
   templateUrl: "./app.html",
 })
 class App {
@@ -108,6 +115,21 @@ class App {
   get kind() {
     return this.kinds[this.page];
   }
+  assetKey = assetKey;
+  assetKeys = assetKeys;
+  setAssets(key: AssetKey, files: Attachment[]) {
+    this.draft.assets ??= {};
+    this.draft.assets[key] = files;
+  }
+  searchText(x: Item) {
+    const text = this.filter
+      ? x.data[this.filter] || ""
+      : [x.title, x.id, ...Object.values(x.data)].join(" ");
+    const names = assetKeys
+      .filter((k) => !this.filter || k === this.filter)
+      .flatMap((k) => x.assets?.[k]?.map((file) => file.name) ?? []);
+    return [text, ...names].join(" ");
+  }
   get records() {
     return this.store
       .items()
@@ -117,10 +139,7 @@ class App {
           (this.page === 1
             ? x.id === this.selected
             : x.parent === (this.selected || null) || this.page === 0) &&
-          (this.filter
-            ? x.data[this.filter] || ""
-            : [x.title, x.id, ...Object.values(x.data)].join(" ")
-          )
+          this.searchText(x)
             .toLowerCase()
             .includes(this.query.trim().toLowerCase()),
       );

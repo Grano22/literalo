@@ -80,13 +80,51 @@ export const formats = [
   "application/pdf",
   "text/plain",
 ] as const;
+export const assetKeys = ["Logo", "Pictures", "Brand book"] as const;
+export type AssetKey = (typeof assetKeys)[number];
+export const assetKey = (name: string) => assetKeys.find((k) => k === name);
+export const maxFileSize = 512 * 1024;
+export const pictureLimit = 8;
+export function acceptsAsset(key: AssetKey, type: string) {
+  return (
+    formats.some((t) => t === type) &&
+    (type.startsWith("image/") ||
+      (key === "Brand book" && type === "application/pdf"))
+  );
+}
+const attachment = z.object({
+  name: z.string().min(1).max(255),
+  type: z.enum(formats),
+  content: z.string().max(700000).base64(),
+});
+export type Attachment = z.infer<typeof attachment>;
+function assetList(key: AssetKey) {
+  return z
+    .array(
+      attachment.refine(
+        (file) =>
+          acceptsAsset(key, file.type) &&
+          file.content.length > 0 &&
+          (file.content.length * 3) / 4 -
+            (file.content.endsWith("==")
+              ? 2
+              : file.content.endsWith("=")
+                ? 1
+                : 0) <=
+            maxFileSize,
+      ),
+    )
+    .max(key === "Pictures" ? pictureLimit : 1)
+    .optional();
+}
 const item = z
   .object({
-    file: z
-      .object({
-        name: z.string().min(1).max(255),
-        type: z.enum(formats),
-        content: z.string().max(700000).base64(),
+    file: attachment.optional(),
+    assets: z
+      .strictObject({
+        Logo: assetList("Logo"),
+        Pictures: assetList("Pictures"),
+        "Brand book": assetList("Brand book"),
       })
       .optional(),
     id: z.uuid(),
@@ -100,6 +138,7 @@ const item = z
   .refine(
     (x) =>
       (x.kind === "Project") === (x.parent === null) &&
+      (!x.assets || x.kind === "Project") &&
       (!x.source || x.kind === "Ticket") &&
       (x.kind !== "Ticket" || !!x.data.Status) &&
       Object.entries(x.data).every(

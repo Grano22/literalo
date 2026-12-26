@@ -1,4 +1,4 @@
-import {checkEditor} from "./editor-smoke.mjs";
+import { checkEditor, checkStoredAssets } from "./editor-smoke.mjs";
 import { chromium } from "playwright-core";
 import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
@@ -136,6 +136,7 @@ try {
     if (binary)
       await p.getByRole("heading", { name: "Project Portfolio" }).waitFor();
     else await click("Atlas →");
+    await checkStoredAssets(p);
     await click("Tickets");
     await p.getByText("Testing · 1").waitFor();
     await p.getByText("Consider this", { exact: true }).waitFor();

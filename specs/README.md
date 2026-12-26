@@ -7,4 +7,4 @@
 | [001 Local workspace](001-workspace.md) | Implemented baseline |
 | [002 Standalone executable](002-binary.md) | Implemented |
 | [003 Form design](003-forms.md) | Implemented |
-| [005 Editor controls and project assets](005-editor-controls.md) | In progress |
+| [005 Editor controls and project assets](005-editor-controls.md) | Implemented |

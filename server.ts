@@ -205,7 +205,7 @@ Bun.serve({
   hostname: "127.0.0.1",
   port: Number(host.split(":")[1]),
   idleTimeout: 60,
-  maxRequestBodySize: 2000000,
+  maxRequestBodySize: 10 * 1024 * 1024,
   async fetch(req) {
     const res = await serve(req);
     for (const [k, v] of Object.entries({

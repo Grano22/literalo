@@ -495,3 +495,47 @@ footer .primary {
   background: #ffffffa8;
   color: inherit;
 }
+.drop,
+.asset-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px dashed #93b7b0;
+  border-radius: 12px;
+  background: #f7fbfa;
+  flex-wrap: wrap;
+}
+.drop svg {
+  color: #087568;
+}
+.drop.over {
+  background: #dff7ef;
+  border-color: #087568;
+}
+.drop button,
+.asset-row button {
+  font-size: 14px;
+  padding: 6px 12px;
+  color: #075b50;
+}
+.asset-row {
+  padding: 6px 10px;
+  background: white;
+  border: 1px solid #dfe8e6;
+  font-size: 14px;
+}
+.asset-row img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  margin: 0;
+  border-radius: 6px;
+}
+.asset-row button {
+  font-size: 20px;
+  line-height: 24px;
+  padding: 4px 10px;
+  border: none;
+}

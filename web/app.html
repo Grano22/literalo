@@ -195,6 +195,24 @@
         }
       }
     }
+    @for (key of assetKeys; track key) {
+      @if (x.assets?.[key]?.length && (page === 1 || key === "Logo")) {
+        <small>{{ key }}</small>
+        @for (file of x.assets[key]; track $index) {
+          <div class="asset-row">
+            @if (file.type.startsWith("image/")) {
+              <img
+                [src]="'data:' + file.type + ';base64,' + file.content"
+                [alt]="file.name"
+              />
+            }
+            <button type="button" (click)="download(file)">
+              Download {{ file.name }}
+            </button>
+          </div>
+        }
+      }
+    }
     @if (x.file) {
       @if (x.file.type.startsWith("image/")) {
         <img
@@ -226,6 +244,7 @@
   </article>
 </ng-template>
 <dialog
+  (cancel)="saving() && $event.preventDefault()"
   #editor
   aria-labelledby="dialogTitle"
   (close)="editorForm.form.markAsUntouched()"
@@ -289,7 +308,26 @@
           </span>
         </label>
         @for (f of fields[draft.kind]; track f) {
-          @if (f === "Tags") {
+          @if (assetKey(f); as key) {
+            <lit-assets
+              class="col-span-full"
+              [field]="key"
+              [files]="draft.assets?.[key] ?? []"
+              [busy]="saving()"
+              (loading)="saving.set($event)"
+              (changed)="setAssets(key, $event)"
+            />
+            @if (draft.data[f]) {
+              <label class="col-span-full"
+                >{{ f }} reference<textarea
+                  class="form-textarea"
+                  [name]="f"
+                  [(ngModel)]="draft.data[f]"
+                  maxlength="12000"
+                ></textarea>
+              </label>
+            }
+          } @else if (f === "Tags") {
             <lit-tags class="col-span-full" [(value)]="draft.data[f]" />
           } @else if (f === "Availability") {
             <fieldset class="col-span-full">
@@ -347,14 +385,16 @@
                   [name]="f"
                   [rows]="longFields.has(f) ? 3 : 1"
                   maxlength="12000"
-                  [placeholder]="examples[f] || 'Separate tags with commas'"
+                  [placeholder]="examples[f]"
                   [(ngModel)]="draft.data[f]"
                 ></textarea>
               }
             </label>
           }
         }
-        @if (draft.kind !== "Ticket" && draft.kind !== "Feature") {
+        @if (
+          draft.kind === "Comment" || draft.kind === "Discussion" || draft.file
+        ) {
           <label class="col-span-full"
             >Attachment
             <span class="text-xs font-normal text-slate-600"
