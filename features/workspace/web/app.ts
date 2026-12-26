@@ -1,7 +1,23 @@
-import { SyncSettings } from "./sync-settings";
+import { AdminSettings } from "./admin-settings";
 import { ServiceAccounts } from "../../mcp/web";
 import { Workspace, client, type OwnerAccount } from "./workspace";
-import { Account, AccountPanel } from "../../accounts/web";
+import {
+  Account,
+  AccountPanel,
+  EmailOutbox,
+  EmailSettings,
+} from "../../accounts/web";
+import {
+  display,
+  editKind,
+  emptyPages,
+  fileStorage,
+  label,
+  nameHints,
+  newKind,
+  pages,
+  spoken,
+} from "./labels";
 import { FormField } from "@angular/forms/signals";
 import { StyleGuideForm } from "./projects/style-guide";
 import { Assets } from "./projects/assets";
@@ -35,7 +51,9 @@ import {
 @Component({
   selector: "lit-app",
   imports: [
-    SyncSettings,
+    AdminSettings,
+    EmailSettings,
+    EmailOutbox,
     ServiceAccounts,
     AccountPanel,
     FormField,
@@ -48,13 +66,15 @@ import {
 })
 export class App {
   store = inject(Workspace);
-  pages = [
-    "Projects",
-    "Project Portfolio",
-    "Features",
-    "Tickets",
-    "Discussions",
-  ];
+  pages = pages;
+  emptyPages = emptyPages;
+  newKind = newKind;
+  editKind = editKind;
+  nameHints = nameHints;
+  spoken = spoken;
+  label = label;
+  display = display;
+  fileStorage = fileStorage;
   kinds: Kind[] = ["Project", "Project", "Feature", "Ticket", "Discussion"];
   page = 0;
   selected = "";
@@ -107,7 +127,7 @@ export class App {
       })
       .catch(() =>
         this.account.error.set(
-          "Could not load the workspace. Reload to reconnect.",
+          $localize`Could not load the workspace. Reload to reconnect.`,
         ),
       );
   }
@@ -224,7 +244,11 @@ export class App {
       const known = this.store.ownerAccounts()[id];
       if (known) this.ownerSelected.set(known);
       else {
-        this.ownerSelected.set({ id, name: "Loading account…", email: "" });
+        this.ownerSelected.set({
+          id,
+          name: $localize`Loading account…`,
+          email: "",
+        });
         void this.lookupOwner(id);
       }
     }
@@ -243,12 +267,12 @@ export class App {
       else {
         delete this.draft.data.Owner;
         this.ownerSelected.set(null);
-        this.ownerStatus.set("This owner is no longer available.");
+        this.ownerStatus.set($localize`This owner is no longer available.`);
       }
     } catch {
       if (this.draft?.kind === "Project" && this.draft.data.Owner === id) {
         this.ownerSelected.set(null);
-        this.ownerStatus.set("Could not load this owner.");
+        this.ownerStatus.set($localize`Could not load this owner.`);
       }
     }
   }
@@ -264,7 +288,7 @@ export class App {
     const value = query.trim();
     this.ownerExpanded.set(value.length >= 2);
     if (value.length < 2) return;
-    this.ownerStatus.set("Searching accounts…");
+    this.ownerStatus.set($localize`Searching accounts…`);
     this.ownerTimer = setTimeout(async () => {
       try {
         const response = await fetch(
@@ -277,12 +301,12 @@ export class App {
         this.ownerSuggestions.set(users);
         this.ownerStatus.set(
           users.length
-            ? `${users.length} accounts available.`
-            : "No matching accounts.",
+            ? $localize`Matching accounts: ${users.length}:count:`
+            : $localize`No matching accounts.`,
         );
       } catch {
         if (request === this.ownerRequest)
-          this.ownerStatus.set("Could not load account suggestions.");
+          this.ownerStatus.set($localize`Could not load account suggestions.`);
       }
     }, 250);
   }
@@ -341,7 +365,7 @@ export class App {
     if (file.size > 524288 || !formats.some((t) => t === file.type)) {
       input.value = "";
       this.problem.set(
-        "Choose a supported image, PDF or text file up to 512 KiB.",
+        $localize`Choose a supported image, PDF or text file up to 512 KiB.`,
       );
       return;
     }
@@ -354,7 +378,8 @@ export class App {
         type: file.type as (typeof formats)[number],
         content: String(reader.result).split(",")[1],
       });
-    reader.onerror = () => this.problem.set("Unable to read the file.");
+    reader.onerror = () =>
+      this.problem.set($localize`Unable to read the file.`);
     reader.onloadend = () => this.saving.set(false);
     reader.readAsDataURL(file);
   }
@@ -375,7 +400,7 @@ export class App {
         blob = await res.blob();
       } catch {
         this.store.error.set(
-          "The external attachment is unavailable. Try again when storage is online.",
+          $localize`The external attachment is unavailable. Try again when storage is online.`,
         );
         return;
       }
@@ -409,8 +434,8 @@ export class App {
       if (result !== "saved") {
         this.problem.set(
           result === "pending"
-            ? "Still queued. Retry to check."
-            : "Changed elsewhere. Reopen the latest version.",
+            ? $localize`Still queued. Retry to check.`
+            : $localize`Changed elsewhere. Reopen the latest version.`,
         );
         return;
       }
@@ -421,7 +446,7 @@ export class App {
       return true;
     } catch {
       this.problem.set(
-        "Could not confirm save. Check the fields and connection, then retry.",
+        $localize`Could not confirm save. Check the fields and connection, then retry.`,
       );
     } finally {
       this.saving.set(false);

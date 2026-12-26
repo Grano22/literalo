@@ -9,16 +9,22 @@
       @if (mode === "settings") {
         <p>
           {{ info.user?.email }} ·
-          {{ info.user?.admin ? "Administrator" : "Member" }}
+          @if (info.user?.admin) {
+            <ng-container i18n>Administrator</ng-container>
+          } @else {
+            <ng-container i18n>Member</ng-container>
+          }
         </p>
-        @if (info.user?.admin) {
-          <lit-email-settings />
-        }
         <h2 i18n>Passkeys</h2>
         @for (key of a.keys(); track key.id) {
           <div class="asset-row">
-            <span class="flex-1"
-              >{{ key.name || "Passkey" }} · {{ $index + 1 }}</span
+            <span class="flex-1">
+              @if (key.name) {
+                {{ key.name }}
+              } @else {
+                <ng-container i18n>Passkey</ng-container>
+              }
+              · {{ $index + 1 }}</span
             ><button (click)="a.remove(key.id)" [disabled]="a.busy()" i18n>
               Remove
             </button>
@@ -45,7 +51,8 @@
         <form (submit)="submit($event)" novalidate>
           @if (mode === "register") {
             <label
-              >Name *<input
+              ><ng-container i18n>Name *</ng-container
+              ><input
                 class="form-input"
                 autocomplete="name"
                 [formField]="fields.name"
@@ -53,7 +60,8 @@
           }
           @if (mode === "login" || mode === "register" || mode === "forgot") {
             <label
-              >Email *<input
+              ><ng-container i18n>Email *</ng-container
+              ><input
                 class="form-input"
                 type="email"
                 autocomplete="username"
@@ -62,7 +70,8 @@
           }
           @if (mode === "change") {
             <label
-              >Current password *<input
+              ><ng-container i18n>Current password *</ng-container
+              ><input
                 class="form-input"
                 type="password"
                 autocomplete="current-password"
@@ -70,8 +79,13 @@
             /></label>
           }
           @if (mode !== "forgot") {
-            <label
-              >{{ mode === "login" ? "Password" : "New password" }} *<input
+            <label>
+              @if (mode === "login") {
+                <ng-container i18n>Password *</ng-container>
+              } @else {
+                <ng-container i18n>New password *</ng-container>
+              }
+              <input
                 class="form-input"
                 type="password"
                 [autocomplete]="

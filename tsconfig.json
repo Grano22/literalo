@@ -6,7 +6,7 @@
     "strict": true,
     "skipLibCheck": true,
     "experimentalDecorators": true,
-    "types": ["bun"],
+    "types": ["bun", "@angular/localize"],
     "lib": ["ES2023", "DOM", "DOM.Iterable"]
   },
   "angularCompilerOptions": { "strictTemplates": true },

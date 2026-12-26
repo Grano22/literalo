@@ -2,7 +2,13 @@ import { checkEditor, checkStoredAssets } from "./editor-smoke.mjs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { chromium } from "playwright-core";
 import { spawn } from "node:child_process";
-import { copyFileSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
@@ -11,7 +17,7 @@ const home = realpathSync(mkdtempSync(join(tmpdir(), "literalo-")));
 const binary = process.argv[2] && join(home, "literalo");
 if (binary) copyFileSync(process.argv[2], binary);
 let server;
-async function start() {
+async function start(env = {}) {
   server = spawn(binary || "bun", binary ? [] : ["server.ts"], {
     cwd: binary ? home : undefined,
     env: {
@@ -23,6 +29,9 @@ async function start() {
       GOOGLE_CLIENT_ID: "",
       OIDC_CLIENT_ID: "",
       PORT: "4397",
+      LITERALO_SYNC: "",
+      LITERALO_SYNC_FILE: "",
+      ...env,
     },
     stdio: ["ignore", "pipe", "inherit"],
   });
@@ -41,15 +50,21 @@ async function stop() {
     await done;
   }
 }
+// Set SMOKE_SHOTS to a directory to keep screenshots for visual review.
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  const p = await (await browser.newContext()).newPage();
+  const p = await (
+    await browser.newContext({ reducedMotion: "reduce" })
+  ).newPage();
   p.setDefaultTimeout(3000);
   p.on("pageerror", console.error);
   let lastSaveRequest;
   const searchRequests = [];
   p.on("request", (request) => {
-    if (request.method() === "POST" && new URL(request.url()).pathname === "/rpc/save") {
+    if (
+      request.method() === "POST" &&
+      new URL(request.url()).pathname === "/rpc/save"
+    ) {
       lastSaveRequest = {
         url: new URL(request.url()).pathname + new URL(request.url()).search,
         headers: Object.fromEntries(
@@ -68,7 +83,10 @@ try {
   });
   const url = await start();
   assert.equal((await fetch(new URL("/events", url))).status, 401);
-  assert.equal((await fetch(new URL("/accounts/search?q=ad", url))).status, 401);
+  assert.equal(
+    (await fetch(new URL("/accounts/search?q=ad", url))).status,
+    401,
+  );
   for (const resource of ["about.md", "robots.txt", "llms.txt", "410.html"]) {
     assert.equal(
       (await fetch(new URL(resource, url))).status,
@@ -80,6 +98,12 @@ try {
   const adminPassword = randomBytes(24).toString("hex");
   await p.getByLabel("New password").fill(adminPassword);
   await p.getByRole("button", { name: "Set up administrator" }).click();
+  const shot = (name) =>
+    process.env.SMOKE_SHOTS &&
+    p.screenshot({
+      path: join(process.env.SMOKE_SHOTS, name + ".png"),
+      fullPage: true,
+    });
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   async function create(name, title) {
     await click(name);
@@ -88,15 +112,31 @@ try {
     await p.locator("dialog").waitFor({ state: "hidden" });
   }
   try {
-    await click("Account");
-    await p.getByText("External sync settings", { exact: true }).click();
+    await click("Account settings for Administrator");
+    await p.getByRole("heading", { name: "Passkeys" }).waitFor();
+    await p.getByText("Service accounts", { exact: true }).waitFor();
+    assert.equal(await p.locator("lit-sync-settings").count(), 0);
+    assert.equal(await p.locator("lit-email-settings").count(), 0);
+    await click("Back to workspace");
+    await click("Admin settings");
+    const adminTab = (name) => p.getByRole("tab", { name, exact: true });
+    const panel = p.getByRole("tabpanel");
+    await panel.getByRole("button", { name: "Save email settings" }).waitFor();
+    assert.equal(await panel.count(), 1);
+    assert.equal(await p.getByRole("heading", { name: "Passkeys" }).count(), 0);
+    await adminTab("Email delivery").press("ArrowDown");
     await p
+      .getByRole("tab", { name: "Email outbox", exact: true, selected: true })
+      .waitFor();
+    await panel.getByText("Awaiting retry", { exact: true }).waitFor();
+    await adminTab("External sync").click();
+    await panel
       .getByText("No connection test recorded.", { exact: true })
       .waitFor();
-    await p.getByText("Email delivery settings", { exact: true }).click();
-    await p.getByRole("heading", { name: "Email outbox" }).waitFor();
-    await p.getByText(/0 queued.*0 ready/).waitFor();
-    await click("Back to workspace");
+    await panel.getByRole("switch", { name: /Store attachments/ }).check();
+    await panel.getByLabel("Bucket").waitFor();
+    await shot("sync-edit");
+    await click("Projects");
     await click("+ New Project");
     const title = p.locator("[name=title]");
     const save = p.getByRole("button", { name: "Save", exact: true });
@@ -109,19 +149,31 @@ try {
     await owner.fill("ad");
     await p.waitForTimeout(100);
     assert.equal(searchRequests.length, 0, "owner lookup waits for debounce");
-    await p.getByRole("option", { name: /Administrator.*admin@literalo\.invalid/ }).waitFor();
+    await p
+      .getByRole("option", { name: /Administrator.*admin@literalo\.invalid/ })
+      .waitFor();
     assert.equal(searchRequests.length, 1);
     const accountResults = await p.evaluate(async () =>
       (await fetch("/accounts/search?q=ad")).json(),
     );
-    assert.deepEqual(Object.keys(accountResults[0]).sort(), ["email", "id", "name"]);
+    assert.deepEqual(Object.keys(accountResults[0]).sort(), [
+      "email",
+      "id",
+      "name",
+    ]);
     await owner.press("ArrowDown");
     await owner.press("Enter");
-    await p.getByText("Administrator · admin@literalo.invalid", { exact: true }).waitFor();
+    await p
+      .getByText("Administrator · admin@literalo.invalid", { exact: true })
+      .waitFor();
     await p.getByRole("button", { name: "Clear owner" }).click();
     await owner.fill("admin");
-    await p.getByRole("option", { name: /Administrator.*admin@literalo\.invalid/ }).click();
-    await p.getByText("Administrator · admin@literalo.invalid", { exact: true }).waitFor();
+    await p
+      .getByRole("option", { name: /Administrator.*admin@literalo\.invalid/ })
+      .click();
+    await p
+      .getByText("Administrator · admin@literalo.invalid", { exact: true })
+      .waitFor();
     const body = p.locator(".editor-body");
     const columns = () =>
       body.evaluate(
@@ -150,18 +202,24 @@ try {
       return null;
     };
     const invalidProject = findProject(invalidRequest);
-    assert.ok(invalidProject, "project save request includes selected owner ID");
+    assert.ok(
+      invalidProject,
+      "project save request includes selected owner ID",
+    );
     invalidProject.id = randomUUID();
     invalidProject.revision = 0;
     invalidProject.data.Owner = "not-a-real-account";
-    const invalidResponse = await p.evaluate(async (request) => {
-      const response = await fetch(request.url, {
-        method: "POST",
-        headers: request.headers,
-        body: JSON.stringify(request.body),
-      });
-      return { status: response.status, text: await response.text() };
-    }, { ...lastSaveRequest, body: invalidRequest });
+    const invalidResponse = await p.evaluate(
+      async (request) => {
+        const response = await fetch(request.url, {
+          method: "POST",
+          headers: request.headers,
+          body: JSON.stringify(request.body),
+        });
+        return { status: response.status, text: await response.text() };
+      },
+      { ...lastSaveRequest, body: invalidRequest },
+    );
     assert.equal(invalidResponse.status, 200);
     assert.equal(
       JSON.parse(invalidResponse.text).json,
@@ -180,13 +238,17 @@ try {
     await title.fill("Borealis");
     await p.getByLabel("Category").fill("Canopy");
     await p.getByRole("combobox", { name: "Owner" }).fill("admin");
-    await p.getByRole("option", { name: /Administrator.*admin@literalo\.invalid/ }).waitFor();
+    await p
+      .getByRole("option", { name: /Administrator.*admin@literalo\.invalid/ })
+      .waitFor();
     await click("Save");
     await p.locator("dialog").waitFor({ state: "hidden" });
     const borealis = p.locator("article").filter({ hasText: "Borealis" });
     await borealis.waitFor();
     assert.equal(
-      await borealis.getByText("Administrator · admin@literalo.invalid", { exact: true }).count(),
+      await borealis
+        .getByText("Administrator · admin@literalo.invalid", { exact: true })
+        .count(),
       0,
       "query text without selecting a suggestion is not saved",
     );
@@ -282,6 +344,49 @@ try {
     await click("Tickets");
     await p.getByText("Testing · 1").waitFor();
     await p.getByText("Consider this", { exact: true }).waitFor();
+
+    await p.goto("about:blank");
+    await stop();
+    const settingsFile = join(home, "sync.settings.json");
+    writeFileSync(
+      settingsFile,
+      JSON.stringify({
+        global: {
+          database: "postgres://user:hidden-secret@127.0.0.1:1/literalo",
+          namespace: "from-file",
+        },
+      }),
+    );
+    await p.goto(await start({ LITERALO_SYNC_FILE: settingsFile }));
+    await click("Admin settings");
+    await shot("email");
+    await adminTab("Email outbox").click();
+    await panel.getByText("Awaiting retry", { exact: true }).waitFor();
+    await shot("outbox");
+    await adminTab("External sync").click();
+    await panel.getByText("from-file", { exact: true }).waitFor();
+    await panel.getByText("Source · Server settings file").waitFor();
+    await panel.getByText(/come from the server settings file/).waitFor();
+    assert.equal(await panel.locator("input").count(), 0);
+    assert.equal(
+      await panel.getByRole("button", { name: /Save|Reset|Disable/ }).count(),
+      0,
+    );
+    assert.ok(!(await panel.innerHTML()).includes("hidden-secret"));
+    await shot("sync-locked");
+    await p.setViewportSize({ width: 375, height: 667 });
+    assert.ok(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "admin settings fit a phone",
+    );
+    await shot("phone");
+    await p.setViewportSize({ width: 1280, height: 800 });
+    await click("Account settings for Administrator");
+    await p.getByText("Service accounts", { exact: true }).click();
+    await p.getByLabel("Ticket Read", { exact: true }).check();
+    await shot("user");
     console.log("passed");
   } catch (e) {
     console.log((await p.locator("body").innerText()).slice(-500));

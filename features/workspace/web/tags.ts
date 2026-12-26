@@ -1,4 +1,5 @@
 import { Component, computed, model } from "@angular/core";
+import { spoken } from "./labels";
 
 export function splitTags(value = "") {
   return value
@@ -17,7 +18,7 @@ export function splitTags(value = "") {
           >{{ tag }}
           <button
             type="button"
-            [attr.aria-label]="'Remove tag ' + tag"
+            [attr.aria-label]="spoken.removeTag(tag)"
             (click)="remove($index)"
           >
             ×
@@ -44,6 +45,7 @@ export function splitTags(value = "") {
   `,
 })
 export class Tags {
+  spoken = spoken;
   value = model<string>();
   tags = computed(() => splitTags(this.value()));
   remaining = computed(() =>

@@ -1,37 +1,77 @@
-@if (!account.info()?.user || account.screen() !== "login") {
+@if (
+  !account.info()?.user ||
+  (account.screen() !== "login" && account.screen() !== "admin")
+) {
   <lit-account />
   @if (account.info()?.user && account.screen() === "settings") {
     <section class="account-page account-panel">
       <lit-service-accounts />
-      @if (account.info()?.user?.admin) {
-        <lit-sync-settings />
-      }
     </section>
   }
 } @else {
   <header>
     <strong>◩ Literalo</strong>
-    <nav aria-label="Workspace">
+    <nav aria-label="Workspace" i18n-aria-label>
       @for (p of pages; track p; let i = $index) {
         <button
           [disabled]="i > 0 && !project"
-          [attr.aria-current]="page === i ? 'page' : null"
-          (click)="go(i)"
+          [attr.aria-current]="
+            page === i && account.screen() !== 'admin' ? 'page' : null
+          "
+          (click)="account.screen.set('login'); go(i)"
         >
           {{ p }}
         </button>
       }
     </nav>
-    <button type="button" class="ml-auto" (click)="account.settings()" i18n>
-      Account
-    </button>
+    <div class="ml-auto flex gap-2">
+      @if (account.info()?.user?.admin) {
+        <button
+          type="button"
+          [attr.aria-current]="account.screen() === 'admin' ? 'page' : null"
+          (click)="account.screen.set('admin')"
+          i18n
+        >
+          Admin settings
+        </button>
+      }
+      <button type="button" (click)="account.settings()">
+        <svg
+          aria-hidden="true"
+          class="mr-2 inline-block"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+        >
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" /></svg
+        ><span class="sr-only" i18n>Account settings for </span
+        >{{ account.info()?.user?.name }}
+      </button>
+    </div>
   </header>
-  <main>
+  @if (account.info()?.user?.admin && account.screen() === "admin") {
+    <lit-admin-settings>
+      <lit-email-settings email />
+      <lit-email-outbox outbox />
+    </lit-admin-settings>
+  }
+  <main [hidden]="account.screen() === 'admin'">
     <p role="alert">{{ store.error() }}</p>
     @if (ready()) {
       <div class="heading">
         <div>
-          <small>{{ page ? project?.title : "WORKSPACE" }}</small>
+          <small>
+            @if (page) {
+              {{ project?.title }}
+            } @else {
+              <ng-container i18n>WORKSPACE</ng-container>
+            }
+          </small>
           <h1>{{ pages[page] }}</h1>
         </div>
         @if (page !== 1) {
@@ -47,7 +87,7 @@
               stroke-linecap="round"
             >
               <path d="M12 4v16M4 12h16" /></svg
-            ><span class="sr-only">+ </span>New {{ kind }}
+            ><span class="sr-only">+ </span>{{ newKind[kind] }}
           </button>
         }
       </div>
@@ -64,9 +104,10 @@
             <select
               class="form-select"
               aria-label="Filter by"
+              i18n-aria-label
               [(ngModel)]="filter"
             >
-              <option value="">All fields</option>
+              <option value="" i18n>All fields</option>
               @for (f of fields[kind]; track f) {
                 <option [value]="f">
                   <svg
@@ -81,7 +122,7 @@
                     stroke-linejoin="round"
                   >
                     <path [attr.d]="optionIcon(f, $index)" /></svg
-                  >{{ f }}
+                  >{{ label(f) }}
                 </option>
               }
             </select>
@@ -90,12 +131,17 @@
             type="search"
             class="form-input"
             aria-label="Search"
+            i18n-aria-label
             placeholder="Search…"
             [(ngModel)]="query"
           />
           @if (page === 3) {
             <button (click)="board = !board">
-              {{ board ? "List view" : "Board view" }}
+              @if (board) {
+                <ng-container i18n>List view</ng-container>
+              } @else {
+                <ng-container i18n>Board view</ng-container>
+              }
             </button>
           }
         </div>
@@ -107,20 +153,25 @@
       @if (!rows.length) {
         <section class="empty">
           <h2>
-            {{
-              query ? "No matches" : "No " + pages[page].toLowerCase() + " yet"
-            }}
+            @if (query) {
+              <ng-container i18n>No matches</ng-container>
+            } @else {
+              {{ emptyPages[page] }}
+            }
           </h2>
           <p>
-            {{
-              query
-                ? "Try a different search."
-                : page
-                  ? "Use the New button to add the
-      first one."
-                  : "Create a project to organize features, tickets and
-      discussions."
-            }}
+            @if (query) {
+              <ng-container i18n>Try a different search.</ng-container>
+            } @else if (page) {
+              <ng-container i18n
+                >Use the New button to add the first one.</ng-container
+              >
+            } @else {
+              <ng-container i18n
+                >Create a project to organize features, tickets and
+                discussions.</ng-container
+              >
+            }
           </p>
         </section>
       } @else if (page === 3 && board) {
@@ -128,7 +179,7 @@
           @for (status of statuses; track status) {
             @let column = group(rows, status);
             <section>
-              <h3>{{ status }} · {{ column.length }}</h3>
+              <h3>{{ label(status) }} · {{ column.length }}</h3>
               @for (x of column; track x.id) {
                 <ng-container
                   [ngTemplateOutlet]="card"
@@ -153,9 +204,13 @@
   <ng-template #card let-x>
     <article>
       @if (x.storage) {
-        <small class="storage-label">{{
-          x.storage === "both" ? "◉ Internal and external" : "● Internal"
-        }}</small>
+        <small class="storage-label">
+          @if (x.storage === "both") {
+            <ng-container i18n>◉ Internal and external</ng-container>
+          } @else {
+            <ng-container i18n>● Internal</ng-container>
+          }
+        </small>
       }
       <button class="edit" (click)="edit(x)" i18n>Edit</button>
       @if (page === 0) {
@@ -169,7 +224,7 @@
         <small>#{{ x.id.slice(0, 8) }}</small>
         <select
           class="form-select"
-          [attr.aria-label]="'Status of ' + x.title"
+          [attr.aria-label]="spoken.status(x.title)"
           [disabled]="saving()"
           [ngModel]="x.data.Status"
           (ngModelChange)="move(x, $event)"
@@ -188,12 +243,12 @@
                 stroke-linejoin="round"
               >
                 <path [attr.d]="optionIcon(s, $index)" /></svg
-              >{{ s }}
+              >{{ label(s) }}
             </option>
           }
         </select>
         @if (x.source) {
-          <p>Discussion · {{ x.source.slice(0, 8) }}</p>
+          <p i18n>Discussion · {{ x.source.slice(0, 8) }}</p>
         }
       }
       @for (f of fields[kind]; track f) {
@@ -202,7 +257,7 @@
           f !== "Status" &&
           (page !== 0 || f === "Description" || f === "Tags")
         ) {
-          <small>{{ f }}</small>
+          <small>{{ label(f) }}</small>
           @if (f === "Tags") {
             <div class="my-2 flex flex-wrap gap-2">
               @for (tag of splitTags(x.data[f]); track $index) {
@@ -214,19 +269,19 @@
               <p>{{ owner.name }} · {{ owner.email }}</p>
             }
           } @else {
-            <p>{{ x.data[f] }}</p>
+            <p>{{ display(f, x.data[f]) }}</p>
           }
         }
       }
       @if (page === 1 && x.styleGuide?.length) {
-        <section class="guide-summary" aria-label="Style guide">
+        <section class="guide-summary" aria-label="Style guide" i18n-aria-label>
           <h3 i18n>Style guide</h3>
           @for (entry of x.styleGuide; track $index) {
             <div class="guide-value">
               @if (entry.type === "Text font") {
-                <span class="font-mark" aria-hidden="true">Aa</span>
+                <span class="font-mark" aria-hidden="true" i18n>Aa</span>
                 <div>
-                  <small>{{ entry.type }}</small>{{ entry.name }} ·
+                  <small>{{ label(entry.type) }}</small>{{ entry.name }} ·
                   {{ entry.source }}
                 </div>
               } @else {
@@ -239,7 +294,9 @@
                   />
                 </svg>
                 <div>
-                  <small>{{ entry.type }}</small><code>{{ entry.color }}</code>
+                  <small>{{ label(entry.type) }}</small><code>{{
+                    entry.color
+                  }}</code>
                 </div>
               }
             </div>
@@ -248,7 +305,7 @@
       }
       @for (key of assetKeys; track key) {
         @if (x.assets?.[key]?.length && (page === 1 || key === "Logo")) {
-          <small>{{ key }}</small>
+          <small>{{ label(key) }}</small>
           @for (file of x.assets[key]; track $index) {
             <div class="asset-row">
               @if (file.content && file.type.startsWith("image/")) {
@@ -258,15 +315,9 @@
                 />
               }
               <button type="button" (click)="download(file, x.id)">
-                Download {{ file.name }}
+                <ng-container i18n>Download {{ file.name }}</ng-container>
                 @if (x.storage || file.blob) {
-                  <span class="storage-label">{{
-                    file.blob
-                      ? file.content
-                        ? "◉ Both"
-                        : "○ External"
-                      : "● Internal"
-                  }}</span>
+                  <span class="storage-label">{{ fileStorage(file) }}</span>
                 }
               </button>
             </div>
@@ -281,34 +332,22 @@
           />
         }
         <button (click)="download(x.file, x.id)">
-          Download {{ x.file.name }}
+          <ng-container i18n>Download {{ x.file.name }}</ng-container>
           @if (x.storage || x.file.blob) {
-            <span class="storage-label">{{
-              x.file.blob
-                ? x.file.content
-                  ? "◉ Both"
-                  : "○ External"
-                : "● Internal"
-            }}</span>
+            <span class="storage-label">{{ fileStorage(x.file) }}</span>
           }
         </button>
       }
       @if (page === 4) {
-        <small>Thread · {{ x.id.slice(0, 8) }}</small>
+        <small i18n>Thread · {{ x.id.slice(0, 8) }}</small>
         @for (c of comments(x.id); track c.id) {
           <blockquote>
             {{ c.title }}
             @if (c.file) {
               <button (click)="download(c.file, c.id)">
-                Download {{ c.file.name }}
+                <ng-container i18n>Download {{ c.file.name }}</ng-container>
                 @if (c.storage || c.file.blob) {
-                  <span class="storage-label">{{
-                    c.file.blob
-                      ? c.file.content
-                        ? "◉ Both"
-                        : "○ External"
-                      : "● Internal"
-                  }}</span>
+                  <span class="storage-label">{{ fileStorage(c.file) }}</span>
                 }
               </button>
             }
@@ -347,7 +386,7 @@
             />
           </svg>
           <h2 id="dialogTitle">
-            {{ draft.revision ? "Edit" : "New" }} {{ draft.kind }}
+            {{ (draft.revision ? editKind : newKind)[draft.kind] }}
           </h2>
           <button
             type="button"
@@ -364,7 +403,12 @@
           class="editor-body grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2"
         >
           <label class="col-span-full">
-            {{ draft.kind === "Comment" ? "Comment" : "Name" }}
+            @if (draft.kind === "Comment") {
+              <ng-container i18n>Comment</ng-container>
+            } @else {
+              <ng-container i18n>Name</ng-container>
+            }
+            &ngsp;
             <span class="required" aria-hidden="true">*</span>
             <textarea
               class="form-textarea"
@@ -373,11 +417,7 @@
               name="title"
               maxlength="2000"
               [rows]="draft.kind === 'Comment' ? 4 : 1"
-              [placeholder]="
-                draft.kind === 'Comment'
-                  ? 'Write a reply…'
-                  : 'Enter a ' + draft.kind.toLowerCase() + ' name'
-              "
+              [placeholder]="nameHints[draft.kind]"
               #title="ngModel"
               [(ngModel)]="draft.title"
               [attr.aria-invalid]="title.touched && !draft.title.trim()"
@@ -398,7 +438,7 @@
                   <div
                     class="guide-row"
                     role="group"
-                    [attr.aria-label]="'Style entry ' + (i + 1)"
+                    [attr.aria-label]="spoken.styleEntry(i + 1)"
                   >
                     <select
                       class="form-select"
@@ -428,14 +468,14 @@
                                   : 'M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12z M9 14q0 3 3 3'
                               "
                             /></svg
-                          >{{ option }}
+                          >{{ label(option) }}
                         </option>
                       }
                     </select>
                     <button
                       type="button"
                       class="remove-style"
-                      [attr.aria-label]="'Remove ' + type"
+                      [attr.aria-label]="spoken.remove(label(type))"
                       (click)="guide.remove(i)"
                     >
                       ×
@@ -443,20 +483,22 @@
                     @if (type === "Text font") {
                       <div class="font-fields">
                         <label
-                          >Name
+                          ><ng-container i18n>Name</ng-container>&ngsp;
                           <span class="required" aria-hidden="true">*</span>
                           <input
                             class="form-input"
                             placeholder="e.g. Inter"
+                            i18n-placeholder
                             [formField]="row.name"
                           />
                         </label>
                         <label
-                          >Source
+                          ><ng-container i18n>Source</ng-container>&ngsp;
                           <span class="required" aria-hidden="true">*</span>
                           <input
                             class="form-input"
                             placeholder="Font URL or local path"
+                            i18n-placeholder
                             [formField]="row.source"
                           />
                         </label>
@@ -473,7 +515,7 @@
                       <div class="color-fields">
                         <input
                           type="color"
-                          [attr.aria-label]="type + ' picker'"
+                          [attr.aria-label]="spoken.picker(label(type))"
                           [value]="
                             row.color().valid()
                               ? row.color().value()
@@ -484,7 +526,7 @@
                         />
                         <input
                           class="form-input"
-                          [attr.aria-label]="type + ' hex'"
+                          [attr.aria-label]="spoken.hex(label(type))"
                           [formField]="row.color"
                           placeholder="#086658"
                           autocomplete="off"
@@ -513,11 +555,12 @@
                   >
                     <path d="M10 3v14M3 10h14" />
                   </svg>
-                  Add entry
+                  <ng-container i18n>Add entry</ng-container>
                 </button>
                 @if (draft.data[f] !== undefined) {
                   <label class="block mt-3"
-                    >Existing style notes<textarea
+                    ><ng-container i18n>Existing style notes</ng-container
+                    ><textarea
                       class="form-textarea"
                       [formField]="guide.notes"
                     ></textarea>
@@ -535,7 +578,8 @@
               />
               @if (draft.data[f]) {
                 <label class="col-span-full"
-                  >{{ f }} reference<textarea
+                  ><ng-container i18n>{{ label(f) }} reference</ng-container
+                  ><textarea
                     class="form-textarea"
                     [name]="f"
                     [(ngModel)]="draft.data[f]"
@@ -547,14 +591,16 @@
               <lit-tags class="col-span-full" [(value)]="draft.data[f]" />
             } @else if (f === "Owner") {
               <div class="owner-picker col-span-full">
-                <span class="owner-label">Owner</span>
+                <span class="owner-label" i18n>Owner</span>
                 @if (ownerSelected(); as owner) {
                   <div class="owner-selection">
                     <span>{{ owner.name }} · {{ owner.email }}</span>
                     <button
                       type="button"
                       aria-label="Clear owner"
+                      i18n-aria-label
                       (click)="clearOwner()"
+                      i18n
                     >
                       Remove
                     </button>
@@ -566,6 +612,7 @@
                     type="search"
                     role="combobox"
                     aria-label="Owner"
+                    i18n-aria-label
                     aria-autocomplete="list"
                     aria-controls="owner-options"
                     [attr.aria-expanded]="ownerExpanded()"
@@ -580,6 +627,7 @@
                     (ngModelChange)="searchOwner($event)"
                     (keydown)="ownerKeydown($event)"
                     placeholder="Search accounts by name or email"
+                    i18n-placeholder
                   />
                   @if (ownerExpanded()) {
                     <ul id="owner-options" class="owner-options" role="listbox">
@@ -610,7 +658,7 @@
               </div>
             } @else if (f === "Availability") {
               <fieldset class="col-span-full">
-                <legend>{{ f }}</legend>
+                <legend>{{ label(f) }}</legend>
                 <div class="mt-2 flex flex-wrap gap-2">
                   @for (a of availability; track a) {
                     <label class="option-chip"
@@ -619,14 +667,14 @@
                         type="checkbox"
                         [checked]="draft.data[f]?.split(', ')?.includes(a)"
                         (change)="toggle(a)"
-                      />{{ a }}</label
+                      />{{ label(a) }}</label
                     >
                   }
                 </div>
               </fieldset>
             } @else {
               <label [class.col-span-full]="longFields.has(f)">
-                {{ f }}
+                {{ label(f) }}
                 @if (f === "Status") {
                   <span class="required" aria-hidden="true">*</span>
                 }
@@ -638,7 +686,7 @@
                     [(ngModel)]="draft.data[f]"
                   >
                     @if (f !== "Status") {
-                      <option [ngValue]="undefined">Unspecified</option>
+                      <option [ngValue]="undefined" i18n>Unspecified</option>
                     }
                     @for (v of choices[f]; track v) {
                       <option [value]="v">
@@ -654,7 +702,7 @@
                           stroke-linejoin="round"
                         >
                           <path [attr.d]="optionIcon(v, $index)" /></svg
-                        >{{ v }}
+                        >{{ label(v) }}
                       </option>
                     }
                   </select>
@@ -677,8 +725,8 @@
             draft.file
           ) {
             <label class="col-span-full"
-              >Attachment
-              <span class="text-xs font-normal text-slate-600"
+              ><ng-container i18n>Attachment</ng-container>&ngsp;
+              <span class="text-xs font-normal text-slate-600" i18n
                 >· 512 KiB maximum</span
               >
               <input
@@ -692,6 +740,7 @@
                 class="col-span-full"
                 type="button"
                 (click)="draft.file = undefined; upload.value = ''"
+                i18n
               >
                 Remove {{ draft.file.name }}
               </button>

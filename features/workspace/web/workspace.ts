@@ -57,7 +57,7 @@ export class Workspace {
     stream.onmessage = () =>
       this.refresh()
         .then(() => this.error.set(""))
-        .catch(() => this.error.set("Refresh failed"));
+        .catch(() => this.error.set($localize`Refresh failed`));
     stream.onerror = async () => {
       this.error.set("Reconnecting…");
       const result = await fetch("/account").catch(() => null);

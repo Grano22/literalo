@@ -1,4 +1,3 @@
-import { EmailSettings } from "./email-settings";
 import { Component, Injectable, signal, inject } from "@angular/core";
 import {
   form,
@@ -26,15 +25,17 @@ const passkeys = createAuthClient({
   plugins: [passkeyClient()],
 });
 const headings = {
-  setup: "Set up administrator",
-  login: "Sign in",
-  register: "Create account",
-  forgot: "Request password reset",
-  reset: "Reset password",
-  settings: "Account settings",
-  change: "Change password",
+  setup: $localize`Set up administrator`,
+  login: $localize`Sign in`,
+  register: $localize`Create account`,
+  forgot: $localize`Request password reset`,
+  reset: $localize`Reset password`,
+  settings: $localize`Account settings`,
+  admin: $localize`Admin settings`,
+  change: $localize`Change password`,
 };
 type Screen = keyof typeof headings;
+class RateLimited extends Error {}
 async function request(path: string, body?: object) {
   const response = await fetch(
     path.startsWith("/") ? path : "/api/auth/" + path,
@@ -46,12 +47,8 @@ async function request(path: string, body?: object) {
         }
       : {},
   );
-  if (!response.ok)
-    throw Error(
-      response.status === 429
-        ? "Too many attempts. Try again later."
-        : "Request failed",
-    );
+  if (response.status === 429) throw new RateLimited();
+  if (!response.ok) throw Error("Request failed");
   return response.json();
 }
 @Injectable({ providedIn: "root" })
@@ -77,10 +74,10 @@ export class Account {
         await request(
           "verify-email?token=" + encodeURIComponent(params.get("verify")!),
         );
-        this.notice.set("Email verified. Sign in to continue.");
+        this.notice.set($localize`Email verified. Sign in to continue.`);
       } catch {
         this.error.set(
-          "This verification link is invalid or expired. Sign in to request another.",
+          $localize`This verification link is invalid or expired. Sign in to request another.`,
         );
       }
     }
@@ -90,7 +87,7 @@ export class Account {
     } else if (info.setup && params.has("setup")) {
       this.token = params.get("setup")!;
       this.screen.set("setup");
-    } else if (failed) this.error.set("Sign-in was unsuccessful.");
+    } else if (failed) this.error.set($localize`Sign-in was unsuccessful.`);
     this.info.set(info);
     return info.user;
   }
@@ -103,8 +100,8 @@ export class Account {
       await action();
     } catch (e) {
       this.error.set(
-        e instanceof Error && e.message.startsWith("Too many")
-          ? e.message
+        e instanceof RateLimited
+          ? $localize`Too many attempts. Try again later.`
           : failure,
       );
     } finally {
@@ -117,15 +114,21 @@ export class Account {
   }
   async settings() {
     this.screen.set("settings");
-    await this.run(async () => {
-      this.keys.set(await request("passkey/list-user-passkeys"));
-    }, "Could not load passkeys.");
+    await this.run(
+      async () => {
+        this.keys.set(await request("passkey/list-user-passkeys"));
+      },
+      $localize`Could not load passkeys.`,
+    );
   }
   logout() {
-    return this.run(async () => {
-      await request("sign-out", {});
-      this.reload();
-    }, "Could not sign out.");
+    return this.run(
+      async () => {
+        await request("sign-out", {});
+        this.reload();
+      },
+      $localize`Could not sign out.`,
+    );
   }
   async submit(data: {
     name: string;
@@ -155,7 +158,7 @@ export class Account {
             });
             this.screen.set("login");
             this.notice.set(
-              "Check your inbox to verify your email before signing in.",
+              $localize`Check your inbox to verify your email before signing in.`,
             );
             return;
           case "forgot":
@@ -165,7 +168,7 @@ export class Account {
             });
             this.screen.set("login");
             this.notice.set(
-              "If the account can receive email, a reset link is on its way.",
+              $localize`If the account can receive email, a reset link is on its way.`,
             );
             return;
           case "reset":
@@ -175,7 +178,7 @@ export class Account {
             });
             this.info.update((i) => i && { ...i, user: null });
             this.screen.set("login");
-            this.notice.set("Password updated. Sign in again.");
+            this.notice.set($localize`Password updated. Sign in again.`);
             return;
           case "change":
             await request("change-password", {
@@ -184,55 +187,64 @@ export class Account {
               revokeOtherSessions: true,
             });
             this.screen.set("settings");
-            this.notice.set("Password updated.");
+            this.notice.set($localize`Password updated.`);
             return;
         }
         await request("sign-in/email", { email: address, password });
         this.reload();
       },
       screen === "login"
-        ? "Check your credentials and verify your email."
+        ? $localize`Check your credentials and verify your email.`
         : screen === "reset"
-          ? "This link may have expired. Request a new one."
-          : "Unable to complete this request. Check the details and try again.",
+          ? $localize`This link may have expired. Request a new one.`
+          : $localize`Unable to complete this request. Check the details and try again.`,
     );
   }
   provider(provider: string) {
-    return this.run(async () => {
-      const result = await request("sign-in/social", {
-        provider,
-        callbackURL: location.origin + "/",
-        errorCallbackURL: location.origin + "/?error=1",
-        disableRedirect: true,
-      });
-      const url = new URL(result.url);
-      if (url.protocol !== "https:") throw Error();
-      location.assign(url.href);
-    }, "This provider is unavailable.");
+    return this.run(
+      async () => {
+        const result = await request("sign-in/social", {
+          provider,
+          callbackURL: location.origin + "/",
+          errorCallbackURL: location.origin + "/?error=1",
+          disableRedirect: true,
+        });
+        const url = new URL(result.url);
+        if (url.protocol !== "https:") throw Error();
+        location.assign(url.href);
+      },
+      $localize`This provider is unavailable.`,
+    );
   }
   passkey(enroll: boolean) {
-    return this.run(async () => {
-      const result = enroll
-        ? await passkeys.passkey.addPasskey({ name: "Literalo passkey" })
-        : await passkeys.signIn.passkey();
-      if (!result.data) throw Error();
-      if (!enroll) {
-        this.reload();
-        return;
-      }
-      this.keys.set(await request("passkey/list-user-passkeys"));
-    }, "Passkey operation cancelled or unavailable. For enrollment, sign in again first.");
+    return this.run(
+      async () => {
+        const result = enroll
+          ? await passkeys.passkey.addPasskey({ name: "Literalo passkey" })
+          : await passkeys.signIn.passkey();
+        if (!result.data) throw Error();
+        if (!enroll) {
+          this.reload();
+          return;
+        }
+        this.keys.set(await request("passkey/list-user-passkeys"));
+      },
+      $localize`Passkey operation cancelled or unavailable. For enrollment, sign in again first.`,
+    );
   }
   remove(id: string) {
-    return this.run(async () => {
-      await request("passkey/delete-passkey", { id });
-      this.keys.set(this.keys().filter((key) => key.id !== id));
-    }, "Could not remove passkey.");
+    return this.run(
+      async () => {
+        await request("passkey/delete-passkey", { id });
+        this.keys.set(this.keys().filter((key) => key.id !== id));
+      },
+      $localize`Could not remove passkey.`,
+    );
   }
 }
 @Component({
   selector: "lit-account",
-  imports: [FormField, EmailSettings],
+  imports: [FormField],
   templateUrl: "./account.html",
 })
 export class AccountPanel {

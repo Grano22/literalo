@@ -18,3 +18,5 @@
 | [012 In-app sync settings](012-sync-settings.md) | Implemented |
 | [013 Email delivery settings](013-email-settings.md) | Implemented |
 | [014 Local server lifecycle](014-local-processes.md) | Implemented |
+| [015 Admin settings page](015-administration.md) | Implemented |
+| [016 Localization](016-localization.md) | Implemented, English only |

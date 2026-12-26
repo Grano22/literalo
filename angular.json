@@ -4,6 +4,7 @@
     "literalo": {
       "projectType": "application",
       "root": "",
+      "i18n": { "sourceLocale": "en" },
       "sourceRoot": "web",
       "architect": {
         "build": {
@@ -24,6 +25,14 @@
             },
             "subresourceIntegrity": true,
             "assets": [{ "glob": "**/*", "input": "public", "output": "/" }]
+          }
+        },
+        "extract-i18n": {
+          "builder": "@angular/build:extract-i18n",
+          "options": {
+            "buildTarget": "literalo:build",
+            "format": "xlf2",
+            "outputPath": "locales"
           }
         }
       }

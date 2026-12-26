@@ -5,7 +5,8 @@
   "scripts": {
     "build": "ng build",
     "start": "npm run build && bun server.ts",
-    "check": "tsc --noEmit && node tests/architecture.mjs",
+    "check": "tsc --noEmit && node tests/architecture.mjs && node tests/i18n.mjs",
+    "i18n:extract": "ng extract-i18n",
     "test": "npm run build && node smoke.mjs",
     "test:accounts": "npm run build && bun test features/accounts/server/mail.test.ts && node tests/accounts.mjs",
     "test:architecture": "node tests/architecture.mjs",

@@ -1,0 +1,2660 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en">
+  <file id="ngi18n" original="ng.template">
+    <unit id="2149300564474427551">
+      <notes>
+        <note category="location">features/accounts/web/account.html:13,15</note>
+      </notes>
+      <segment>
+        <source>Administrator</source>
+      </segment>
+    </unit>
+    <unit id="6297950127540572260">
+      <notes>
+        <note category="location">features/accounts/web/account.html:15,19</note>
+      </notes>
+      <segment>
+        <source>Member</source>
+      </segment>
+    </unit>
+    <unit id="5734388057210388856">
+      <notes>
+        <note category="location">features/accounts/web/account.html:18,20</note>
+      </notes>
+      <segment>
+        <source>Passkeys</source>
+      </segment>
+    </unit>
+    <unit id="158040250373848931">
+      <notes>
+        <note category="location">features/accounts/web/account.html:25,28</note>
+      </notes>
+      <segment>
+        <source>Passkey</source>
+      </segment>
+    </unit>
+    <unit id="8212177249756365917">
+      <notes>
+        <note category="location">features/accounts/web/account.html:29,33</note>
+        <note category="location">features/workspace/web/app.html:605,607</note>
+      </notes>
+      <segment>
+        <source> Remove </source>
+      </segment>
+    </unit>
+    <unit id="8482153247740250355">
+      <notes>
+        <note category="location">features/accounts/web/account.html:39,41</note>
+      </notes>
+      <segment>
+        <source> Add passkey </source>
+      </segment>
+    </unit>
+    <unit id="6309828574111583895">
+      <notes>
+        <note category="location">features/accounts/web/account.html:41,42</note>
+        <note category="location">features/accounts/web/account.ts:35</note>
+      </notes>
+      <segment>
+        <source>Change password</source>
+      </segment>
+    </unit>
+    <unit id="6697722029517692643">
+      <notes>
+        <note category="location">features/accounts/web/account.html:42,44</note>
+      </notes>
+      <segment>
+        <source>Back to workspace</source>
+      </segment>
+    </unit>
+    <unit id="2949848596707725099">
+      <notes>
+        <note category="location">features/accounts/web/account.html:43,46</note>
+      </notes>
+      <segment>
+        <source>Sign out</source>
+      </segment>
+    </unit>
+    <unit id="8159357207836565525">
+      <notes>
+        <note category="location">features/accounts/web/account.html:47,51</note>
+      </notes>
+      <segment>
+        <source> Choose the first administrator password. This account owns the existing projects. </source>
+      </segment>
+    </unit>
+    <unit id="5141773353492911855">
+      <notes>
+        <note category="location">features/accounts/web/account.html:54,57</note>
+      </notes>
+      <segment>
+        <source>Name *</source>
+      </segment>
+    </unit>
+    <unit id="1585425644523299468">
+      <notes>
+        <note category="location">features/accounts/web/account.html:63,66</note>
+      </notes>
+      <segment>
+        <source>Email *</source>
+      </segment>
+    </unit>
+    <unit id="2798796549898786693">
+      <notes>
+        <note category="location">features/accounts/web/account.html:73,76</note>
+      </notes>
+      <segment>
+        <source>Current password *</source>
+      </segment>
+    </unit>
+    <unit id="3835911414774235957">
+      <notes>
+        <note category="location">features/accounts/web/account.html:84,86</note>
+      </notes>
+      <segment>
+        <source>Password *</source>
+      </segment>
+    </unit>
+    <unit id="5645476904037429551">
+      <notes>
+        <note category="location">features/accounts/web/account.html:86,89</note>
+      </notes>
+      <segment>
+        <source>New password *</source>
+      </segment>
+    </unit>
+    <unit id="6008276335689023578">
+      <notes>
+        <note category="location">features/accounts/web/account.html:97,101</note>
+      </notes>
+      <segment>
+        <source>Use 15–128 characters.</source>
+      </segment>
+    </unit>
+    <unit id="6352340738028477751">
+      <notes>
+        <note category="location">features/accounts/web/account.html:110,113</note>
+      </notes>
+      <segment>
+        <source> Sign in with a passkey </source>
+      </segment>
+    </unit>
+    <unit id="1846266363711876320">
+      <notes>
+        <note category="location">features/accounts/web/account.html:114,117</note>
+      </notes>
+      <segment>
+        <source> Continue with Google </source>
+      </segment>
+    </unit>
+    <unit id="4547752724082780624">
+      <notes>
+        <note category="location">features/accounts/web/account.html:118,121</note>
+      </notes>
+      <segment>
+        <source>Continue with SSO</source>
+      </segment>
+    </unit>
+    <unit id="8644255265918730787">
+      <notes>
+        <note category="location">features/accounts/web/account.html:123,124</note>
+      </notes>
+      <segment>
+        <source> Create account</source>
+      </segment>
+    </unit>
+    <unit id="3035570095838445091">
+      <notes>
+        <note category="location">features/accounts/web/account.html:125,129</note>
+      </notes>
+      <segment>
+        <source> Forgot password? </source>
+      </segment>
+    </unit>
+    <unit id="3654646186317044207">
+      <notes>
+        <note category="location">features/accounts/web/account.html:131,135</note>
+      </notes>
+      <segment>
+        <source> Use the private link printed by the server to set up the administrator. </source>
+      </segment>
+    </unit>
+    <unit id="2159130950882492111">
+      <notes>
+        <note category="location">features/accounts/web/account.html:136,138</note>
+      </notes>
+      <segment>
+        <source>Cancel</source>
+      </segment>
+    </unit>
+    <unit id="4939428286618017421">
+      <notes>
+        <note category="location">features/accounts/web/account.html:138,142</note>
+      </notes>
+      <segment>
+        <source>Back to sign in</source>
+      </segment>
+    </unit>
+    <unit id="8815692052277392947">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:28</note>
+      </notes>
+      <segment>
+        <source>Set up administrator</source>
+      </segment>
+    </unit>
+    <unit id="5207635742003539443">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:29</note>
+      </notes>
+      <segment>
+        <source>Sign in</source>
+      </segment>
+    </unit>
+    <unit id="5907476126990913307">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:30</note>
+      </notes>
+      <segment>
+        <source>Create account</source>
+      </segment>
+    </unit>
+    <unit id="7472549091655371200">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:31</note>
+      </notes>
+      <segment>
+        <source>Request password reset</source>
+      </segment>
+    </unit>
+    <unit id="1636934520301910285">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:32</note>
+      </notes>
+      <segment>
+        <source>Reset password</source>
+      </segment>
+    </unit>
+    <unit id="4247400351982331798">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:33</note>
+      </notes>
+      <segment>
+        <source>Account settings</source>
+      </segment>
+    </unit>
+    <unit id="6640074243271091368">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:34</note>
+        <note category="location">features/workspace/web/admin-settings.ts:30,34</note>
+        <note category="location">features/workspace/web/admin-settings.ts:38,42</note>
+      </notes>
+      <segment>
+        <source>Admin settings</source>
+      </segment>
+    </unit>
+    <unit id="2255174865962837837">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:77</note>
+      </notes>
+      <segment>
+        <source>Email verified. Sign in to continue.</source>
+      </segment>
+    </unit>
+    <unit id="720411017964664862">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:80</note>
+      </notes>
+      <segment>
+        <source>This verification link is invalid or expired. Sign in to request another.</source>
+      </segment>
+    </unit>
+    <unit id="5998867768883852469">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:90</note>
+      </notes>
+      <segment>
+        <source>Sign-in was unsuccessful.</source>
+      </segment>
+    </unit>
+    <unit id="1339343787464927526">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:104</note>
+      </notes>
+      <segment>
+        <source>Too many attempts. Try again later.</source>
+      </segment>
+    </unit>
+    <unit id="3352838568520956772">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:121</note>
+      </notes>
+      <segment>
+        <source>Could not load passkeys.</source>
+      </segment>
+    </unit>
+    <unit id="3150939780395575083">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:130</note>
+      </notes>
+      <segment>
+        <source>Could not sign out.</source>
+      </segment>
+    </unit>
+    <unit id="6844753106417270422">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:161</note>
+      </notes>
+      <segment>
+        <source>Check your inbox to verify your email before signing in.</source>
+      </segment>
+    </unit>
+    <unit id="7890927015588927311">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:171</note>
+      </notes>
+      <segment>
+        <source>If the account can receive email, a reset link is on its way.</source>
+      </segment>
+    </unit>
+    <unit id="5642002556955321129">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:181</note>
+      </notes>
+      <segment>
+        <source>Password updated. Sign in again.</source>
+      </segment>
+    </unit>
+    <unit id="6159571046971090595">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:190</note>
+      </notes>
+      <segment>
+        <source>Password updated.</source>
+      </segment>
+    </unit>
+    <unit id="15346443591461833">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:197</note>
+      </notes>
+      <segment>
+        <source>Check your credentials and verify your email.</source>
+      </segment>
+    </unit>
+    <unit id="845051294432855844">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:199</note>
+      </notes>
+      <segment>
+        <source>This link may have expired. Request a new one.</source>
+      </segment>
+    </unit>
+    <unit id="966127752564745716">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:200</note>
+      </notes>
+      <segment>
+        <source>Unable to complete this request. Check the details and try again.</source>
+      </segment>
+    </unit>
+    <unit id="6537615861952178624">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:216</note>
+      </notes>
+      <segment>
+        <source>This provider is unavailable.</source>
+      </segment>
+    </unit>
+    <unit id="2184800487978695910">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:232</note>
+      </notes>
+      <segment>
+        <source>Passkey operation cancelled or unavailable. For enrollment, sign in again first.</source>
+      </segment>
+    </unit>
+    <unit id="2265765250662955475">
+      <notes>
+        <note category="location">features/accounts/web/account.ts:241</note>
+      </notes>
+      <segment>
+        <source>Could not remove passkey.</source>
+      </segment>
+    </unit>
+    <unit id="7324389505865964908">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:40,41</note>
+        <note category="location">features/workspace/web/admin-settings.ts:12</note>
+      </notes>
+      <segment>
+        <source>Email outbox</source>
+      </segment>
+    </unit>
+    <unit id="8046387917679384735">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:41,43</note>
+      </notes>
+      <segment>
+        <source>Messages waiting for the mail server to accept them.</source>
+      </segment>
+    </unit>
+    <unit id="4427826499382909099">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:44,48</note>
+      </notes>
+      <segment>
+        <source> Refresh outbox </source>
+      </segment>
+    </unit>
+    <unit id="8496175096720218469">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:58,60</note>
+      </notes>
+      <segment>
+        <source> Oldest queued · <ph id="0" equiv="INTERPOLATION" disp="{{ date(box.oldest * 1000) }}"/> </source>
+      </segment>
+    </unit>
+    <unit id="6225282587159522642">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:63,65</note>
+      </notes>
+      <segment>
+        <source> Next retry · <ph id="0" equiv="INTERPOLATION" disp="{{ date(box.nextRetry * 1000) }}"/> </source>
+      </segment>
+    </unit>
+    <unit id="383181061702648553">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:77</note>
+      </notes>
+      <segment>
+        <source>Queued</source>
+      </segment>
+    </unit>
+    <unit id="6423210280939340786">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:78</note>
+      </notes>
+      <segment>
+        <source>Ready</source>
+      </segment>
+    </unit>
+    <unit id="5548366871187814561">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:79</note>
+      </notes>
+      <segment>
+        <source>Sending</source>
+      </segment>
+    </unit>
+    <unit id="9096838697081269428">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:80</note>
+      </notes>
+      <segment>
+        <source>Deferred</source>
+      </segment>
+    </unit>
+    <unit id="6673158159409410373">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:81</note>
+      </notes>
+      <segment>
+        <source>Awaiting retry</source>
+      </segment>
+    </unit>
+    <unit id="5895745000940829442">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:82</note>
+      </notes>
+      <segment>
+        <source>Expired leases</source>
+      </segment>
+    </unit>
+    <unit id="8237558852177488570">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:95</note>
+      </notes>
+      <segment>
+        <source>Could not load the email outbox.</source>
+      </segment>
+    </unit>
+    <unit id="4919637716121608426">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:109,110</note>
+        <note category="location">features/workspace/web/admin-settings.ts:7</note>
+      </notes>
+      <segment>
+        <source>Email delivery</source>
+      </segment>
+    </unit>
+    <unit id="2806866274405338366">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:110,113</note>
+      </notes>
+      <segment>
+        <source>How Literalo sends verification and account messages.</source>
+      </segment>
+    </unit>
+    <unit id="3727098630637175467">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:114,115</note>
+      </notes>
+      <segment>
+        <source>Current · <ph id="0" equiv="INTERPOLATION" disp="{{ labels[current.activeMode] }}"/></source>
+      </segment>
+    </unit>
+    <unit id="7130116308330544321">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:121,124</note>
+      </notes>
+      <segment>
+        <source> Restart Literalo to apply the saved email settings. </source>
+      </segment>
+    </unit>
+    <unit id="8232773653071363045">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:127,128</note>
+      </notes>
+      <segment>
+        <source>Provider</source>
+      </segment>
+    </unit>
+    <unit id="5769292297914455214">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:129,131</note>
+        <note category="location">features/accounts/web/email-settings.ts:261</note>
+      </notes>
+      <segment>
+        <source>Disabled</source>
+      </segment>
+    </unit>
+    <unit id="3373809224814288963">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:131,133</note>
+      </notes>
+      <segment>
+        <source>Mailpit on this computer</source>
+      </segment>
+    </unit>
+    <unit id="3686278704719489471">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:138,140</note>
+      </notes>
+      <segment>
+        <source>SMTP host</source>
+      </segment>
+    </unit>
+    <unit id="1180065764745763769">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:145,147</note>
+      </notes>
+      <segment>
+        <source>SMTP port</source>
+      </segment>
+    </unit>
+    <unit id="5248717555542428023">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:152,154</note>
+      </notes>
+      <segment>
+        <source>Username</source>
+      </segment>
+    </unit>
+    <unit id="1431416938026210429">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:159,161</note>
+      </notes>
+      <segment>
+        <source>Password</source>
+      </segment>
+    </unit>
+    <unit id="9127067235992857644">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:168,170</note>
+      </notes>
+      <segment>
+        <source>From address</source>
+      </segment>
+    </unit>
+    <unit id="6702985961487598360">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:177,179</note>
+        <note category="location">features/workspace/web/sync-settings.ts:181,183</note>
+      </notes>
+      <segment>
+        <source>Source ·</source>
+      </segment>
+    </unit>
+    <unit id="6793310291651955396">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:179,181</note>
+        <note category="location">features/workspace/web/sync-settings.ts:184,187</note>
+      </notes>
+      <segment>
+        <source>Saved in Literalo</source>
+      </segment>
+    </unit>
+    <unit id="4729635472490526520">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:181,184</note>
+      </notes>
+      <segment>
+        <source>Server environment</source>
+      </segment>
+    </unit>
+    <unit id="5513882170784613840">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:187,188</note>
+        <note category="location">features/workspace/web/sync-settings.ts:200,201</note>
+      </notes>
+      <segment>
+        <source>Last tested <ph id="0" equiv="INTERPOLATION" disp="{{ date(test.testedAt) }}"/></source>
+      </segment>
+    </unit>
+    <unit id="582119650624142213">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:191,193</note>
+      </notes>
+      <segment>
+        <source>Connection successful</source>
+      </segment>
+    </unit>
+    <unit id="4448321183127826742">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:193,197</note>
+      </notes>
+      <segment>
+        <source>Connection failed</source>
+      </segment>
+    </unit>
+    <unit id="2726848307199080923">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:197,200</note>
+        <note category="location">features/workspace/web/sync-settings.ts:220,224</note>
+      </notes>
+      <segment>
+        <source>No connection test recorded.</source>
+      </segment>
+    </unit>
+    <unit id="5269663503592162238">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:207,210</note>
+      </notes>
+      <segment>
+        <source> Reset to environment defaults </source>
+      </segment>
+    </unit>
+    <unit id="1316260162016022337">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:217,220</note>
+        <note category="location">features/workspace/web/sync-settings.ts:252,255</note>
+      </notes>
+      <segment>
+        <source> Test connection </source>
+      </segment>
+    </unit>
+    <unit id="2147087361223157883">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:225,229</note>
+      </notes>
+      <segment>
+        <source> Save email settings </source>
+      </segment>
+    </unit>
+    <unit id="1583068779946415835">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:262</note>
+      </notes>
+      <segment>
+        <source>Leave blank to keep saved password</source>
+      </segment>
+    </unit>
+    <unit id="5132603231283208895">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:272</note>
+      </notes>
+      <segment>
+        <source>Could not load email settings.</source>
+      </segment>
+    </unit>
+    <unit id="4858478552655805870">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:300</note>
+      </notes>
+      <segment>
+        <source>Check the email delivery settings and try again.</source>
+      </segment>
+    </unit>
+    <unit id="3436078403516124658">
+      <notes>
+        <note category="location">features/accounts/web/email-settings.ts:306</note>
+      </notes>
+      <segment>
+        <source>Could not update email settings.</source>
+      </segment>
+    </unit>
+    <unit id="517565553858035199">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:19,22</note>
+      </notes>
+      <segment>
+        <source>Service accounts</source>
+      </segment>
+    </unit>
+    <unit id="8471988459821146966">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:22,25</note>
+      </notes>
+      <segment>
+        <source>MCP endpoint</source>
+      </segment>
+    </unit>
+    <unit id="8953033926734869941">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:27,30</note>
+        <note category="location">features/workspace/web/app.html:409,412</note>
+        <note category="location">features/workspace/web/app.html:486,487</note>
+      </notes>
+      <segment>
+        <source>Name</source>
+      </segment>
+    </unit>
+    <unit id="5283848984254800018">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:33,36</note>
+      </notes>
+      <segment>
+        <source>Ticket assistant</source>
+      </segment>
+    </unit>
+    <unit id="3194411015159223324">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:37,39</note>
+      </notes>
+      <segment>
+        <source>Project access</source>
+      </segment>
+    </unit>
+    <unit id="7697825774317998811">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:46,49</note>
+      </notes>
+      <segment>
+        <source>All projects, including future projects</source>
+      </segment>
+    </unit>
+    <unit id="7314814725704332646">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:62,64</note>
+      </notes>
+      <segment>
+        <source>Permissions</source>
+      </segment>
+    </unit>
+    <unit id="2320774973921800422">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:85,88</note>
+      </notes>
+      <segment>
+        <source>Expires in days</source>
+      </segment>
+    </unit>
+    <unit id="4022991066353475675">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:96,100</note>
+      </notes>
+      <segment>
+        <source> Create service account </source>
+      </segment>
+    </unit>
+    <unit id="5555231987186263716">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:102,105</note>
+      </notes>
+      <segment>
+        <source>Copy this token now. It is shown once.</source>
+      </segment>
+    </unit>
+    <unit id="6425467213960794982">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:119,121</note>
+      </notes>
+      <segment>
+        <source>All projects</source>
+      </segment>
+    </unit>
+    <unit id="1546477811827983412">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:122,124</note>
+      </notes>
+      <segment>
+        <source>Selected projects: <ph id="0" equiv="INTERPOLATION" disp="{{ account.projects.length }}"/></source>
+      </segment>
+    </unit>
+    <unit id="4146411457225714951">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:128,129</note>
+      </notes>
+      <segment>
+        <source>Expires <ph id="0" equiv="INTERPOLATION" disp="{{ expiry(account.expires) }}"/></source>
+      </segment>
+    </unit>
+    <unit id="2438803034455350509">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:138,143</note>
+      </notes>
+      <segment>
+        <source> Revoke </source>
+      </segment>
+    </unit>
+    <unit id="2327592562693301723">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:149</note>
+      </notes>
+      <segment>
+        <source>Read</source>
+      </segment>
+    </unit>
+    <unit id="2603482535677312633">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:150</note>
+      </notes>
+      <segment>
+        <source>Write</source>
+      </segment>
+    </unit>
+    <unit id="8117668572148231876">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:153</note>
+      </notes>
+      <segment>
+        <source>Project</source>
+      </segment>
+    </unit>
+    <unit id="1384194580053922814">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:154</note>
+      </notes>
+      <segment>
+        <source>Feature</source>
+      </segment>
+    </unit>
+    <unit id="2097731515016603806">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:155</note>
+      </notes>
+      <segment>
+        <source>Ticket</source>
+      </segment>
+    </unit>
+    <unit id="6160972322896689559">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:156</note>
+      </notes>
+      <segment>
+        <source>Discussion</source>
+      </segment>
+    </unit>
+    <unit id="2662644497259948010">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:157</note>
+        <note category="location">features/workspace/web/app.html:407,409</note>
+      </notes>
+      <segment>
+        <source>Comment</source>
+      </segment>
+    </unit>
+    <unit id="324100245363512187">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:173</note>
+      </notes>
+      <segment>
+        <source>Could not load service accounts.</source>
+      </segment>
+    </unit>
+    <unit id="2963716700788831025">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:205</note>
+      </notes>
+      <segment>
+        <source>Could not save. Check the selected projects and permissions.</source>
+      </segment>
+    </unit>
+    <unit id="4437286134502392547">
+      <notes>
+        <note category="location">features/workspace/web/admin-settings.ts:17</note>
+        <note category="location">features/workspace/web/sync-settings.ts:47,48</note>
+      </notes>
+      <segment>
+        <source>External sync</source>
+      </segment>
+    </unit>
+    <unit id="3212962280259634521">
+      <notes>
+        <note category="location">features/workspace/web/admin-settings.ts:29,32</note>
+      </notes>
+      <segment>
+        <source>SERVER</source>
+      </segment>
+    </unit>
+    <unit id="2244471832629453998">
+      <notes>
+        <note category="location">features/workspace/web/app.html:14,16</note>
+      </notes>
+      <segment>
+        <source>Workspace</source>
+      </segment>
+    </unit>
+    <unit id="4902835883219281016">
+      <notes>
+        <note category="location">features/workspace/web/app.html:35,38</note>
+      </notes>
+      <segment>
+        <source> Admin settings </source>
+      </segment>
+    </unit>
+    <unit id="6056865294998359785">
+      <notes>
+        <note category="location">features/workspace/web/app.html:52,55</note>
+      </notes>
+      <segment>
+        <source>Account settings for </source>
+      </segment>
+    </unit>
+    <unit id="1763574177584801599">
+      <notes>
+        <note category="location">features/workspace/web/app.html:72,75</note>
+      </notes>
+      <segment>
+        <source>WORKSPACE</source>
+      </segment>
+    </unit>
+    <unit id="6271594902155523770">
+      <notes>
+        <note category="location">features/workspace/web/app.html:99,103</note>
+      </notes>
+      <segment>
+        <source> Undo move </source>
+      </segment>
+    </unit>
+    <unit id="4880728824338713664">
+      <notes>
+        <note category="location">features/workspace/web/app.html:106,109</note>
+      </notes>
+      <segment>
+        <source>Filter by</source>
+      </segment>
+    </unit>
+    <unit id="8517162691968662586">
+      <notes>
+        <note category="location">features/workspace/web/app.html:110,112</note>
+      </notes>
+      <segment>
+        <source>All fields</source>
+      </segment>
+    </unit>
+    <unit id="4580988005648117665">
+      <notes>
+        <note category="location">features/workspace/web/app.html:134,136</note>
+      </notes>
+      <segment>
+        <source>Search</source>
+      </segment>
+    </unit>
+    <unit id="7679393301604850402">
+      <notes>
+        <note category="location">features/workspace/web/app.html:141,143</note>
+      </notes>
+      <segment>
+        <source>List view</source>
+      </segment>
+    </unit>
+    <unit id="3335123548667883539">
+      <notes>
+        <note category="location">features/workspace/web/app.html:143,147</note>
+      </notes>
+      <segment>
+        <source>Board view</source>
+      </segment>
+    </unit>
+    <unit id="2933395362711398504">
+      <notes>
+        <note category="location">features/workspace/web/app.html:157,159</note>
+      </notes>
+      <segment>
+        <source>No matches</source>
+      </segment>
+    </unit>
+    <unit id="8332724205774748155">
+      <notes>
+        <note category="location">features/workspace/web/app.html:164,166</note>
+      </notes>
+      <segment>
+        <source>Try a different search.</source>
+      </segment>
+    </unit>
+    <unit id="3614040068049800217">
+      <notes>
+        <note category="location">features/workspace/web/app.html:167,170</note>
+      </notes>
+      <segment>
+        <source>Use the New button to add the first one.</source>
+      </segment>
+    </unit>
+    <unit id="2684678123353249736">
+      <notes>
+        <note category="location">features/workspace/web/app.html:171,175</note>
+      </notes>
+      <segment>
+        <source>Create a project to organize features, tickets and discussions.</source>
+      </segment>
+    </unit>
+    <unit id="1506743949465247466">
+      <notes>
+        <note category="location">features/workspace/web/app.html:209,211</note>
+      </notes>
+      <segment>
+        <source>◉ Internal and external</source>
+      </segment>
+    </unit>
+    <unit id="2210560895720839215">
+      <notes>
+        <note category="location">features/workspace/web/app.html:211,215</note>
+        <note category="location">features/workspace/web/labels.ts:112</note>
+      </notes>
+      <segment>
+        <source>● Internal</source>
+      </segment>
+    </unit>
+    <unit id="7585826646011739428">
+      <notes>
+        <note category="location">features/workspace/web/app.html:215,218</note>
+      </notes>
+      <segment>
+        <source>Edit</source>
+      </segment>
+    </unit>
+    <unit id="5490304467477973729">
+      <notes>
+        <note category="location">features/workspace/web/app.html:251,253</note>
+      </notes>
+      <segment>
+        <source>Discussion · <ph id="0" equiv="INTERPOLATION" disp="{{ x.source.slice(0, 8) }}"/></source>
+      </segment>
+    </unit>
+    <unit id="6962605665149725287">
+      <notes>
+        <note category="location">features/workspace/web/app.html:277,279</note>
+        <note category="location">features/workspace/web/app.html:278,280</note>
+        <note category="location">features/workspace/web/app.html:435,436</note>
+        <note category="location">features/workspace/web/labels.ts:17</note>
+      </notes>
+      <segment>
+        <source>Style guide</source>
+      </segment>
+    </unit>
+    <unit id="7840144537294890568">
+      <notes>
+        <note category="location">features/workspace/web/app.html:282,284</note>
+      </notes>
+      <segment>
+        <source>Aa</source>
+      </segment>
+    </unit>
+    <unit id="3111388915707252308">
+      <notes>
+        <note category="location">features/workspace/web/app.html:318,319</note>
+        <note category="location">features/workspace/web/app.html:335,336</note>
+        <note category="location">features/workspace/web/app.html:348,349</note>
+      </notes>
+      <segment>
+        <source>Download <ph id="0" equiv="INTERPOLATION" disp="{{ file.name }}"/></source>
+      </segment>
+    </unit>
+    <unit id="3351896791448441357">
+      <notes>
+        <note category="location">features/workspace/web/app.html:342,343</note>
+      </notes>
+      <segment>
+        <source>Thread · <ph id="0" equiv="INTERPOLATION" disp="{{ x.id.slice(0, 8) }}"/></source>
+      </segment>
+    </unit>
+    <unit id="226104558902258178">
+      <notes>
+        <note category="location">features/workspace/web/app.html:357,359</note>
+      </notes>
+      <segment>
+        <source> Reply </source>
+      </segment>
+    </unit>
+    <unit id="5201075779780004866">
+      <notes>
+        <note category="location">features/workspace/web/app.html:360,365</note>
+      </notes>
+      <segment>
+        <source> Create ticket </source>
+      </segment>
+    </unit>
+    <unit id="3931788493945433060">
+      <notes>
+        <note category="location">features/workspace/web/app.html:394,397</note>
+      </notes>
+      <segment>
+        <source>Close editor</source>
+      </segment>
+    </unit>
+    <unit id="7411898478420118404">
+      <notes>
+        <note category="location">features/workspace/web/app.html:428,432</note>
+      </notes>
+      <segment>
+        <source>Enter a value to continue.</source>
+      </segment>
+    </unit>
+    <unit id="2934379766856879290">
+      <notes>
+        <note category="location">features/workspace/web/app.html:445,447</note>
+      </notes>
+      <segment>
+        <source>Entry type</source>
+      </segment>
+    </unit>
+    <unit id="7026714963316994690">
+      <notes>
+        <note category="location">features/workspace/web/app.html:490,492</note>
+      </notes>
+      <segment>
+        <source>e.g. Inter</source>
+      </segment>
+    </unit>
+    <unit id="9155608366859514313">
+      <notes>
+        <note category="location">features/workspace/web/app.html:496,497</note>
+      </notes>
+      <segment>
+        <source>Source</source>
+      </segment>
+    </unit>
+    <unit id="1521290865706634832">
+      <notes>
+        <note category="location">features/workspace/web/app.html:500,502</note>
+      </notes>
+      <segment>
+        <source>Font URL or local path</source>
+      </segment>
+    </unit>
+    <unit id="6060540876101692074">
+      <notes>
+        <note category="location">features/workspace/web/app.html:510,513</note>
+      </notes>
+      <segment>
+        <source>Enter the font name and source.</source>
+      </segment>
+    </unit>
+    <unit id="729948941097624689">
+      <notes>
+        <note category="location">features/workspace/web/app.html:538,541</note>
+      </notes>
+      <segment>
+        <source>Enter six hex digits after #, for example #086658.</source>
+      </segment>
+    </unit>
+    <unit id="2540594807548326286">
+      <notes>
+        <note category="location">features/workspace/web/app.html:558,560</note>
+      </notes>
+      <segment>
+        <source>Add entry</source>
+      </segment>
+    </unit>
+    <unit id="6905679435702959473">
+      <notes>
+        <note category="location">features/workspace/web/app.html:562,564</note>
+      </notes>
+      <segment>
+        <source>Existing style notes</source>
+      </segment>
+    </unit>
+    <unit id="4104639574956709364">
+      <notes>
+        <note category="location">features/workspace/web/app.html:581,582</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ label(f) }}"/> reference</source>
+      </segment>
+    </unit>
+    <unit id="3715596725146409911">
+      <notes>
+        <note category="location">features/workspace/web/app.html:594,596</note>
+        <note category="location">features/workspace/web/app.html:615,616</note>
+        <note category="location">features/workspace/web/labels.ts:5</note>
+      </notes>
+      <segment>
+        <source>Owner</source>
+      </segment>
+    </unit>
+    <unit id="3808003332483734444">
+      <notes>
+        <note category="location">features/workspace/web/app.html:600,602</note>
+      </notes>
+      <segment>
+        <source>Clear owner</source>
+      </segment>
+    </unit>
+    <unit id="3926267373648655322">
+      <notes>
+        <note category="location">features/workspace/web/app.html:629,632</note>
+      </notes>
+      <segment>
+        <source>Search accounts by name or email</source>
+      </segment>
+    </unit>
+    <unit id="7726080656019750876">
+      <notes>
+        <note category="location">features/workspace/web/app.html:689,691</note>
+      </notes>
+      <segment>
+        <source>Unspecified</source>
+      </segment>
+    </unit>
+    <unit id="3829669008932370621">
+      <notes>
+        <note category="location">features/workspace/web/app.html:728,729</note>
+      </notes>
+      <segment>
+        <source>Attachment</source>
+      </segment>
+    </unit>
+    <unit id="1713821889994526528">
+      <notes>
+        <note category="location">features/workspace/web/app.html:730,734</note>
+      </notes>
+      <segment>
+        <source>· 512 KiB maximum</source>
+      </segment>
+    </unit>
+    <unit id="6716616240166963420">
+      <notes>
+        <note category="location">features/workspace/web/app.html:745,746</note>
+      </notes>
+      <segment>
+        <source> Remove <ph id="0" equiv="INTERPOLATION" disp="{{ draft.file.name }}"/> </source>
+      </segment>
+    </unit>
+    <unit id="1990981149551927999">
+      <notes>
+        <note category="location">features/workspace/web/app.html:755,756</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;required&quot; aria-hidden=&quot;true&quot;&gt;" dispEnd="&lt;/span&gt;">*</pc> Required</source>
+      </segment>
+    </unit>
+    <unit id="2330577642930707695">
+      <notes>
+        <note category="location">features/workspace/web/app.html:763,766</note>
+      </notes>
+      <segment>
+        <source> Cancel </source>
+      </segment>
+    </unit>
+    <unit id="3620188369327429839">
+      <notes>
+        <note category="location">features/workspace/web/app.html:775,780</note>
+      </notes>
+      <segment>
+        <source> Save </source>
+      </segment>
+    </unit>
+    <unit id="5018767732055712969">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:130</note>
+      </notes>
+      <segment>
+        <source>Could not load the workspace. Reload to reconnect.</source>
+      </segment>
+    </unit>
+    <unit id="8974390036560961851">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:249</note>
+      </notes>
+      <segment>
+        <source>Loading account…</source>
+      </segment>
+    </unit>
+    <unit id="7832912856236338010">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:270</note>
+      </notes>
+      <segment>
+        <source>This owner is no longer available.</source>
+      </segment>
+    </unit>
+    <unit id="7513975010136082641">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:275</note>
+      </notes>
+      <segment>
+        <source>Could not load this owner.</source>
+      </segment>
+    </unit>
+    <unit id="792029757222887518">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:291</note>
+      </notes>
+      <segment>
+        <source>Searching accounts…</source>
+      </segment>
+    </unit>
+    <unit id="8504381168543985997">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:304</note>
+      </notes>
+      <segment>
+        <source>Matching accounts: <ph id="0" equiv="count" disp="users.length"/></source>
+      </segment>
+    </unit>
+    <unit id="8225211304457831002">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:305</note>
+      </notes>
+      <segment>
+        <source>No matching accounts.</source>
+      </segment>
+    </unit>
+    <unit id="1460500454405839645">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:309</note>
+      </notes>
+      <segment>
+        <source>Could not load account suggestions.</source>
+      </segment>
+    </unit>
+    <unit id="8308919135430289502">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:368</note>
+      </notes>
+      <segment>
+        <source>Choose a supported image, PDF or text file up to 512 KiB.</source>
+      </segment>
+    </unit>
+    <unit id="8051430532003789547">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:382</note>
+      </notes>
+      <segment>
+        <source>Unable to read the file.</source>
+      </segment>
+    </unit>
+    <unit id="7940825897786564645">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:403</note>
+      </notes>
+      <segment>
+        <source>The external attachment is unavailable. Try again when storage is online.</source>
+      </segment>
+    </unit>
+    <unit id="2770233382256801345">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:437</note>
+      </notes>
+      <segment>
+        <source>Still queued. Retry to check.</source>
+      </segment>
+    </unit>
+    <unit id="3704372710995456990">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:438</note>
+      </notes>
+      <segment>
+        <source>Changed elsewhere. Reopen the latest version.</source>
+      </segment>
+    </unit>
+    <unit id="125854956329443812">
+      <notes>
+        <note category="location">features/workspace/web/app.ts:449</note>
+      </notes>
+      <segment>
+        <source>Could not confirm save. Check the fields and connection, then retry.</source>
+      </segment>
+    </unit>
+    <unit id="1262935031704961115">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:2</note>
+      </notes>
+      <segment>
+        <source>What does it do, and who is it for?</source>
+      </segment>
+    </unit>
+    <unit id="7832671589258367718">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:3</note>
+      </notes>
+      <segment>
+        <source>e.g. Developer tools</source>
+      </segment>
+    </unit>
+    <unit id="5969559420242660501">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:4</note>
+      </notes>
+      <segment>
+        <source>e.g. MIT or proprietary</source>
+      </segment>
+    </unit>
+    <unit id="5865456293971896904">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:9</note>
+      </notes>
+      <segment>
+        <source>One path or repository URL per line</source>
+      </segment>
+    </unit>
+    <unit id="2309487893576119063">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:10</note>
+      </notes>
+      <segment>
+        <source>e.g. 2.0.0</source>
+      </segment>
+    </unit>
+    <unit id="8231797829603235664">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:11</note>
+      </notes>
+      <segment>
+        <source>e.g. 1.4.0</source>
+      </segment>
+    </unit>
+    <unit id="1996056455373647067">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:12</note>
+      </notes>
+      <segment>
+        <source>e.g. 2.1.0</source>
+      </segment>
+    </unit>
+    <unit id="9217080303709435497">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:13</note>
+      </notes>
+      <segment>
+        <source>Ticket IDs, separated by commas</source>
+      </segment>
+    </unit>
+    <unit id="6544269619201559256">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:14</note>
+      </notes>
+      <segment>
+        <source>Implementation ticket ID</source>
+      </segment>
+    </unit>
+    <unit id="6015931939649383518">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:15</note>
+      </notes>
+      <segment>
+        <source>e.g. In development</source>
+      </segment>
+    </unit>
+    <unit id="3742847923989670149">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:16</note>
+      </notes>
+      <segment>
+        <source>Release tag, e.g. v1.2.0</source>
+      </segment>
+    </unit>
+    <unit id="2480024157476587247">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:17</note>
+      </notes>
+      <segment>
+        <source>What must be true before this ticket is done?</source>
+      </segment>
+    </unit>
+    <unit id="3718748698765549799">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:18</note>
+      </notes>
+      <segment>
+        <source>Describe the problem and expected behavior…</source>
+      </segment>
+    </unit>
+    <unit id="5663897629739880576">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:19</note>
+      </notes>
+      <segment>
+        <source>Outline the steps to implement and test the change…</source>
+      </segment>
+    </unit>
+    <unit id="3493285369085280404">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:20</note>
+      </notes>
+      <segment>
+        <source>Describe usage limits or restrictions…</source>
+      </segment>
+    </unit>
+    <unit id="1985742951715402725">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:21</note>
+      </notes>
+      <segment>
+        <source>Supported browsers, devices or versions…</source>
+      </segment>
+    </unit>
+    <unit id="8593303534807732495">
+      <notes>
+        <note category="location">features/workspace/web/editor.ts:22</note>
+      </notes>
+      <segment>
+        <source>What alternatives did you consider?</source>
+      </segment>
+    </unit>
+    <unit id="4902817035128594900">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:6</note>
+      </notes>
+      <segment>
+        <source>Description</source>
+      </segment>
+    </unit>
+    <unit id="1806667489382256324">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:7</note>
+      </notes>
+      <segment>
+        <source>Category</source>
+      </segment>
+    </unit>
+    <unit id="8650499415827640724">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:8</note>
+      </notes>
+      <segment>
+        <source>Type</source>
+      </segment>
+    </unit>
+    <unit id="6877113876835666202">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:9</note>
+      </notes>
+      <segment>
+        <source>License</source>
+      </segment>
+    </unit>
+    <unit id="7886570921510760899">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:10</note>
+        <note category="location">features/workspace/web/tags.ts:14,16</note>
+      </notes>
+      <segment>
+        <source>Tags</source>
+      </segment>
+    </unit>
+    <unit id="4076287261452096729">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:11</note>
+      </notes>
+      <segment>
+        <source>Alpha</source>
+      </segment>
+    </unit>
+    <unit id="8289732336438690874">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:12</note>
+      </notes>
+      <segment>
+        <source>Beta</source>
+      </segment>
+    </unit>
+    <unit id="3905239345805877394">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:13</note>
+      </notes>
+      <segment>
+        <source>Stable</source>
+      </segment>
+    </unit>
+    <unit id="2329587080536223057">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:14</note>
+      </notes>
+      <segment>
+        <source>LTS</source>
+      </segment>
+    </unit>
+    <unit id="4550958265168690830">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:15</note>
+      </notes>
+      <segment>
+        <source>Logo</source>
+      </segment>
+    </unit>
+    <unit id="2977636378219052362">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:16</note>
+      </notes>
+      <segment>
+        <source>Pictures</source>
+      </segment>
+    </unit>
+    <unit id="1594139730394133593">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:18</note>
+      </notes>
+      <segment>
+        <source>Brand book</source>
+      </segment>
+    </unit>
+    <unit id="4022066031214545422">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:19</note>
+      </notes>
+      <segment>
+        <source>Locations</source>
+      </segment>
+    </unit>
+    <unit id="2724055831234181057">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:20</note>
+      </notes>
+      <segment>
+        <source>Version</source>
+      </segment>
+    </unit>
+    <unit id="7627583106648525877">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:21</note>
+      </notes>
+      <segment>
+        <source>Since</source>
+      </segment>
+    </unit>
+    <unit id="159089633109783444">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:22</note>
+      </notes>
+      <segment>
+        <source>Release planned</source>
+      </segment>
+    </unit>
+    <unit id="2120007497623914325">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:23</note>
+      </notes>
+      <segment>
+        <source>Mentioned in</source>
+      </segment>
+    </unit>
+    <unit id="5358929627385323030">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:24</note>
+      </notes>
+      <segment>
+        <source>Developed in</source>
+      </segment>
+    </unit>
+    <unit id="8781532963201003162">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:25</note>
+      </notes>
+      <segment>
+        <source>Development status</source>
+      </segment>
+    </unit>
+    <unit id="4565187676446384628">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:26</note>
+      </notes>
+      <segment>
+        <source>Availability</source>
+      </segment>
+    </unit>
+    <unit id="5911214550882917183">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:27</note>
+      </notes>
+      <segment>
+        <source>State</source>
+      </segment>
+    </unit>
+    <unit id="5611592591303869712">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:28</note>
+      </notes>
+      <segment>
+        <source>Status</source>
+      </segment>
+    </unit>
+    <unit id="1864429541039774820">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:29</note>
+      </notes>
+      <segment>
+        <source>Readiness</source>
+      </segment>
+    </unit>
+    <unit id="4135157573284610192">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:30</note>
+      </notes>
+      <segment>
+        <source>Shipped</source>
+      </segment>
+    </unit>
+    <unit id="8316024041178855737">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:31</note>
+      </notes>
+      <segment>
+        <source>Acceptance criteria</source>
+      </segment>
+    </unit>
+    <unit id="7261603021849892905">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:32</note>
+      </notes>
+      <segment>
+        <source>Comprehensive description</source>
+      </segment>
+    </unit>
+    <unit id="5605123772636494177">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:33</note>
+      </notes>
+      <segment>
+        <source>Plan</source>
+      </segment>
+    </unit>
+    <unit id="142654590491855672">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:34</note>
+      </notes>
+      <segment>
+        <source>Usage</source>
+      </segment>
+    </unit>
+    <unit id="3369509088184914305">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:35</note>
+      </notes>
+      <segment>
+        <source>Platform/Compatibility</source>
+      </segment>
+    </unit>
+    <unit id="5763522189597181191">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:36</note>
+      </notes>
+      <segment>
+        <source>Tradeoffs</source>
+      </segment>
+    </unit>
+    <unit id="4808589666930368915">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:37</note>
+      </notes>
+      <segment>
+        <source>Draft</source>
+      </segment>
+    </unit>
+    <unit id="1687863327154004252">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:38</note>
+      </notes>
+      <segment>
+        <source>In Study</source>
+      </segment>
+    </unit>
+    <unit id="1954409312172546617">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:39</note>
+      </notes>
+      <segment>
+        <source>Prepared</source>
+      </segment>
+    </unit>
+    <unit id="780622530536737041">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:40</note>
+      </notes>
+      <segment>
+        <source>Developing</source>
+      </segment>
+    </unit>
+    <unit id="7449000332655711230">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:41</note>
+      </notes>
+      <segment>
+        <source>Developed</source>
+      </segment>
+    </unit>
+    <unit id="8985868511640294928">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:42</note>
+      </notes>
+      <segment>
+        <source>Testing</source>
+      </segment>
+    </unit>
+    <unit id="7430680760319628492">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:43</note>
+      </notes>
+      <segment>
+        <source>Review</source>
+      </segment>
+    </unit>
+    <unit id="1554838717931748985">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:44</note>
+      </notes>
+      <segment>
+        <source>Merged</source>
+      </segment>
+    </unit>
+    <unit id="7879546973853685748">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:45</note>
+      </notes>
+      <segment>
+        <source>Released</source>
+      </segment>
+    </unit>
+    <unit id="1562584780596394495">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:46</note>
+      </notes>
+      <segment>
+        <source>Archived</source>
+      </segment>
+    </unit>
+    <unit id="6160336790605687552">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:47</note>
+      </notes>
+      <segment>
+        <source>Experimental</source>
+      </segment>
+    </unit>
+    <unit id="7589136797201485434">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:48</note>
+      </notes>
+      <segment>
+        <source>Open source</source>
+      </segment>
+    </unit>
+    <unit id="5241373036719302128">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:49</note>
+      </notes>
+      <segment>
+        <source>Proprietary internal tool</source>
+      </segment>
+    </unit>
+    <unit id="5965352819036113221">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:50</note>
+      </notes>
+      <segment>
+        <source>SaaS</source>
+      </segment>
+    </unit>
+    <unit id="4973777469615180627">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:51</note>
+      </notes>
+      <segment>
+        <source>Paid app</source>
+      </segment>
+    </unit>
+    <unit id="487823482278187208">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:52</note>
+      </notes>
+      <segment>
+        <source>PoC ready</source>
+      </segment>
+    </unit>
+    <unit id="5626868714455164771">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:53</note>
+      </notes>
+      <segment>
+        <source>MVP ready</source>
+      </segment>
+    </unit>
+    <unit id="5683345344027691130">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:54</note>
+      </notes>
+      <segment>
+        <source>Spike ready</source>
+      </segment>
+    </unit>
+    <unit id="8260647905699611189">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:55</note>
+      </notes>
+      <segment>
+        <source>MMP</source>
+      </segment>
+    </unit>
+    <unit id="2153362359077765435">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:56</note>
+      </notes>
+      <segment>
+        <source>MLP</source>
+      </segment>
+    </unit>
+    <unit id="6058996043703548766">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:57</note>
+      </notes>
+      <segment>
+        <source>Prototype ready</source>
+      </segment>
+    </unit>
+    <unit id="4323084778994582120">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:58</note>
+      </notes>
+      <segment>
+        <source>Fully baked</source>
+      </segment>
+    </unit>
+    <unit id="9212449559226155586">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:59</note>
+      </notes>
+      <segment>
+        <source>Always</source>
+      </segment>
+    </unit>
+    <unit id="8802161012469671497">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:60</note>
+      </notes>
+      <segment>
+        <source>Toggleable</source>
+      </segment>
+    </unit>
+    <unit id="8903353810352623885">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:61</note>
+      </notes>
+      <segment>
+        <source>Restricted</source>
+      </segment>
+    </unit>
+    <unit id="2920085129447774833">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:62</note>
+      </notes>
+      <segment>
+        <source>A/B Tests</source>
+      </segment>
+    </unit>
+    <unit id="5389274721155083635">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:63</note>
+      </notes>
+      <segment>
+        <source>Primary color</source>
+      </segment>
+    </unit>
+    <unit id="8128384642113290081">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:64</note>
+      </notes>
+      <segment>
+        <source>Secondary color</source>
+      </segment>
+    </unit>
+    <unit id="1651190867527574870">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:65</note>
+      </notes>
+      <segment>
+        <source>Brand color</source>
+      </segment>
+    </unit>
+    <unit id="5389520034861408767">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:66</note>
+      </notes>
+      <segment>
+        <source>Text font</source>
+      </segment>
+    </unit>
+    <unit id="7091571651222742304">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:77</note>
+      </notes>
+      <segment>
+        <source>Projects</source>
+      </segment>
+    </unit>
+    <unit id="7525201019821259349">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:78</note>
+      </notes>
+      <segment>
+        <source>Project Portfolio</source>
+      </segment>
+    </unit>
+    <unit id="6599364831830861985">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:79</note>
+      </notes>
+      <segment>
+        <source>Features</source>
+      </segment>
+    </unit>
+    <unit id="8265500184685762525">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:80</note>
+      </notes>
+      <segment>
+        <source>Tickets</source>
+      </segment>
+    </unit>
+    <unit id="6932991962649632452">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:81</note>
+      </notes>
+      <segment>
+        <source>Discussions</source>
+      </segment>
+    </unit>
+    <unit id="217694042940919672">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:84</note>
+      </notes>
+      <segment>
+        <source>No projects yet</source>
+      </segment>
+    </unit>
+    <unit id="2202485704724087589">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:85</note>
+      </notes>
+      <segment>
+        <source>No project portfolio yet</source>
+      </segment>
+    </unit>
+    <unit id="7283179392537924503">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:86</note>
+      </notes>
+      <segment>
+        <source>No features yet</source>
+      </segment>
+    </unit>
+    <unit id="8770735221997482194">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:87</note>
+      </notes>
+      <segment>
+        <source>No tickets yet</source>
+      </segment>
+    </unit>
+    <unit id="1198208229635442761">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:88</note>
+      </notes>
+      <segment>
+        <source>No discussions yet</source>
+      </segment>
+    </unit>
+    <unit id="5132597689526105">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:91</note>
+      </notes>
+      <segment>
+        <source>New Project</source>
+      </segment>
+    </unit>
+    <unit id="4641818226437979463">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:92</note>
+      </notes>
+      <segment>
+        <source>New Feature</source>
+      </segment>
+    </unit>
+    <unit id="1597536303776573160">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:93</note>
+      </notes>
+      <segment>
+        <source>New Ticket</source>
+      </segment>
+    </unit>
+    <unit id="8799487421359673645">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:94</note>
+      </notes>
+      <segment>
+        <source>New Discussion</source>
+      </segment>
+    </unit>
+    <unit id="3161260206530244376">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:95</note>
+      </notes>
+      <segment>
+        <source>New Comment</source>
+      </segment>
+    </unit>
+    <unit id="2810729516545359062">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:98</note>
+      </notes>
+      <segment>
+        <source>Edit Project</source>
+      </segment>
+    </unit>
+    <unit id="4123329663717937788">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:99</note>
+      </notes>
+      <segment>
+        <source>Edit Feature</source>
+      </segment>
+    </unit>
+    <unit id="5903096859686322301">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:100</note>
+      </notes>
+      <segment>
+        <source>Edit Ticket</source>
+      </segment>
+    </unit>
+    <unit id="3727980771171544728">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:101</note>
+      </notes>
+      <segment>
+        <source>Edit Discussion</source>
+      </segment>
+    </unit>
+    <unit id="1671575670049679974">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:102</note>
+      </notes>
+      <segment>
+        <source>Edit Comment</source>
+      </segment>
+    </unit>
+    <unit id="365917971431677426">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:105</note>
+      </notes>
+      <segment>
+        <source>Enter a project name</source>
+      </segment>
+    </unit>
+    <unit id="8770393164089199309">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:106</note>
+      </notes>
+      <segment>
+        <source>Enter a feature name</source>
+      </segment>
+    </unit>
+    <unit id="8571417677909521252">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:107</note>
+      </notes>
+      <segment>
+        <source>Enter a ticket name</source>
+      </segment>
+    </unit>
+    <unit id="2728086177507426535">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:108</note>
+      </notes>
+      <segment>
+        <source>Enter a discussion name</source>
+      </segment>
+    </unit>
+    <unit id="1484871774821555819">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:109</note>
+      </notes>
+      <segment>
+        <source>Write a reply…</source>
+      </segment>
+    </unit>
+    <unit id="7016269365832562075">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:113</note>
+      </notes>
+      <segment>
+        <source>◉ Both</source>
+      </segment>
+    </unit>
+    <unit id="2546318923632231096">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:113</note>
+        <note category="location">features/workspace/web/projects/assets.ts:92,94</note>
+      </notes>
+      <segment>
+        <source>○ External</source>
+      </segment>
+    </unit>
+    <unit id="561246547426006307">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:118</note>
+      </notes>
+      <segment>
+        <source>Status of <ph id="0" equiv="title" disp="title"/></source>
+      </segment>
+    </unit>
+    <unit id="6195145639963313026">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:119</note>
+      </notes>
+      <segment>
+        <source>Remove <ph id="0" equiv="name" disp="name"/></source>
+      </segment>
+    </unit>
+    <unit id="3794313695043178388">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:120</note>
+      </notes>
+      <segment>
+        <source>Remove tag <ph id="0" equiv="tag" disp="tag"/></source>
+      </segment>
+    </unit>
+    <unit id="1932396454141106831">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:122</note>
+      </notes>
+      <segment>
+        <source>Style entry <ph id="0" equiv="position" disp="position"/></source>
+      </segment>
+    </unit>
+    <unit id="1752663686565449124">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:123</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="color" disp="color"/> picker</source>
+      </segment>
+    </unit>
+    <unit id="4632747174704879693">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:124</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="color" disp="color"/> hex</source>
+      </segment>
+    </unit>
+    <unit id="1696460200148778316">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:39,41</note>
+      </notes>
+      <segment>
+        <source>Drop pictures here</source>
+      </segment>
+    </unit>
+    <unit id="37624510894956771">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:41,44</note>
+      </notes>
+      <segment>
+        <source>Drop a file here</source>
+      </segment>
+    </unit>
+    <unit id="6337747814847271962">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:47,49</note>
+      </notes>
+      <segment>
+        <source>AVIF, WebP, PNG, JPEG · 512 KiB each · up to <ph id="0" equiv="INTERPOLATION" disp="{{ limit }}"/></source>
+      </segment>
+    </unit>
+    <unit id="6268128725749079893">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:51,53</note>
+      </notes>
+      <segment>
+        <source>PDF or image · 512 KiB</source>
+      </segment>
+    </unit>
+    <unit id="3229221912043282265">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:53,58</note>
+      </notes>
+      <segment>
+        <source>AVIF, WebP, PNG, JPEG · 512 KiB</source>
+      </segment>
+    </unit>
+    <unit id="6254459922754143568">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:72,74</note>
+      </notes>
+      <segment>
+        <source>Replace</source>
+      </segment>
+    </unit>
+    <unit id="6932865105766151309">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:74,79</note>
+      </notes>
+      <segment>
+        <source>Upload</source>
+      </segment>
+    </unit>
+    <unit id="8455204924704616723">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:94,98</note>
+      </notes>
+      <segment>
+        <source>File</source>
+      </segment>
+    </unit>
+    <unit id="5250874309711288411">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:145</note>
+      </notes>
+      <segment>
+        <source>Choose up to <ph id="0" equiv="limit" disp="this.limit"/> pictures in total.</source>
+      </segment>
+    </unit>
+    <unit id="3975562152135559243">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:146</note>
+      </notes>
+      <segment>
+        <source>Choose one file at a time.</source>
+      </segment>
+    </unit>
+    <unit id="2295878450215822985">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:160</note>
+      </notes>
+      <segment>
+        <source>Choose a supported, nonempty file up to 512 KiB.</source>
+      </segment>
+    </unit>
+    <unit id="2859812084508416807">
+      <notes>
+        <note category="location">features/workspace/web/projects/assets.ts:181</note>
+      </notes>
+      <segment>
+        <source>Could not read the selected files.</source>
+      </segment>
+    </unit>
+    <unit id="8992448193942907209">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:48,51</note>
+      </notes>
+      <segment>
+        <source>Share projects through PostgreSQL and S3 or RustFS.</source>
+      </segment>
+    </unit>
+    <unit id="6306138344256927663">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:51,55</note>
+      </notes>
+      <segment>
+        <source>Read-only</source>
+      </segment>
+    </unit>
+    <unit id="1108251273632461844">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:57,61</note>
+      </notes>
+      <segment>
+        <source> These settings come from the server settings file and are read-only here. Edit the file and restart Literalo to change them. </source>
+      </segment>
+    </unit>
+    <unit id="1695562613578390931">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:63,67</note>
+      </notes>
+      <segment>
+        <source> Restart Literalo to apply the saved settings. </source>
+      </segment>
+    </unit>
+    <unit id="5590086849807274701">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:67,70</note>
+      </notes>
+      <segment>
+        <source>Scope</source>
+      </segment>
+    </unit>
+    <unit id="220658834105797371">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:74,75</note>
+      </notes>
+      <segment>
+        <source>Global default</source>
+      </segment>
+    </unit>
+    <unit id="4198035112366277884">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:84,86</note>
+      </notes>
+      <segment>
+        <source>Database</source>
+      </segment>
+    </unit>
+    <unit id="4411742093227611613">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:88,90</note>
+        <note category="location">features/workspace/web/sync-settings.ts:129,131</note>
+      </notes>
+      <segment>
+        <source>Workspace namespace</source>
+      </segment>
+    </unit>
+    <unit id="8359747102046201678">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:93,96</note>
+        <note category="location">features/workspace/web/sync-settings.ts:146,148</note>
+      </notes>
+      <segment>
+        <source>S3 endpoint</source>
+      </segment>
+    </unit>
+    <unit id="8720332287407681000">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:97,100</note>
+        <note category="location">features/workspace/web/sync-settings.ts:153,154</note>
+      </notes>
+      <segment>
+        <source>Bucket</source>
+      </segment>
+    </unit>
+    <unit id="2702200797962830082">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:101,104</note>
+        <note category="location">features/workspace/web/sync-settings.ts:157,158</note>
+      </notes>
+      <segment>
+        <source>Region</source>
+      </segment>
+    </unit>
+    <unit id="7609168019300501162">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:105,107</note>
+        <note category="location">features/workspace/web/sync-settings.ts:161,163</note>
+      </notes>
+      <segment>
+        <source>Access key ID</source>
+      </segment>
+    </unit>
+    <unit id="5338461759393804089">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:112,116</note>
+      </notes>
+      <segment>
+        <source> The file has no separate target for this scope. </source>
+      </segment>
+    </unit>
+    <unit id="1344381605154392913">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:120,122</note>
+      </notes>
+      <segment>
+        <source>PostgreSQL connection URL</source>
+      </segment>
+    </unit>
+    <unit id="8664412052029231939">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:136,139</note>
+      </notes>
+      <segment>
+        <source>Store attachments in S3 or RustFS</source>
+      </segment>
+    </unit>
+    <unit id="3815156885581997115">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:168,170</note>
+      </notes>
+      <segment>
+        <source>Secret access key</source>
+      </segment>
+    </unit>
+    <unit id="1982188376537037352">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:187,190</note>
+      </notes>
+      <segment>
+        <source>Server settings file</source>
+      </segment>
+    </unit>
+    <unit id="5607669932062416162">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:190,193</note>
+      </notes>
+      <segment>
+        <source>Default</source>
+      </segment>
+    </unit>
+    <unit id="7766807506956353197">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:204,206</note>
+      </notes>
+      <segment>
+        <source>PostgreSQL reachable.</source>
+      </segment>
+    </unit>
+    <unit id="6738791858193823227">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:206,209</note>
+      </notes>
+      <segment>
+        <source>PostgreSQL failed.</source>
+      </segment>
+    </unit>
+    <unit id="7874871977018855784">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:209,211</note>
+      </notes>
+      <segment>
+        <source>S3 bucket reachable.</source>
+      </segment>
+    </unit>
+    <unit id="4616510095270292769">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:211,213</note>
+      </notes>
+      <segment>
+        <source>S3 bucket check failed.</source>
+      </segment>
+    </unit>
+    <unit id="1660684818886524296">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:215,219</note>
+      </notes>
+      <segment>
+        <source>This test used different settings.</source>
+      </segment>
+    </unit>
+    <unit id="4189692398121129745">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:231,234</note>
+      </notes>
+      <segment>
+        <source> Reset to server defaults </source>
+      </segment>
+    </unit>
+    <unit id="4670780147635282626">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:240,242</note>
+      </notes>
+      <segment>
+        <source>Disable global sync</source>
+      </segment>
+    </unit>
+    <unit id="5955966563149878509">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:242,246</note>
+      </notes>
+      <segment>
+        <source>Use global default</source>
+      </segment>
+    </unit>
+    <unit id="7652097644144533363">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:261,265</note>
+      </notes>
+      <segment>
+        <source> Save sync settings </source>
+      </segment>
+    </unit>
+    <unit id="1798422350189565397">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:279</note>
+      </notes>
+      <segment>
+        <source>Leave blank to keep saved URL</source>
+      </segment>
+    </unit>
+    <unit id="4261027033253206030">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:280</note>
+      </notes>
+      <segment>
+        <source>Leave blank to keep saved secret</source>
+      </segment>
+    </unit>
+    <unit id="6575382537736401899">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:299</note>
+      </notes>
+      <segment>
+        <source>Could not load sync settings.</source>
+      </segment>
+    </unit>
+    <unit id="8316130440503287851">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:341</note>
+      </notes>
+      <segment>
+        <source>Enter a PostgreSQL connection URL, namespace and complete S3 settings if enabled.</source>
+      </segment>
+    </unit>
+    <unit id="5005369951475517180">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:342</note>
+      </notes>
+      <segment>
+        <source>Could not update sync settings.</source>
+      </segment>
+    </unit>
+    <unit id="2037812837109831482">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:354</note>
+      </notes>
+      <segment>
+        <source>Settings saved.</source>
+      </segment>
+    </unit>
+    <unit id="1546958461793625935">
+      <notes>
+        <note category="location">features/workspace/web/sync-settings.ts:357</note>
+      </notes>
+      <segment>
+        <source>Could not complete the request.</source>
+      </segment>
+    </unit>
+    <unit id="7600675463481990441">
+      <notes>
+        <note category="location">features/workspace/web/tags.ts:33,36</note>
+      </notes>
+      <segment>
+        <source>Add tags…</source>
+      </segment>
+    </unit>
+    <unit id="5503523417141624701">
+      <notes>
+        <note category="location">features/workspace/web/tags.ts:43,49</note>
+      </notes>
+      <segment>
+        <source>Press Enter or comma to add a tag.</source>
+      </segment>
+    </unit>
+    <unit id="9088396151233054872">
+      <notes>
+        <note category="location">features/workspace/web/workspace.ts:60</note>
+      </notes>
+      <segment>
+        <source>Refresh failed</source>
+      </segment>
+    </unit>
+  </file>
+</xliff>

@@ -4,7 +4,7 @@
 
 Run `npm ci` with Node 26 and npm 12, then `task dev` with Docker Compose and Go Task v3. This starts Literalo at [localhost:4312](http://localhost:4312) with a separate `.dev-workspace` directory and [Mailpit](http://127.0.0.1:8125). The development administrator is `admin@literalo.test`. Use the one-time setup link printed in the terminal to set its password. Keep this link private. Restarting before setup generates a fresh link.
 
-Use **Create account** and check Mailpit for the verification link. **Account** lets you enroll or remove passkeys, update a password and sign out. **Forgot password?** sends a single-use link valid for 30 minutes. Use the same computer and port to open links. The inbox accepts SMTP on 127.0.0.1 port 1125. Anyone with local access to Mailpit can read its messages and use its reset links. Use test identities only. Stop Mailpit with `docker compose stop mailpit`.
+Use **Create account** and check Mailpit for the verification link. Click your name in the header to enroll or remove passkeys, update a password and sign out. **Forgot password?** sends a single-use link valid for 30 minutes. Use the same computer and port to open links. The inbox accepts SMTP on 127.0.0.1 port 1125. Anyone with local access to Mailpit can read its messages and use its reset links. Use test identities only. Stop Mailpit with `docker compose stop mailpit`.
 
 ## Local workspace
 
@@ -51,9 +51,13 @@ Run `task test:binary` to rebuild and test a standalone copy in Chrome.
 
 Start with the [specification index](specs/README.md). Record each request and acceptance criteria before implementation. Update the spec with test results and outstanding decisions when the work is complete.
 
+## Localization
+
+Mark template text with `i18n` and strings in code with `$localize`. `npm run check` reports text that is not marked, and `node tests/i18n.mjs --fix` marks the simple cases. Run `npm run i18n:extract` after changing text to update `locales/messages.xlf`.
+
 ## MCP and service accounts
 
-Open **Account → Service accounts**, name the credential, pick the projects and check each read or write permission it needs. Copy the token when it appears. Tokens expire after 30 days by default and can be revoked from the same screen. Choosing all projects includes future projects and permits project creation when Project write is enabled.
+Click your name in the header, open **Service accounts**, name the credential, pick the projects and check each read or write permission it needs. Copy the token when it appears. Tokens expire after 30 days by default and can be revoked from the same screen. Choosing all projects includes future projects and permits project creation when Project write is enabled.
 
 Connect your MCP client using Streamable HTTP at `http://localhost:4310/mcp` and set the `Authorization` header to `Bearer <token>`. Use your running port, such as 4312 for `task dev`. Keep the token in the client's secret store or environment.
 
@@ -75,9 +79,9 @@ For local integration testing, run `task test:sync` with Docker Compose and AWS 
 
 ## Administrator settings
 
-Open **Account → External sync settings** to edit the global default or a project override. Saved database values take precedence for that scope. Reset returns the scope to server defaults. The form shows the latest PostgreSQL and S3 connection test with its timestamp. The S3 probe requires bucket listing access.
+Open **Admin settings → External sync** to edit the global default or a project override. When `LITERALO_SYNC_FILE` is set, the file controls these settings and the page shows them read-only. Edit the file and restart to change them. Without a file, saved values take precedence for that scope and Reset returns it to server defaults. The form shows the latest PostgreSQL and S3 connection test with its timestamp. The S3 probe requires bucket listing access.
 
-Open **Account → Email delivery settings** to choose SMTP, development Mailpit or disabled delivery. SMTP tests verify the connection and credentials without delivering a message. The email form shows the latest test and a refreshable outbox summary, including deferred jobs and retry timing.
+Open **Admin settings → Email delivery** to choose SMTP, development Mailpit or disabled delivery. SMTP tests verify the connection and credentials without delivering a message. The form shows the latest test. The **Email outbox** tab shows a refreshable summary, including deferred jobs and retry timing.
 
 Saved settings apply on restart. Leave secret fields blank to retain existing credentials. Server settings and test results are stored in the local SQLite databases. Protect the data directory and backups as you would the original settings file.
 
@@ -85,7 +89,7 @@ Saved settings apply on restart. Leave secret fields blank to retain existing cr
 
 `task dev` replaces the managed development instance on port 4312, runs it in the background, and prints its URL. `task dev:stop` stops it. The launcher checks ownership before signaling a listener.
 
-Run `task deploy:shared` after development to build and atomically copy the executable to `../literalo-shared/literalo`. It starts the shared Compose services, prepares the bucket, and replaces the shared Literalo instance on port 4311. Docker Compose and AWS CLI are required. `task shared:stop` stops the executable. Stop the shared containers separately with `docker compose --project-directory ../literalo-shared stop`.
+Run `task deploy:shared` after development to build and atomically copy the executable to `../literalo-shared/literalo`. It starts the shared Compose services, prepares the bucket, and starts the shared Literalo instance on port 4311. Any running copy of the shared executable is stopped first, including one started by hand on another port. A copy started by hand does not read `app.env` or `sync.settings.json`. Docker Compose and AWS CLI are required. `task shared:stop` stops the executable. Stop the shared containers separately with `docker compose --project-directory ../literalo-shared stop`.
 
 `task shared:configure` provisions the sibling directory without launching the services. Its existing files are preserved. Edit `sync.settings.json` for replication and `app.env` for server settings. The default application data directory is `../literalo-shared/workspace`. Logs are in the corresponding `.literalo-run` directory and can contain the private first-run setup link.
 

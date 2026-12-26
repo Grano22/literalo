@@ -21,6 +21,7 @@ type Target = {
   } | null;
 };
 type Settings = {
+  locked: boolean;
   projects: { id: string; title: string }[];
   targets: Target[];
   restartRequired: boolean;
@@ -40,155 +41,232 @@ const empty = {
   selector: "lit-sync-settings",
   imports: [FormField],
   template: `
-    <details class="mt-4" (toggle)="open($event)">
-      <summary i18n>External sync settings</summary>
+    <section class="settings-card">
+      <div class="settings-title">
+        <div>
+          <h2 i18n>External sync</h2>
+          <p i18n>Share projects through PostgreSQL and S3 or RustFS.</p>
+        </div>
+        @if (settings()?.locked) {
+          <span class="badge" i18n>Read-only</span>
+        }
+      </div>
       @if (settings(); as config) {
+        @if (config.locked) {
+          <p class="settings-banner" role="status" i18n>
+            These settings come from the server settings file and are read-only
+            here. Edit the file and restart Literalo to change them.
+          </p>
+        }
         @if (config.restartRequired) {
-          <p role="status" i18n>
+          <p class="settings-banner" role="status" i18n>
             Restart Literalo to apply the saved settings.
           </p>
         }
         <label
-          >Scope
+          ><ng-container i18n>Scope</ng-container>
           <select
             class="form-select"
             #scope
             [value]="selected()"
             (change)="select(scope.value)"
           >
-            <option value="global">Global default</option>
+            <option value="global" i18n>Global default</option>
             @for (project of config.projects; track project.id) {
               <option [value]="project.id">{{ project.title }}</option>
             }
           </select>
         </label>
-        @if (target(); as current) {
-          <p>
-            Source ·
-            {{
-              current.source === "database"
-                ? "Saved in Literalo"
-                : current.source === "file"
-                  ? "Server settings file"
-                  : "Default"
-            }}
-          </p>
-          @if (current.database) {
-            <small>Saved database · {{ current.database }}</small>
-          }
-          @if (current.lastTest; as test) {
-            <div class="mt-2 text-sm" role="status">
-              <strong>Last tested {{ formatTime(test.testedAt) }}</strong>
-              <p>
-                PostgreSQL {{ test.database ? "reachable" : "failed" }}.
-                @if (test.s3 !== null) {
-                  S3 bucket {{ test.s3 ? "reachable" : "check failed" }}.
-                }
-                @if (!test.matchesSaved) {
-                  This test used different settings.
-                }
-              </p>
-            </div>
+        @if (config.locked) {
+          @if (target()?.namespace) {
+            <dl class="settings-list">
+              <div class="col-span-full">
+                <dt i18n>Database</dt>
+                <dd>{{ target()?.database }}</dd>
+              </div>
+              <div>
+                <dt i18n>Workspace namespace</dt>
+                <dd>{{ target()?.namespace }}</dd>
+              </div>
+              @if (target()?.s3; as s3) {
+                <div>
+                  <dt i18n>S3 endpoint</dt>
+                  <dd>{{ s3.endpoint }}</dd>
+                </div>
+                <div>
+                  <dt i18n>Bucket</dt>
+                  <dd>{{ s3.bucket }}</dd>
+                </div>
+                <div>
+                  <dt i18n>Region</dt>
+                  <dd>{{ s3.region }}</dd>
+                </div>
+                <div>
+                  <dt i18n>Access key ID</dt>
+                  <dd>{{ s3.accessKeyId }}</dd>
+                </div>
+              }
+            </dl>
           } @else {
-            <small>No connection test recorded.</small>
+            <p class="settings-note" i18n>
+              The file has no separate target for this scope.
+            </p>
           }
         }
         <form (submit)="$event.preventDefault(); submit('save')" novalidate>
-          <label
-            >PostgreSQL connection URL
-            <input
-              class="form-input"
-              type="password"
-              autocomplete="off"
-              [formField]="fields.database"
-              [placeholder]="
-                target()?.database
-                  ? 'Leave blank to keep saved URL'
-                  : 'postgresql://…'
-              "
-            />
-          </label>
-          <label
-            >Workspace namespace
-            <input
-              class="form-input"
-              [formField]="fields.namespace"
-              placeholder="my-workspace"
-          /></label>
-          <label
-            ><input
-              class="form-checkbox"
-              type="checkbox"
-              [formField]="fields.useS3"
-            />
-            Store attachments in S3 or RustFS</label
-          >
-          @if (model().useS3) {
-            <label
-              >S3 endpoint
-              <input
-                class="form-input"
-                [formField]="fields.endpoint"
-                placeholder="https://storage.example.com"
-            /></label>
-            <label
-              >Bucket <input class="form-input" [formField]="fields.bucket"
-            /></label>
-            <label
-              >Region <input class="form-input" [formField]="fields.region"
-            /></label>
-            <label
-              >Access key ID
-              <input class="form-input" [formField]="fields.accessKeyId"
-            /></label>
-            <label
-              >Secret access key
-              <input
-                class="form-input"
-                type="password"
-                autocomplete="off"
-                [formField]="fields.secretAccessKey"
-                [placeholder]="
-                  target()?.s3 ? 'Leave blank to keep saved secret' : ''
-                "
-            /></label>
+          @if (!config.locked) {
+            <div class="settings-grid">
+              <label class="col-span-full"
+                ><ng-container i18n>PostgreSQL connection URL</ng-container>
+                <input
+                  class="form-input"
+                  type="password"
+                  autocomplete="off"
+                  [formField]="fields.database"
+                  [placeholder]="target()?.database ? keepUrl : urlHint"
+              /></label>
+              <label class="col-span-full"
+                ><ng-container i18n>Workspace namespace</ng-container>
+                <input
+                  class="form-input"
+                  [formField]="fields.namespace"
+                  placeholder="my-workspace"
+              /></label>
+              <label class="switch-row col-span-full">
+                <span i18n>Store attachments in S3 or RustFS</span>
+                <input
+                  class="form-switch"
+                  type="checkbox"
+                  role="switch"
+                  [formField]="fields.useS3"
+                />
+              </label>
+              @if (model().useS3) {
+                <label class="col-span-full"
+                  ><ng-container i18n>S3 endpoint</ng-container>
+                  <input
+                    class="form-input"
+                    [formField]="fields.endpoint"
+                    placeholder="https://storage.example.com"
+                /></label>
+                <label
+                  ><ng-container i18n>Bucket</ng-container>
+                  <input class="form-input" [formField]="fields.bucket"
+                /></label>
+                <label
+                  ><ng-container i18n>Region</ng-container>
+                  <input class="form-input" [formField]="fields.region"
+                /></label>
+                <label
+                  ><ng-container i18n>Access key ID</ng-container>
+                  <input
+                    class="form-input"
+                    autocomplete="off"
+                    [formField]="fields.accessKeyId"
+                /></label>
+                <label
+                  ><ng-container i18n>Secret access key</ng-container>
+                  <input
+                    class="form-input"
+                    type="password"
+                    autocomplete="off"
+                    [formField]="fields.secretAccessKey"
+                    [placeholder]="target()?.s3 ? keepSecret : ''"
+                /></label>
+              }
+            </div>
           }
-          <button
-            type="button"
-            [disabled]="busy() || fields().invalid()"
-            (click)="submit('test')"
-            i18n
-          >
-            Test connection
-          </button>
-          <button
-            type="submit"
-            class="primary"
-            [disabled]="busy() || fields().invalid()"
-            i18n
-          >
-            Save sync settings
-          </button>
+          @if (target(); as current) {
+            <p class="settings-note">
+              <ng-container i18n>Source ·</ng-container>&ngsp;
+              @switch (current.source) {
+                @case ("database") {
+                  <ng-container i18n>Saved in Literalo</ng-container>
+                }
+                @case ("file") {
+                  <ng-container i18n>Server settings file</ng-container>
+                }
+                @default {
+                  <ng-container i18n>Default</ng-container>
+                }
+              }
+              @if (!config.locked && current.database) {
+                · {{ current.database }}
+              }
+            </p>
+            @if (current.lastTest; as test) {
+              <p class="settings-note" role="status">
+                <ng-container i18n
+                  >Last tested {{ formatTime(test.testedAt) }}</ng-container
+                >
+                ·
+                @if (test.database) {
+                  <ng-container i18n>PostgreSQL reachable.</ng-container>
+                } @else {
+                  <ng-container i18n>PostgreSQL failed.</ng-container>
+                }
+                @if (test.s3) {
+                  <ng-container i18n>S3 bucket reachable.</ng-container>
+                } @else if (test.s3 === false) {
+                  <ng-container i18n>S3 bucket check failed.</ng-container>
+                }
+                @if (!test.matchesSaved) {
+                  <ng-container i18n
+                    >This test used different settings.</ng-container
+                  >
+                }
+              </p>
+            } @else {
+              <p class="settings-note" i18n>No connection test recorded.</p>
+            }
+          }
+          <div class="settings-actions">
+            @if (!config.locked) {
+              <button
+                type="button"
+                [disabled]="busy()"
+                (click)="submit('reset')"
+                i18n
+              >
+                Reset to server defaults
+              </button>
+              <button
+                type="button"
+                class="mr-auto"
+                [disabled]="busy()"
+                (click)="submit('disable')"
+              >
+                @if (selected() === "global") {
+                  <ng-container i18n>Disable global sync</ng-container>
+                } @else {
+                  <ng-container i18n>Use global default</ng-container>
+                }
+              </button>
+            }
+            <button
+              type="button"
+              [disabled]="busy() || fields().invalid()"
+              (click)="submit('test')"
+              i18n
+            >
+              Test connection
+            </button>
+            @if (!config.locked) {
+              <button
+                type="submit"
+                class="primary"
+                [disabled]="busy() || fields().invalid()"
+                i18n
+              >
+                Save sync settings
+              </button>
+            }
+          </div>
         </form>
-        <button
-          type="button"
-          [disabled]="busy()"
-          (click)="submit('reset')"
-          i18n
-        >
-          Reset to server defaults
-        </button>
-        <button type="button" [disabled]="busy()" (click)="submit('disable')">
-          {{
-            selected() === "global"
-              ? "Disable global sync"
-              : "Use global default"
-          }}
-        </button>
       }
       <p role="status">{{ notice() }}</p>
       <p role="alert">{{ error() }}</p>
-    </details>
+    </section>
   `,
 })
 export class SyncSettings {
@@ -197,6 +275,9 @@ export class SyncSettings {
   target = signal<Target | null>(null);
   busy = signal(false);
   notice = signal("");
+  urlHint = "postgresql://…";
+  keepUrl = $localize`Leave blank to keep saved URL`;
+  keepSecret = $localize`Leave blank to keep saved secret`;
   error = signal("");
   model = signal({ ...empty });
   fields = form(this.model, (path) => required(path.namespace));
@@ -205,15 +286,17 @@ export class SyncSettings {
     return new Date(value).toLocaleString();
   }
 
-  async open(event: Event) {
-    if (!(event.target as HTMLDetailsElement).open) return;
+  constructor() {
+    void this.load();
+  }
+  async load() {
     try {
       const response = await fetch("/sync-settings");
       if (!response.ok) throw Error();
       this.settings.set(await response.json());
       this.select(this.selected());
     } catch {
-      this.error.set("Could not load sync settings.");
+      this.error.set($localize`Could not load sync settings.`);
     }
   }
 
@@ -253,7 +336,11 @@ export class SyncSettings {
       });
       const data = await response.json();
       if (!response.ok) {
-        this.error.set(data.error ?? "Could not update sync settings.");
+        this.error.set(
+          response.status === 400
+            ? $localize`Enter a PostgreSQL connection URL, namespace and complete S3 settings if enabled.`
+            : $localize`Could not update sync settings.`,
+        );
         return;
       }
       this.settings.set(data);
@@ -264,10 +351,10 @@ export class SyncSettings {
           );
       } else {
         this.select(scope);
-        this.notice.set("Settings saved.");
+        this.notice.set($localize`Settings saved.`);
       }
     } catch {
-      this.error.set("Could not complete the request.");
+      this.error.set($localize`Could not complete the request.`);
     } finally {
       this.busy.set(false);
     }

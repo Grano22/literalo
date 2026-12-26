@@ -7,11 +7,12 @@ import {
   type AssetKey,
   type Attachment,
 } from "../../../../packages/shared";
+import { label, spoken } from "../labels";
 
 @Component({
   selector: "lit-assets",
-  template: ` <fieldset [attr.aria-label]="field()">
-    <legend>{{ field() }}</legend>
+  template: ` <fieldset [attr.aria-label]="label(field())">
+    <legend>{{ label(field()) }}</legend>
     <div
       class="drop"
       [class.over]="over()"
@@ -34,13 +35,23 @@ import {
       </svg>
       <div class="flex-1">
         <div class="text-sm font-semibold">
-          {{ multiple ? "Drop pictures here" : "Drop a file here" }}
+          @if (multiple) {
+            <ng-container i18n>Drop pictures here</ng-container>
+          } @else {
+            <ng-container i18n>Drop a file here</ng-container>
+          }
         </div>
         <div class="text-xs text-slate-600">
-          {{
-            field() === "Brand book" ? "PDF or image" : "AVIF, WebP, PNG, JPEG"
-          }}
-          · 512 KiB{{ multiple ? " each · up to " + limit : "" }}
+          @if (multiple) {
+            <ng-container i18n
+              >AVIF, WebP, PNG, JPEG · 512 KiB each · up to
+              {{ limit }}</ng-container
+            >
+          } @else if (field() === "Brand book") {
+            <ng-container i18n>PDF or image · 512 KiB</ng-container>
+          } @else {
+            <ng-container i18n>AVIF, WebP, PNG, JPEG · 512 KiB</ng-container>
+          }
         </div>
       </div>
       <input
@@ -49,7 +60,7 @@ import {
         type="file"
         [multiple]="multiple"
         [accept]="accept"
-        [attr.aria-label]="field()"
+        [attr.aria-label]="label(field())"
         (change)="load(picker.files); picker.value = ''"
       />
       <button
@@ -57,7 +68,11 @@ import {
         [disabled]="busy() || (multiple && files().length >= limit)"
         (click)="picker.click()"
       >
-        {{ !multiple && files().length ? "Replace" : "Upload" }}
+        @if (!multiple && files().length) {
+          <ng-container i18n>Replace</ng-container>
+        } @else {
+          <ng-container i18n>Upload</ng-container>
+        }
       </button>
     </div>
     @if (error()) {
@@ -72,14 +87,18 @@ import {
               [src]="'data:' + file.type + ';base64,' + file.content"
             />
           } @else {
-            <small>{{
-              file.blob && !file.content ? "○ External" : "File"
-            }}</small>
+            <small>
+              @if (file.blob && !file.content) {
+                <ng-container i18n>○ External</ng-container>
+              } @else {
+                <ng-container i18n>File</ng-container>
+              }
+            </small>
           }
           <span class="min-w-0 flex-1 wrap-anywhere">{{ file.name }}</span>
           <button
             type="button"
-            [attr.aria-label]="'Remove ' + file.name"
+            [attr.aria-label]="spoken.remove(file.name)"
             [disabled]="busy()"
             (click)="remove($index)"
           >
@@ -91,6 +110,8 @@ import {
   </fieldset>`,
 })
 export class Assets {
+  label = label;
+  spoken = spoken;
   field = input.required<AssetKey>();
   files = input.required<Attachment[]>();
   busy = input.required<boolean>();
@@ -121,8 +142,8 @@ export class Assets {
     if (existing.length + files.length > (this.multiple ? this.limit : 1)) {
       this.error.set(
         this.multiple
-          ? "Choose up to " + this.limit + " pictures in total."
-          : "Choose one file at a time.",
+          ? $localize`Choose up to ${this.limit}:limit: pictures in total.`
+          : $localize`Choose one file at a time.`,
       );
       return;
     }
@@ -135,7 +156,9 @@ export class Assets {
           !acceptsAsset(this.field(), f.type),
       )
     ) {
-      this.error.set("Choose a supported, nonempty file up to 512 KiB.");
+      this.error.set(
+        $localize`Choose a supported, nonempty file up to 512 KiB.`,
+      );
       return;
     }
     this.loading.emit(true);
@@ -155,7 +178,7 @@ export class Assets {
       );
       this.changed.emit([...existing, ...next]);
     } catch {
-      this.error.set("Could not read the selected files.");
+      this.error.set($localize`Could not read the selected files.`);
     } finally {
       this.loading.emit(false);
     }

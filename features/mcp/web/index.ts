@@ -19,56 +19,70 @@ type Management = {
       <summary i18n>Service accounts</summary>
       @if (data(); as setup) {
         <p>
-          MCP endpoint <code>{{ endpoint }}</code>
+          <ng-container i18n>MCP endpoint</ng-container>&ngsp;
+          <code>{{ endpoint }}</code>
         </p>
         <form (submit)="issue($event)">
           <label
-            >Name
+            ><ng-container i18n>Name</ng-container>
             <input
               class="form-input"
               name="name"
               required
               maxlength="100"
               placeholder="Ticket assistant"
+              i18n-placeholder
           /></label>
-          <fieldset>
-            <legend>Project access</legend>
-            <label
-              ><input type="checkbox" name="project" value="*" /> All projects,
-              including future projects</label
-            >
-            @for (project of setup.projects; track project.id) {
-              <label
-                ><input type="checkbox" name="project" [value]="project.id" />
-                {{ project.title }}</label
+          <fieldset class="mt-4">
+            <legend i18n>Project access</legend>
+            <div class="mt-2 grid gap-2">
+              <label class="option-chip"
+                ><input
+                  class="form-checkbox"
+                  type="checkbox"
+                  name="project"
+                  value="*"
+                /><ng-container i18n
+                  >All projects, including future projects</ng-container
+                ></label
               >
-            }
+              @for (project of setup.projects; track project.id) {
+                <label class="option-chip"
+                  ><input
+                    class="form-checkbox"
+                    type="checkbox"
+                    name="project"
+                    [value]="project.id"
+                  />{{ project.title }}</label
+                >
+              }
+            </div>
           </fieldset>
-          <fieldset>
-            <legend>Permissions</legend>
-            @for (kind of setup.kinds; track kind) {
-              <div class="grid grid-cols-2 gap-2">
-                <label
-                  ><input
-                    type="checkbox"
-                    name="scope"
-                    [value]="kind + ':read'"
-                  />
-                  {{ kind }} read</label
-                >
-                <label
-                  ><input
-                    type="checkbox"
-                    name="scope"
-                    [value]="kind + ':write'"
-                  />
-                  {{ kind }} write</label
-                >
-              </div>
-            }
+          <fieldset class="mt-4">
+            <legend i18n>Permissions</legend>
+            <div class="mt-2 grid gap-2">
+              @for (kind of setup.kinds; track kind) {
+                <div class="permission-row">
+                  <span>{{ kinds[kind] ?? kind }}</span>
+                  @for (access of accesses; track access.id) {
+                    <label class="option-chip"
+                      ><input
+                        class="form-checkbox"
+                        type="checkbox"
+                        name="scope"
+                        [value]="kind + ':' + access.id"
+                        [attr.aria-label]="
+                          (kinds[kind] ?? kind) + ' ' + access.label
+                        "
+                      />{{ access.label }}</label
+                    >
+                  }
+                </div>
+              }
+            </div>
           </fieldset>
           <label
-            >Expires in days
+            ><ng-container i18n>Expires in days</ng-container>
             <input
               class="form-input"
               name="days"
@@ -84,7 +98,9 @@ type Management = {
         </form>
         @if (token()) {
           <label
-            >Copy this token now. It is shown once.
+            ><ng-container i18n
+              >Copy this token now. It is shown once.</ng-container
+            >
             <input
               class="form-input"
               readonly
@@ -98,19 +114,26 @@ type Management = {
             <div class="flex-1">
               <strong>{{ account.name }}</strong>
               <p>{{ account.scopes.join(", ") }}</p>
-              <small
-                >{{
-                  account.projects === "*"
-                    ? "All projects"
-                    : account.projects.length + " selected projects"
-                }}
-                · {{ expiry(account.expires) }}</small
+              <small>
+                @if (account.projects === "*") {
+                  <ng-container i18n>All projects</ng-container>
+                } @else {
+                  <ng-container i18n
+                    >Selected projects:
+                    {{ account.projects.length }}</ng-container
+                  >
+                }
+                ·
+                <ng-container i18n
+                  >Expires {{ expiry(account.expires) }}</ng-container
+                ></small
               >
             </div>
             <button
               type="button"
               [disabled]="busy()"
               (click)="revoke(account.id)"
+              i18n
             >
               Revoke
             </button>
@@ -122,6 +145,17 @@ type Management = {
   `,
 })
 export class ServiceAccounts {
+  accesses = [
+    { id: "read", label: $localize`Read` },
+    { id: "write", label: $localize`Write` },
+  ];
+  kinds: Record<string, string> = {
+    Project: $localize`Project`,
+    Feature: $localize`Feature`,
+    Ticket: $localize`Ticket`,
+    Discussion: $localize`Discussion`,
+    Comment: $localize`Comment`,
+  };
   endpoint = location.origin + "/mcp";
   data = signal<Management | null>(null);
   token = signal("");
@@ -136,7 +170,7 @@ export class ServiceAccounts {
       if (!response.ok) throw Error();
       this.data.set(await response.json());
     } catch {
-      this.error.set("Could not load service accounts.");
+      this.error.set($localize`Could not load service accounts.`);
     }
   }
   async issue(event: SubmitEvent) {
@@ -168,7 +202,7 @@ export class ServiceAccounts {
       await this.load();
     } catch {
       this.error.set(
-        "Could not save. Check the selected projects and permissions.",
+        $localize`Could not save. Check the selected projects and permissions.`,
       );
     } finally {
       this.busy.set(false);

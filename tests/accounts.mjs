@@ -79,11 +79,16 @@ const p = await browser.newPage();
 p.setDefaultTimeout(5000);
 const click = (name) => p.getByRole("button", { name, exact: true }).click();
 const fill = (label, value) => p.getByLabel(label, { exact: true }).fill(value);
+const accountButton = "Account settings for Test member";
 const signIn = async (password) => {
   await fill("Email *", address);
   await fill("Password *", password);
   await click("Sign in");
-  await p.getByRole("button", { name: "Account", exact: true }).waitFor();
+  await p.getByRole("button", { name: accountButton, exact: true }).waitFor();
+  assert.equal(
+    await p.getByRole("button", { name: "Admin settings" }).count(),
+    0,
+  );
 };
 try {
   const legacy = new DatabaseSync(join(home, "workspace.sqlite"));
@@ -207,12 +212,12 @@ try {
       automaticPresenceSimulation: true,
     },
   });
-  await click("Account");
+  await click(accountButton);
   await click("Add passkey");
   await p.getByRole("button", { name: "Remove", exact: true }).waitFor();
   await click("Sign out");
   await click("Sign in with a passkey");
-  await click("Account");
+  await click(accountButton);
   await click("Remove");
   await p
     .getByRole("button", { name: "Remove", exact: true })
