@@ -46,14 +46,14 @@
             </button>
           }
         }
-        @if (page === 2) {
+        @if (page === 0 || page === 2) {
           <select
             class="form-select"
             aria-label="Filter by"
             [(ngModel)]="filter"
           >
             <option value="">All fields</option>
-            @for (f of fields.Feature; track f) {
+            @for (f of fields[kind]; track f) {
               <option [value]="f">
                 <svg
                   aria-hidden="true"

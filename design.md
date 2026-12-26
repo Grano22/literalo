@@ -10,6 +10,7 @@
 
 Accessible from the top menu. The dashboard that provides info about:
 
+- The Projects dashboard can filter projects by a selected project field and search matching values.
 - Product
   * name
   * description

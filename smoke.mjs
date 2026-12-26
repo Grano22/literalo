@@ -78,9 +78,49 @@ try {
     await p.setViewportSize({ width: 375, height: 667 });
     assert.equal(await columns(), 1);
     assert.ok(await body.evaluate((e) => e.scrollWidth <= e.clientWidth));
+    await p.getByLabel("Category").fill("Northwind");
     await save.click();
     await p.locator("dialog").waitFor({ state: "hidden" });
     await p.setViewportSize({ width: 1280, height: 800 });
+    await click("Projects");
+    await click("+ New Project");
+    await title.fill("Borealis");
+    await p.getByLabel("Category").fill("Canopy");
+    await click("Save");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    await click("Projects");
+    const filter = p.getByLabel("Filter by");
+    const search = p.getByLabel("Search");
+    await filter.selectOption("Category");
+    await search.fill("Northwind");
+    await p.getByRole("button", { name: "Atlas →" }).waitFor();
+    await p.locator("article").nth(1).waitFor({ state: "detached" });
+    assert.equal(await p.locator("article").count(), 1);
+    assert.ok(
+      await p.getByRole("button", { name: "Atlas →", exact: true }).isVisible(),
+    );
+    assert.equal(
+      await p.getByRole("button", { name: "Borealis →", exact: true }).count(),
+      0,
+    );
+    await filter.selectOption("");
+    await search.fill("Canopy");
+    await p.getByRole("button", { name: "Borealis →" }).waitFor();
+    await p.locator("article").nth(1).waitFor({ state: "detached" });
+    assert.equal(await p.locator("article").count(), 1);
+    assert.ok(
+      await p
+        .getByRole("button", { name: "Borealis →", exact: true })
+        .isVisible(),
+    );
+    assert.equal(
+      await p.getByRole("button", { name: "Atlas →", exact: true }).count(),
+      0,
+    );
+    await search.fill("");
+    await p.getByRole("button", { name: "Atlas →" }).waitFor();
+    assert.equal(await p.locator("article").count(), 2);
+    await click("Atlas →");
     await click("Features");
     const tab = await p.context().newPage();
     await tab.goto(new URL("/", url).href);
