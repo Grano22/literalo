@@ -29,3 +29,4 @@
 - Addresses like `/projects/<id>/tickets/<id>` are public promises now: people and agents save them. Keep old ones working when pages move.
 - Lists return assets with a hash and empty content. Clients that save a whole record send both back unchanged.
 - Any signed-in person can make the server fetch a public HTTPS address on port 443. Installations that must not reach the internet need a setting to turn this off.
+- Illustrations keep their shapes as JSON in the `metadata` of the SVG file. Files that people downloaded stay editable only while this format is read.

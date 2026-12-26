@@ -27,6 +27,7 @@ export class Library {
   store = inject(Workspace);
   project = input.required<string>();
   view = output<string>();
+  draw = output();
   label = label;
   spoken = spoken;
   fileAddress = fileAddress;

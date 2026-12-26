@@ -3,7 +3,9 @@ import type { Item } from "../../../../packages/shared";
 
 /** The address of a stored file. It changes with the content. */
 export const fileAddress = ({ id, file }: Item) =>
-  "/attachments/" + id + "/" + file?.blob;
+  file?.content
+    ? `data:${file.type};base64,${file.content}`
+    : "/attachments/" + id + "/" + file?.blob;
 export const kindOfFile = (type = "") =>
   type.startsWith("image/")
     ? $localize`Picture`

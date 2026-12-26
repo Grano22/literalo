@@ -234,9 +234,23 @@
           (openDiscussion)="openDiscussion($event)"
         />
       } @else if (open?.kind === "Asset") {
-        <lit-asset [asset]="open" (deleted)="removedAsset($event)" />
+        <lit-asset
+          [asset]="open"
+          [project]="project!"
+          (deleted)="removedAsset($event)"
+        />
+      } @else if (page === 5 && opened === "new") {
+        <lit-designer
+          [project]="project!"
+          (saved)="drawn($event)"
+          (closed)="go(5)"
+        />
       } @else if (page === 5) {
-        <lit-library [project]="selected" (view)="go(5, $event)" />
+        <lit-library
+          [project]="selected"
+          (view)="go(5, $event)"
+          (draw)="go(5, 'new')"
+        />
       } @else if (open) {
         <lit-feature
           [feature]="open"

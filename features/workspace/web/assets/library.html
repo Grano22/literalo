@@ -33,6 +33,15 @@
         Choose files
       </button>
     </div>
+    <div class="asset-way">
+      <h3 i18n>Draw it yourself</h3>
+      <p class="hint" i18n>
+        Sketch freely. Your drawing can turn into clean figures and letters.
+      </p>
+      <button type="button" class="primary" (click)="draw.emit()" i18n>
+        Add illustration
+      </button>
+    </div>
     <form class="asset-way" (submit)="fetch($event, address)">
       <h3 i18n>From the web</h3>
       <label

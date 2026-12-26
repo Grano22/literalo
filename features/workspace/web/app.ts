@@ -34,6 +34,7 @@ import {
 } from "../../../packages/shared";
 import { AssetPage } from "./assets/asset";
 import { Library } from "./assets/library";
+import { Designer } from "./drawing/designer";
 import { Breadcrumbs, type Crumb } from "./breadcrumbs";
 import { fromPath, settingsPath, toPath } from "./route";
 import { Copy } from "./copy";
@@ -83,6 +84,7 @@ import {
     StyleGuideFields,
     Assets,
     AssetPage,
+    Designer,
     Library,
     Breadcrumbs,
     Copy,
@@ -283,6 +285,10 @@ export class App {
   select(id: string) {
     this.visit(toPath({ page: 1, project: id, record: "" }));
   }
+  drawn(title: string) {
+    this.go(5);
+    this.notice.set($localize`Saved ${title}:name:.`);
+  }
   removedAsset(title: string) {
     this.go(5);
     history.replaceState(null, "", this.path);
@@ -332,6 +338,7 @@ export class App {
         !route ||
         (route.page && find(route.project)?.kind !== "Project") ||
         (route.record &&
+          !(route.record === "new" && route.page === 5) &&
           (find(route.record)?.parent !== route.project ||
             find(route.record)?.kind !== this.kinds[route.page]))
       ) {
@@ -361,6 +368,11 @@ export class App {
     if (page > 1) crumbs.push({ label: pages[page], path: at(page) });
     if (openRecord)
       crumbs.push({ label: openRecord.title, path: at(page, openRecord.id) });
+    else if (this.opened === "new")
+      crumbs.push({
+        label: $localize`New illustration`,
+        path: at(page, "new"),
+      });
     return crumbs;
   }
   longFields = new Set([
