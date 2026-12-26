@@ -346,6 +346,33 @@ try {
     [await attempt("Ticket", made.id, { Status: "Draft" }), /"saved"/],
   ])
     assert.match(reply, expected);
+  const reply = async (name, args = {}) => {
+    const result = await helped.client.callTool({ name, arguments: args });
+    return result.content[0].text;
+  };
+  const ticket = {
+    id: randomUUID(),
+    requestKey: randomUUID(),
+    projectId: made.id,
+    title: "Try",
+  };
+  for (const [text, expected] of [
+    [await reply("list_tickets"), /no read permission for Ticket/],
+    [await reply("save_feature"), /no write permission for Feature/],
+    [await reply("delete_everything"), /Available: who_am_i, /],
+    [await reply("find_tool", { name: "x", cursor: "1" }), /nextCursor/],
+    [await reply("create_ticket", { title: "Try" }), /at projectId/],
+    [
+      await reply("create_ticket", { ...ticket, data: { Mood: "good" } }),
+      /Unknown field\. Use Status/,
+    ],
+    [await reply("create_ticket", ticket), /"saved"/],
+    [
+      await reply("create_ticket", { ...ticket, requestKey: randomUUID() }),
+      /Use save_ticket to change it/,
+    ],
+  ])
+    assert.match(text, expected);
   await boss.post("/service-accounts", { revoke: guide.id });
   console.log("Tools explain what an agent has to correct");
 

@@ -17,6 +17,7 @@ import {
   type Item,
   type Kind,
 } from "../../../packages/shared";
+import { Busy } from "../../../packages/shared/resilience";
 import { credentials, kinds, type Principal } from "./credentials";
 
 /** Names every field with its values, so agents need no trial and error. */
@@ -37,6 +38,22 @@ const parentHelp = (kind: Kind) =>
     : kind === "Comment"
       ? "the ID of its discussion"
       : "the ID of its project";
+type Reply = import("@modelcontextprotocol/server").CallToolResult;
+/** Models read tool results. Many harnesses hide protocol errors from them. */
+const failure = (text: string): Reply => ({
+  isError: true,
+  content: [{ type: "text", text }],
+});
+function unavailable(name: string, catalog: { name: string }[]) {
+  const [, action, noun] =
+    /^(list|get|save|create)_([a-z]+?)s?$/.exec(name) ?? [];
+  const kind = kinds.find((kind) => kind.toLowerCase() === noun);
+  if (kind)
+    return `This account has no ${action === "list" || action === "get" ? "read" : "write"} permission for ${kind} records. Tell the user to approve this agent again with it, or to create a service account that has it.`;
+  return (
+    "Unknown tool. Available: " + catalog.map(({ name }) => name).join(", ")
+  );
+}
 type Workspace = {
   list(owner: string): Promise<Item[]>;
   save(owner: string, key: string, item: Item, by: Author): Promise<string>;
@@ -54,13 +71,16 @@ const listInput = z.object({
   cursor: z.string().optional(),
 });
 const workflow =
-  "Projects hold features, tickets and discussions. Discussions hold comments. Look with the list tools before you create something, create the project first, and tell the user when a permission is missing.";
+  "Projects hold features, tickets and discussions. Discussions hold comments. A result of saved means done, pending means repeat the same call, conflict comes with a reason. Look with the list tools before you create something, create the project first, and tell the user when a permission is missing.";
 const remember =
   "Note the account ID where you will find it again: in this conversation, in your memory if you have one, or in the agent file of the project (AGENTS.md, CLAUDE.md or similar) if the user agrees. It is not a secret.";
 function offset(cursor?: string) {
   if (cursor === undefined) return 0;
   if (!/^p:[0-9]{1,9}$/.test(cursor))
-    throw new ProtocolError(INVALID_PARAMS, "Invalid cursor");
+    throw new ProtocolError(
+      INVALID_PARAMS,
+      "Invalid cursor. Use nextCursor from the previous page, or leave it out.",
+    );
   return Number(cursor.slice(2));
 }
 function page<T>(items: T[], start: number, limit: number) {
@@ -141,12 +161,7 @@ export function workspaceMcp(
   function toolset(principal: Principal, { id, name }: Author) {
     const by = { id, name };
     const catalog: import("@modelcontextprotocol/server").Tool[] = [];
-    const calls = new Map<
-      string,
-      (
-        args: unknown,
-      ) => Promise<import("@modelcontextprotocol/server").CallToolResult>
-    >();
+    const calls = new Map<string, (args: unknown) => Promise<Reply>>();
     function tool<S extends z.ZodObject>(
       name: string,
       description: string,
@@ -170,11 +185,7 @@ export function workspaceMcp(
       });
       calls.set(name, async (args) => {
         const parsed = inputSchema.safeParse(args);
-        if (!parsed.success)
-          return {
-            isError: true,
-            content: [{ type: "text", text: z.prettifyError(parsed.error) }],
-          };
+        if (!parsed.success) return failure(z.prettifyError(parsed.error));
         const output = await run(parsed.data);
         return {
           structuredContent: JSON.parse(JSON.stringify(output)),
@@ -366,15 +377,19 @@ export function workspaceMcp(
               INVALID_PARAMS,
               z.prettifyError(parsed.error),
             );
-          return {
-            id: input.id,
-            result: await workspace.save(
-              principal.owner,
-              input.requestKey,
-              parsed.data,
-              by,
-            ),
-          };
+          const result = await workspace.save(
+            principal.owner,
+            input.requestKey,
+            parsed.data,
+            by,
+          );
+          return result === "conflict"
+            ? conflict(
+                byId.has(input.id)
+                  ? "A record with this ID exists. Use save_ticket to change it, or a new ID to create another."
+                  : "Check that discussionId belongs to the same project, and that a changed request has a new requestKey.",
+              )
+            : { id: input.id, result };
         },
       );
     }
@@ -396,7 +411,24 @@ export function workspaceMcp(
           8,
         ),
     );
-    return { catalog, calls };
+    async function run(name: string, args: unknown = {}): Promise<Reply> {
+      const call = calls.get(name);
+      if (!call) return failure(unavailable(name, catalog));
+      try {
+        return await call(args);
+      } catch (error) {
+        if (error instanceof ProtocolError) return failure(error.message);
+        if (error instanceof Busy)
+          return failure(
+            `Literalo is busy. Repeat the same call with the same IDs in ${error.retryAfter} seconds.`,
+          );
+        console.error("An MCP tool failed", name, error);
+        return failure(
+          "Literalo could not complete this call. Repeat it once with the same IDs, then tell the user.",
+        );
+      }
+    }
+    return { catalog, run };
   }
   return {
     identify: keys.identify,
@@ -421,26 +453,9 @@ export function workspaceMcp(
       if (!principal || (principal.owner !== user.id && !admin))
         return new Response(null, { status: 404 });
       // The person who tests is the author, not the account.
-      const { catalog, calls } = toolset(principal, user.actor ?? user);
+      const { catalog, run } = toolset(principal, user.actor ?? user);
       if (body.tool === undefined) return Response.json({ tools: catalog });
-      const run = calls.get(String(body.tool));
-      if (!run) return new Response(null, { status: 404 });
-      try {
-        return Response.json(await run(body.arguments ?? {}));
-      } catch (error) {
-        return Response.json({
-          isError: true,
-          content: [
-            {
-              type: "text",
-              text:
-                error instanceof ProtocolError
-                  ? error.message
-                  : "The request could not be completed.",
-            },
-          ],
-        });
-      }
+      return Response.json(await run(String(body.tool), body.arguments));
     },
     fetch(req: Request, principal: Principal) {
       const handler = createMcpHandler(() => {
@@ -451,26 +466,10 @@ export function workspaceMcp(
             instructions: `You use Literalo as "${principal.name}", account ID ${principal.id}. ${remember} If you noted another Literalo account ID before, call resume_account with it first, so your work stays under one author. ${workflow}`,
           },
         );
-        const { catalog, calls } = toolset(principal, principal);
-        server.setRequestHandler("tools/call", async ({ params }) => {
-          const run = calls.get(params.name);
-          if (!run)
-            throw new ProtocolError(
-              INVALID_PARAMS,
-              "Unknown or unavailable tool",
-            );
-          try {
-            return await run(params.arguments ?? {});
-          } catch (error) {
-            if (error instanceof ProtocolError) throw error;
-            return {
-              isError: true,
-              content: [
-                { type: "text", text: "The request could not be completed." },
-              ],
-            };
-          }
-        });
+        const { catalog, run } = toolset(principal, principal);
+        server.setRequestHandler("tools/call", ({ params }) =>
+          run(params.name, params.arguments),
+        );
         server.setRequestHandler("tools/list", async ({ params }) => {
           const result = page(catalog, offset(params?.cursor), 8);
           return {
