@@ -12,3 +12,5 @@ dist/
 *.sqlite-*
 
 /sync.settings.json
+
+/.literalo-run/

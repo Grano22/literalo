@@ -80,3 +80,21 @@ Open **Account → External sync settings** to edit the global default or a proj
 Open **Account → Email delivery settings** to choose SMTP, development Mailpit or disabled delivery. SMTP tests verify the connection and credentials without delivering a message. The email form shows the latest test and a refreshable outbox summary, including deferred jobs and retry timing.
 
 Saved settings apply on restart. Leave secret fields blank to retain existing credentials. Server settings and test results are stored in the local SQLite databases. Protect the data directory and backups as you would the original settings file.
+
+## Local server lifecycle
+
+`task dev` replaces the managed development instance on port 4312, runs it in the background, and prints its URL. `task dev:stop` stops it. The launcher checks ownership before signaling a listener.
+
+Run `task deploy:shared` after development to build and atomically copy the executable to `../literalo-shared/literalo`. It starts the shared Compose services, prepares the bucket, and replaces the shared Literalo instance on port 4311. Docker Compose and AWS CLI are required. `task shared:stop` stops the executable. Stop the shared containers separately with `docker compose --project-directory ../literalo-shared stop`.
+
+`task shared:configure` provisions the sibling directory without launching the services. Its existing files are preserved. Edit `sync.settings.json` for replication and `app.env` for server settings. The default application data directory is `../literalo-shared/workspace`. Logs are in the corresponding `.literalo-run` directory and can contain the private first-run setup link.
+
+| Shared service | Loopback port |
+| --- | --- |
+| Literalo | 4311 |
+| PostgreSQL | 5644 |
+| RustFS S3 | 19200 |
+| Mailpit SMTP | 1225 |
+| Mailpit inbox | 8225 |
+
+The shared stack is configured for a local host. Images are pinned, data uses dedicated volumes, and generated credentials are stored in owner-readable files. Mailpit is enabled for local delivery. Anyone who can access the local inbox can read its messages.

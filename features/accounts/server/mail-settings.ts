@@ -40,14 +40,22 @@ export function envMail(): MailConfig {
     from: SMTP_FROM,
   });
 }
+function mailpitPort() {
+  return z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(65535)
+    .parse(process.env.LITERALO_MAILPIT_PORT ?? 1125);
+}
 export function smtpTransport(config: MailConfig) {
-  if (config.mode === "mailpit" && process.env.NODE_ENV === "production")
+  if (config.mode === "mailpit" && Bun.env.NODE_ENV === "production")
     throw Error("Mailpit is development only");
   const dev = config.mode === "mailpit";
   const provider = config.mode === "smtp" ? config : undefined;
   return createTransport({
     host: dev ? "127.0.0.1" : provider?.host,
-    port: dev ? 1125 : provider?.port,
+    port: dev ? mailpitPort() : provider?.port,
     secure: provider?.port === 465,
     requireTLS: !dev,
     ignoreTLS: dev,
@@ -110,7 +118,7 @@ export function mailSettings(db: Database) {
       activeMode: active.mode,
       source: row() ? "database" : "environment",
       restartRequired: JSON.stringify(active) !== JSON.stringify(config),
-      allowMailpit: process.env.NODE_ENV !== "production",
+      allowMailpit: Bun.env.NODE_ENV !== "production",
       lastTest: test ? { testedAt: test.tested_at, ok: !!test.ok } : null,
       outbox,
     };
@@ -133,7 +141,7 @@ export function mailSettings(db: Database) {
       if (
         !parsed.success ||
         (parsed.data.mode === "mailpit" &&
-          process.env.NODE_ENV === "production")
+          Bun.env.NODE_ENV === "production")
       )
         return Response.json(
           { error: "Enter valid email delivery settings." },

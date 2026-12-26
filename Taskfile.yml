@@ -35,7 +35,36 @@ tasks:
       LITERALO_HOME: '{{.ROOT_DIR}}/.dev-workspace'
       PORT: '4312'
     cmds:
-      - npm start
+      - npm run build
+      - node scripts/local-server.mjs dev
+
+  dev:stop:
+    desc: Stop the managed development instance
+    env:
+      PORT: "4312"
+    cmds:
+      - node scripts/local-server.mjs dev stop
+
+  deploy:shared:
+    desc: Build, copy and restart the sibling Literalo executable
+    deps: [create:binary, shared:services]
+    cmds:
+      - node scripts/local-server.mjs shared
+
+  shared:configure:
+    desc: Create the sibling Compose stack and private configuration files
+    cmds:
+      - node scripts/configure-shared.mjs
+
+  shared:services:
+    desc: Start isolated shared PostgreSQL, RustFS and Mailpit services
+    cmds:
+      - node scripts/configure-shared.mjs up
+
+  shared:stop:
+    desc: Stop the shared executable
+    cmds:
+      - node scripts/local-server.mjs shared stop
 
   test:accounts:
     desc: Exercise registration, Mailpit, passkeys, password reset and outbox recovery

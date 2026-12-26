@@ -1,0 +1,57 @@
+name: literalo-shared
+
+services:
+  sync-db:
+    image: postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: literalo
+      POSTGRES_USER: literalo
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    ports:
+      - "127.0.0.1:5644:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "literalo", "-d", "literalo"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    security_opt: ["no-new-privileges:true"]
+
+  rustfs:
+    image: rustfs/rustfs@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: "${RUSTFS_ACCESS_KEY:?Run task shared:configure}"
+      RUSTFS_SECRET_KEY: "${RUSTFS_SECRET_KEY:?Run task shared:configure}"
+      RUSTFS_CONSOLE_ENABLE: "false"
+    ports:
+      - "127.0.0.1:19200:9000"
+    volumes:
+      - rustfs:/data
+    security_opt: ["no-new-privileges:true"]
+
+  mailpit:
+    image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    restart: unless-stopped
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: 500
+    ports:
+      - "127.0.0.1:1225:1025"
+      - "127.0.0.1:8225:8025"
+    volumes:
+      - mailpit:/data
+    security_opt: ["no-new-privileges:true"]
+
+secrets:
+  postgres_password:
+    file: ./postgres.password
+
+volumes:
+  postgres:
+  rustfs:
+  mailpit:

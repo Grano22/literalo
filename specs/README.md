@@ -17,3 +17,4 @@
 | [011 External workspace sync](011-external-sync.md) | Implemented |
 | [012 In-app sync settings](012-sync-settings.md) | Implemented |
 | [013 Email delivery settings](013-email-settings.md) | Implemented |
+| [014 Local server lifecycle](014-local-processes.md) | Implemented |
