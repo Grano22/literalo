@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { Queue, Worker } from "bunqueue/client";
-import { createTransport } from "nodemailer";
+import { envMail, smtpTransport, type MailConfig } from "./mail-settings";
 import { renderMail, type MailKind } from "./templates";
 
 type Job = { id: string; lease: string };
@@ -13,28 +13,11 @@ type Message = {
   attempts: number;
 };
 
-export function mailOutbox(db: Database) {
-  const dev = process.env.LITERALO_MAILPIT === "1";
-  if (dev && process.env.NODE_ENV === "production")
-    throw Error("Mailpit is development only");
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } =
-    process.env;
-  const enabled = dev || !!SMTP_HOST;
-  if (!dev && enabled && (!SMTP_FROM || !SMTP_USER || !SMTP_PASSWORD))
-    throw Error("Configure SMTP_FROM, SMTP_USER and SMTP_PASSWORD");
-  const transport = createTransport({
-    host: dev ? "127.0.0.1" : SMTP_HOST,
-    port: dev ? 1125 : Number(SMTP_PORT || 587),
-    secure: !dev && SMTP_PORT === "465",
-    requireTLS: !dev,
-    ignoreTLS: dev,
-    auth: dev ? undefined : { user: SMTP_USER, pass: SMTP_PASSWORD },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 30000,
-    disableFileAccess: true,
-    disableUrlAccess: true,
-  });
+export function mailOutbox(db: Database, config: MailConfig = envMail()) {
+  const dev = config.mode === "mailpit";
+  const enabled = config.mode !== "off";
+  const transport = smtpTransport(config);
+  const SMTP_FROM = config.mode === "smtp" ? config.from : undefined;
   db.exec(`
  CREATE TABLE IF NOT EXISTS email_outbox(
  id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
@@ -58,6 +41,18 @@ export function mailOutbox(db: Database) {
  INSERT INTO email_outbox(kind,recipient,name)
  SELECT 'updated',email,name FROM user WHERE id=NEW.userId AND emailVerified=1 AND email NOT LIKE '%@literalo.invalid';
  END;`);
+  if (
+    !db
+      .query(
+        "SELECT 1 FROM pragma_table_info('email_outbox') WHERE name='queued_at'",
+      )
+      .get()
+  )
+    db.exec("ALTER TABLE email_outbox ADD COLUMN queued_at INTEGER");
+  db.exec(`CREATE TRIGGER IF NOT EXISTS email_queued_at AFTER INSERT ON email_outbox
+    WHEN NEW.queued_at IS NULL BEGIN
+      UPDATE email_outbox SET queued_at=unixepoch() WHERE id=NEW.id;
+    END`);
   function enqueue(
     kind: "verify" | "reset",
     user: { email: string; name: string },

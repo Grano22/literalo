@@ -104,7 +104,8 @@ try {
   const url = await start();
   const admin = await browser.newPage();
   await admin.goto(url);
-  await admin.getByLabel("New password").fill(randomUUID());
+  const adminPassword = randomUUID();
+  await admin.getByLabel("New password").fill(adminPassword);
   await admin.getByRole("button", { name: "Set up administrator" }).click();
   await admin.getByText("Private original →").waitFor();
   assert.equal(
@@ -125,7 +126,25 @@ try {
     ).status(),
     403,
   );
-  await admin.close();
+  const mailSettings = origin + "/email-settings";
+  const testMail = await admin.request.post(mailSettings, {
+    headers: { origin },
+    data: { action: "test", mode: "mailpit" },
+  });
+  assert.equal(testMail.status(), 200);
+  const testedMail = await testMail.json();
+  assert.ok(testedMail.lastTest.ok);
+  assert.ok(testedMail.lastTest.testedAt);
+  assert.equal(testedMail.outbox.total, 0);
+  const saveMail = await admin.request.post(mailSettings, {
+    headers: { origin },
+    data: { action: "save", mode: "mailpit" },
+  });
+  assert.equal((await saveMail.json()).source, "database");
+  await admin.request.post(mailSettings, {
+    headers: { origin },
+    data: { action: "reset" },
+  });
   const google = await p.request.post(origin + "/api/auth/sign-in/social", {
     headers: { origin },
     data: {
@@ -154,6 +173,7 @@ try {
   await follow(p, "Verify your", "verify");
   await p.getByText(/Email verified/).waitFor();
   await signIn(password);
+  assert.equal((await p.request.get(mailSettings)).status(), 403);
   await p.getByText("No projects yet").waitFor();
   const attack = await p.request.post(origin + "/rpc/save", {
     headers: { origin },
@@ -238,6 +258,10 @@ try {
     )
     .get(address);
   assert.ok(retry.attempts > 0 && retry.lease === null);
+  const failedMail = await (await admin.request.get(mailSettings)).json();
+  assert.equal(failedMail.lastTest.testedAt, testedMail.lastTest.testedAt);
+  assert.ok(failedMail.outbox.retrying >= 1 && failedMail.outbox.total >= 1);
+  assert.ok(!JSON.stringify(failedMail).includes(address));
   await stop();
   db.close();
   await start();

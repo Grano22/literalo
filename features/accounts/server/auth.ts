@@ -1,3 +1,4 @@
+import { mailSettings } from "./mail-settings";
 import { Database } from "bun:sqlite";
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
@@ -36,7 +37,8 @@ export async function accounts(directory: string, origin: string) {
   );
   if (sso && new URL(env.OIDC_DISCOVERY_URL!).protocol !== "https:")
     throw Error("OIDC discovery requires HTTPS");
-  const registration = !!env.SMTP_HOST || env.LITERALO_MAILPIT === "1";
+  const delivery = mailSettings(db);
+  const registration = delivery.active.mode !== "off";
   const auth = betterAuth({
     appName: "Literalo",
     baseURL: origin,
@@ -119,7 +121,7 @@ export async function accounts(directory: string, origin: string) {
   });
   const migrations = await getMigrations(auth.options);
   await migrations.runMigrations();
-  const mail = mailOutbox(db);
+  const mail = mailOutbox(db, delivery.active);
   const ctx = await auth.$context;
   const admin =
     (await ctx.internalAdapter.findUserByEmail(adminEmail))?.user ??
@@ -144,7 +146,10 @@ export async function accounts(directory: string, origin: string) {
     [string]
   >("SELECT id,name,email FROM user WHERE id=? AND emailVerified=1");
   function findVerifiedUsers(ids: string[]) {
-    const found = new Map<string, { id: string; name: string; email: string }>();
+    const found = new Map<
+      string,
+      { id: string; name: string; email: string }
+    >();
     for (const id of ids.slice(0, 20)) {
       if (id.length < 1 || id.length > 128 || found.has(id)) continue;
       const user = verifiedUserQuery.get(id);
@@ -157,10 +162,7 @@ export async function accounts(directory: string, origin: string) {
     if (value.length < 2 || value.length > 100) return [];
     const pattern = "%" + value.replace(/[!%_]/g, "!$&") + "%";
     return db
-      .query<
-        { id: string; name: string; email: string },
-        [string, string]
-      >(
+      .query<{ id: string; name: string; email: string }, [string, string]>(
         "SELECT id,name,email FROM user WHERE emailVerified=1 AND (name LIKE ? ESCAPE '!' COLLATE NOCASE OR email LIKE ? ESCAPE '!' COLLATE NOCASE) ORDER BY name COLLATE NOCASE LIMIT 10",
       )
       .all(pattern, pattern);
@@ -169,6 +171,13 @@ export async function accounts(directory: string, origin: string) {
     return !!verifiedUserQuery.get(id);
   }
   async function handle(req: Request, path: string) {
+    if (path === "/email-settings") {
+      const user = await session(req);
+      if (!user) return new Response(null, { status: 401 });
+      return user.id === admin.id
+        ? delivery.handle(req)
+        : new Response(null, { status: 403 });
+    }
     if (path === "/accounts/search") {
       if (req.method !== "GET") return new Response(null, { status: 405 });
       if (!(await session(req))) return new Response(null, { status: 401 });

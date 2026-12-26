@@ -11,6 +11,9 @@
           {{ info.user?.email }} ·
           {{ info.user?.admin ? "Administrator" : "Member" }}
         </p>
+        @if (info.user?.admin) {
+          <lit-email-settings />
+        }
         <h2 i18n>Passkeys</h2>
         @for (key of a.keys(); track key.id) {
           <div class="asset-row">

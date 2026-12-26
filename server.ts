@@ -55,6 +55,7 @@ async function serve(req: Request) {
     path.startsWith("/api/auth/") ||
     path === "/account" ||
     path === "/account/setup" ||
+    path === "/email-settings" ||
     path === "/accounts/search"
   ) {
     if (Number(req.headers.get("content-length")) > 65536)

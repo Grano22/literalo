@@ -1,3 +1,4 @@
+import { EmailSettings } from "./email-settings";
 import { Component, Injectable, signal, inject } from "@angular/core";
 import {
   form,
@@ -231,7 +232,7 @@ export class Account {
 }
 @Component({
   selector: "lit-account",
-  imports: [FormField],
+  imports: [FormField, EmailSettings],
   templateUrl: "./account.html",
 })
 export class AccountPanel {

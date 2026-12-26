@@ -88,6 +88,15 @@ try {
     await p.locator("dialog").waitFor({ state: "hidden" });
   }
   try {
+    await click("Account");
+    await p.getByText("External sync settings", { exact: true }).click();
+    await p
+      .getByText("No connection test recorded.", { exact: true })
+      .waitFor();
+    await p.getByText("Email delivery settings", { exact: true }).click();
+    await p.getByRole("heading", { name: "Email outbox" }).waitFor();
+    await p.getByText(/0 queued.*0 ready/).waitFor();
+    await click("Back to workspace");
     await click("+ New Project");
     const title = p.locator("[name=title]");
     const save = p.getByRole("button", { name: "Save", exact: true });

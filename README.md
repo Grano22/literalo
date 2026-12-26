@@ -72,3 +72,11 @@ Use [sync.settings.example.json](sync.settings.example.json) as the template for
 - The latest remote commit wins concurrent edits of one record. Prior publications remain in PostgreSQL. Account IDs and credentials are installation-local, and target changes do not migrate an existing journal or bucket.
 
 For local integration testing, run `task test:sync` with Docker Compose and AWS CLI installed. It provisions the test bucket, runs two replicas, briefly stops the Compose PostgreSQL service, restarts a replica, then brings PostgreSQL back and checks that queued changes arrive. RustFS uses port 9100, its console uses 9101 and PostgreSQL uses 5544. The example credentials are for those loopback development services.
+
+## Administrator settings
+
+Open **Account → External sync settings** to edit the global default or a project override. Saved database values take precedence for that scope. Reset returns the scope to server defaults. The form shows the latest PostgreSQL and S3 connection test with its timestamp. The S3 probe requires bucket listing access.
+
+Open **Account → Email delivery settings** to choose SMTP, development Mailpit or disabled delivery. SMTP tests verify the connection and credentials without delivering a message. The email form shows the latest test and a refreshable outbox summary, including deferred jobs and retry timing.
+
+Saved settings apply on restart. Leave secret fields blank to retain existing credentials. Server settings and test results are stored in the local SQLite databases. Protect the data directory and backups as you would the original settings file.
