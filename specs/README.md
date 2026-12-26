@@ -9,3 +9,4 @@
 | [003 Form design](003-forms.md) | Implemented |
 | [004 Project dashboard filters](004-project-filters.md) | Implemented |
 | [005 Editor controls and project assets](005-editor-controls.md) | Implemented |
+| [006 Project style guide](006-style-guide.md) | Implemented |

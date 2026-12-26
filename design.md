@@ -21,7 +21,7 @@ Accessible from the top menu. The dashboard that provides info about:
   * latest alpha (canary), beta, stable, lts version
   * logotype
   * pictures (screenshots, thumbnails)
-  * styleguide (CSS codes in RGBA + hex etc) about the logo, primary, accent etc
+  * Style guide with primary and secondary color pickers, repeatable brand colors and text fonts with name and source
   * brandbook
   * Project locations (where product project can be open, files)
     * can be list of repo links like github

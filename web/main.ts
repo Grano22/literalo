@@ -1,3 +1,5 @@
+import { FormField } from "@angular/forms/signals";
+import { StyleGuideForm } from "./style-guide";
 import { Assets } from "./assets";
 import {
   assetKey,
@@ -64,7 +66,7 @@ class Workspace {
 }
 @Component({
   selector: "lit-app",
-  imports: [Assets, Tags, FormsModule, NgTemplateOutlet],
+  imports: [FormField, Assets, Tags, FormsModule, NgTemplateOutlet],
   templateUrl: "./app.html",
 })
 class App {
@@ -82,6 +84,17 @@ class App {
   ready = signal(false);
   dialog = viewChild.required<ElementRef<HTMLDialogElement>>("editor");
   draft!: Item;
+  guide = new StyleGuideForm();
+  saveDraft() {
+    if (this.draft.kind === "Project") {
+      if (this.guide.fields().invalid()) return;
+      this.draft.styleGuide = this.guide.value();
+      if (this.draft.data["Style guide"] !== undefined) {
+        this.draft.data["Style guide"] = this.guide.notes().value();
+      }
+    }
+    return this.save(this.draft);
+  }
   fields = fields;
   choices = choices;
   splitTags = splitTags;
@@ -128,7 +141,11 @@ class App {
     const names = assetKeys
       .filter((k) => !this.filter || k === this.filter)
       .flatMap((k) => x.assets?.[k]?.map((file) => file.name) ?? []);
-    return [text, ...names].join(" ");
+    const styles =
+      !this.filter || this.filter === "Style guide"
+        ? x.styleGuide?.flatMap((row) => Object.values(row))
+        : [];
+    return [text, ...names, ...(styles ?? [])].join(" ");
   }
   get records() {
     return this.store
@@ -164,7 +181,6 @@ class App {
   longFields = new Set([
     "Description",
     "Pictures",
-    "Style guide",
     "Locations",
     "Acceptance criteria",
     "Comprehensive description",
@@ -194,6 +210,7 @@ class App {
         .filter(Boolean)
         .join("\n\n");
     }
+    this.guide.reset(this.draft.styleGuide, this.draft.data["Style guide"]);
     const dialog = this.dialog().nativeElement;
     dialog.showModal();
     requestAnimationFrame(() => {

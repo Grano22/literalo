@@ -539,3 +539,118 @@ footer .primary {
   padding: 4px 10px;
   border: none;
 }
+.guide {
+  min-width: 0;
+}
+.guide-row,
+.font-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+.guide-row {
+  margin-top: 8px;
+  padding: 12px;
+  background: #f6faf9;
+  border: 1px solid #d5e4df;
+  border-radius: 14px;
+}
+.guide-row .form-select {
+  width: 100%;
+  min-width: 0;
+}
+.remove-style {
+  grid-area: 1/3;
+  line-height: 1;
+  font-size: 21px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: #48625b;
+}
+.remove-style:hover:enabled {
+  color: #b32240;
+  background: #ffe8ec;
+}
+.font-fields {
+  grid-column: 1/-1;
+  grid-template-columns: 1fr 1fr;
+}
+.font-fields input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.color-fields,
+.add-style,
+.guide-value {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.color-fields .form-input {
+  min-width: 0;
+  width: 100%;
+  font-family: ui-monospace, monospace;
+}
+.color-fields input[type="color"] {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #aebfbd;
+  border-radius: 10px;
+  background: white;
+  padding: 4px;
+  cursor: pointer;
+}
+.color-fields ::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.color-fields ::-webkit-color-swatch {
+  border: 0;
+  border-radius: 6px;
+}
+.add-style {
+  margin-top: 9px;
+  color: #076658;
+  font-size: 14px;
+  background: #eff9f6;
+  border-color: #bfdbd3;
+}
+.guide-summary {
+  margin: 20px 0;
+}
+.guide-value {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.guide-value svg,
+.font-mark {
+  flex: none;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px #cee1dc;
+}
+.font-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  font: 20px Georgia;
+  background: #edf7f4;
+}
+@media (max-width: 600px) {
+  .guide-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .remove-style {
+    grid-column: 2;
+  }
+  .color-fields {
+    grid-column: 1/-1;
+  }
+  .font-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

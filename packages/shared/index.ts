@@ -117,8 +117,37 @@ function assetList(key: AssetKey) {
     .max(key === "Pictures" ? pictureLimit : 1)
     .optional();
 }
+export const colorRoles = [
+  "Primary color",
+  "Secondary color",
+  "Brand color",
+] as const;
+export const styleTypes = [...colorRoles, "Text font"] as const;
+export const hexPattern = /^#[0-9a-f]{6}$/i;
+const styleEntry = z.union([
+  z.object({ type: z.enum(colorRoles), color: z.string().regex(hexPattern) }),
+  z.object({
+    type: z.literal("Text font"),
+    name: z.string().trim().min(1).max(200),
+    source: z.string().trim().min(1).max(2000),
+  }),
+]);
+export type StyleEntry = z.infer<typeof styleEntry>;
+export function canRepeat(type: (typeof styleTypes)[number]) {
+  return type === "Brand color" || type === "Text font";
+}
 const item = z
   .object({
+    styleGuide: z
+      .array(styleEntry)
+      .refine((rows) =>
+        rows.every(
+          (row, i) =>
+            canRepeat(row.type) ||
+            rows.findIndex((x) => x.type === row.type) === i,
+        ),
+      )
+      .optional(),
     file: attachment.optional(),
     assets: z
       .strictObject({
@@ -138,7 +167,7 @@ const item = z
   .refine(
     (x) =>
       (x.kind === "Project") === (x.parent === null) &&
-      (!x.assets || x.kind === "Project") &&
+      ((!x.assets && !x.styleGuide) || x.kind === "Project") &&
       (!x.source || x.kind === "Ticket") &&
       (x.kind !== "Ticket" || !!x.data.Status) &&
       Object.entries(x.data).every(

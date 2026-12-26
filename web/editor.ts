@@ -6,7 +6,6 @@ export const examples: Record<string, string> = {
   Beta: "1.2.0-beta.2",
   Stable: "1.1.0",
   LTS: "1.0.4",
-  "Style guide": "Primary #086658 · Accent #F4B942 · Typeface Inter",
   Locations: "One path or repository URL per line",
   Version: "e.g. 2.0.0",
   Since: "e.g. 1.4.0",
