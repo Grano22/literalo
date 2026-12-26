@@ -35,6 +35,14 @@ tasks:
       - task: create:binary
       - node smoke.mjs bin/literalo
 
+  test:stress:
+    desc: Flood the executable, kill it during writes and recover the data
+    deps: [create:binary, sync:services]
+    cmds:
+      - node_modules/.bin/bun test packages/shared
+      - node tests/stress.mjs bin/literalo
+      - node tests/recovery.mjs bin/literalo
+
   mailpit:
     desc: Start the local development inbox at http://127.0.0.1:8125
     cmds:

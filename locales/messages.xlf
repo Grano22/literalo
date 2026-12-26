@@ -2843,10 +2843,18 @@
     </unit>
     <unit id="9088396151233054872">
       <notes>
-        <note category="location">features/workspace/web/workspace.ts:60</note>
+        <note category="location">features/workspace/web/workspace.ts:64</note>
       </notes>
       <segment>
         <source>Refresh failed</source>
+      </segment>
+    </unit>
+    <unit id="6435128530540717306">
+      <notes>
+        <note category="location">features/workspace/web/workspace.ts:66</note>
+      </notes>
+      <segment>
+        <source>Reconnecting…</source>
       </segment>
     </unit>
   </file>

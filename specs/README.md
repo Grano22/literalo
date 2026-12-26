@@ -22,3 +22,4 @@
 | [016 Localization](016-localization.md) | Implemented, English only |
 | [017 Account sync and avatars](017-account-sync.md) | Implemented |
 | [018 Member project sync](018-member-sync.md) | Implemented |
+| [019 Overload protection and recovery files](019-overload-and-recovery.md) | Implemented |

@@ -1,10 +1,11 @@
 import type { SyncSettings } from "./sync-settings";
-import { workspaceSync } from "./sync";
+import { workspaceSync, type Pending } from "./sync";
+import { Busy } from "../../../packages/shared/resilience";
 import { Database } from "bun:sqlite";
 import { Kysely, sql } from "kysely";
 import { BunSqliteDialect } from "kysely-bun-sqlite";
 import { Queue, Worker } from "bunqueue/client";
-import { implement } from "@orpc/server";
+import { implement, ORPCError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { contract, type Item } from "../../../packages/shared";
 import { join } from "node:path";
@@ -158,10 +159,6 @@ export async function workspace(
     });
     if (changed) events.dispatchEvent(new Event(changed));
   }
-  new Worker<string>("inbox", async (job) => processMessage(job.data), {
-    embedded: true,
-    concurrency: 1,
-  });
   async function recover() {
     for (const row of await db
       .selectFrom("inbox")
@@ -170,8 +167,53 @@ export async function workspace(
       .execute())
       await queue.add("save", row.id, { removeOnComplete: true });
   }
-  await recover();
-  setInterval(() => recover().catch(console.error), 30000);
+  // Old keys only serve retries, which the revision check also stops.
+  const forget = database.query(
+    "DELETE FROM inbox WHERE result<>'pending' AND rowid<(SELECT max(rowid)-1000 FROM inbox)",
+  );
+  async function start() {
+    new Worker<string>("inbox", async (job) => processMessage(job.data), {
+      embedded: true,
+      concurrency: 1,
+    });
+    sync?.start();
+    await recover();
+    setInterval(async () => {
+      try {
+        forget.run();
+        await recover();
+      } catch (error) {
+        console.error(error);
+      }
+    }, 30000).unref();
+  }
+  const pendingSaves = database.query<{ n: number }, []>(
+    "SELECT count(*) AS n FROM inbox WHERE result='pending'",
+  );
+  type Rows = (file: string, table: string) => Iterable<unknown>;
+  /** Merges recovered records. Must run before start. */
+  const restore = database.transaction((read: Rows) => {
+    const file = "workspaces.sqlite";
+    let merged = 0;
+    const put = database.query(
+      `INSERT INTO items(owner,id,body) VALUES(?,?,?) ON CONFLICT(owner,id) DO UPDATE SET body=excluded.body
+       WHERE json_extract(excluded.body,'$.revision')>json_extract(items.body,'$.revision')`,
+    );
+    for (const row of read(file, "items") as Iterable<Row>)
+      merged += put.run(row.owner, row.id, row.body).changes ? 1 : 0;
+    const changes = read(file, "sync_outbox") as Iterable<Pending>;
+    if (sync) merged += sync.restore(changes);
+    else
+      for (const row of changes)
+        merged += put.run(row.owner, row.id, row.body).changes ? 1 : 0;
+    const accept = database.query(
+      "INSERT OR IGNORE INTO inbox(id,owner,body,result) VALUES(?,?,?,'pending')",
+    );
+    for (const row of read(file, "inbox") as Iterable<Row & { result: Result }>)
+      if (row.result === "pending")
+        merged += accept.run(row.id, row.owner, row.body).changes;
+    return merged;
+  });
   async function list(owner: string) {
     const rows = await db
       .selectFrom("items")
@@ -198,6 +240,8 @@ export async function workspace(
     const key = owner + ":" + requestKey;
     const { storage, ...record } = item;
     const body = JSON.stringify(record);
+    // Refuse before accepting, so every accepted save is also finished.
+    if (pendingSaves.get()!.n >= 200) throw new Busy(2);
     await db
       .insertInto("inbox")
       .values({ id: key, body, owner, result: "pending" })
@@ -229,7 +273,11 @@ export async function workspace(
         };
       }),
       save: api.save.handler(({ input, context }) =>
-        save(context.owner, input.key, input.item),
+        save(context.owner, input.key, input.item).catch((error) => {
+          throw error instanceof Busy
+            ? new ORPCError("SERVICE_UNAVAILABLE", { status: 503 })
+            : error;
+        }),
       ),
     }),
   );
@@ -238,6 +286,27 @@ export async function workspace(
     events,
     list,
     save,
+    start,
+    restore: (read: Rows) => restore.immediate(read),
+    flush: () => sync?.cycle(),
+    unsynced: () => sync?.unsynced() ?? 0,
+    /** What a recovery file must hold. `members` sync only with accounts. */
+    snapshot(members: boolean) {
+      const own = "owner=(SELECT owner FROM sync_installation)";
+      return settings.active.global
+        ? {
+            file: "workspaces.sqlite",
+            full: false,
+            tables: {
+              items: members ? "WHERE 0" : `WHERE NOT ${own}`,
+              inbox: "WHERE result='pending'",
+              sync_outbox: "",
+              sync_settings: "",
+            },
+            pending: `SELECT (SELECT count(*) FROM sync_outbox${members ? "" : " WHERE " + own})+(SELECT count(*) FROM inbox WHERE result='pending') AS n`,
+          }
+        : { file: "workspaces.sqlite", full: true };
+    },
     async syncSettings(request: Request, owner: string) {
       if (owner !== adminId) return new Response(null, { status: 403 });
       const projects = (await list(owner))

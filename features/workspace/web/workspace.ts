@@ -53,16 +53,22 @@ export class Workspace {
   }
   async open() {
     const current = await this.refresh();
+    this.listen();
+    return current;
+  }
+  private listen() {
     const stream = new EventSource("/events");
     stream.onmessage = () =>
       this.refresh()
         .then(() => this.error.set(""))
         .catch(() => this.error.set($localize`Refresh failed`));
     stream.onerror = async () => {
-      this.error.set("Reconnecting…");
+      this.error.set($localize`Reconnecting…`);
+      // The browser gives up after a refused connection.
+      if (stream.readyState === EventSource.CLOSED)
+        setTimeout(() => this.listen(), 5000);
       const result = await fetch("/account").catch(() => null);
       if (result?.ok && !(await result.json()).user) location.reload();
     };
-    return current;
   }
 }

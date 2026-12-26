@@ -87,6 +87,19 @@ openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
 
 A new installation started with this file fetches the external administrator and skips setup, so sign in with the existing password. The database must be reachable for that first start. Later starts work offline. Installations that already have different administrators are not merged. Sessions, email links and OAuth tokens never leave an installation. Projects and attachments of all users sync as well. Unlike accounts, projects are not encrypted in the external database, so anyone who operates it can read them.
 
+## Overload and recovery
+
+Literalo limits each signed-in user, each service account owner and all anonymous requests separately, so one flooding client cannot block the others. Requests over a limit get status 429 or 503 with `Retry-After`. Above 75% of its memory limit it refuses new requests until memory recovers. If memory stays above the limit, it stops itself before the system kills it. The default limit is 80% of the available memory, at most 4 GB. Set `LITERALO_MEMORY_MB` to change it.
+
+A small helper process watches the server. When the server ends unexpectedly, even through `kill -9`, the helper writes `literalo-<YYYYMMDD.SSmmm>.recover.db` to the data directory:
+
+- With an external database, the file holds only the changes that were not synced. A normal stop syncs them first and writes the file only if that fails.
+- Without an external database, the file is a complete backup.
+
+The next start asks whether to recover the file. Without a terminal it only reports the file. Set `LITERALO_RECOVER=yes` to accept. To recover on another computer, copy the file to an empty data directory, and use the same sync settings if you had any. Missing or damaged databases are rebuilt, and the old files are kept as `*.replaced-*`. Newer records and revoked credentials are never overwritten. Users sign in again after a full recovery.
+
+Recovery files contain password hashes and settings with secrets. Only your system account can read them. Delete `*.recovered.db` files when you no longer need them. The file is not a replacement for regular backups, because it is stored on the same disk.
+
 ## Administrator settings
 
 Open **Admin settings → External sync** to edit the global default or a project override. When `LITERALO_SYNC_FILE` is set, the file controls these settings and the page shows them read-only. Edit the file and restart to change them. Without a file, saved values take precedence for that scope and Reset returns it to server defaults. The form shows the latest PostgreSQL and S3 connection test with its timestamp. The S3 probe requires bucket listing access.

@@ -10,6 +10,10 @@ Each project may have an Owner selected from verified workspace accounts. The pr
 
 Users can upload an avatar. With an account sync key, users, passwords, passkeys, service accounts and avatars are shared between installations through the external database.
 
+### Resilience
+
+Literalo stays available when a client floods it, and a crash loses no saved change. After an unexpected end it offers to recover unsynced changes, or everything when no external database is set up.
+
 ### Project Portfolio
 
 #### Project Portfolio Dashboard structure

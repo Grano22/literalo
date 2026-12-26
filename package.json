@@ -12,7 +12,9 @@
     "test:architecture": "node tests/architecture.mjs",
     "test:mcp": "node tests/mcp.mjs",
     "test:sync": "node tests/sync.mjs",
-    "test:account-sync": "node tests/account-sync.mjs"
+    "test:account-sync": "node tests/account-sync.mjs",
+    "test:recovery": "node tests/recovery.mjs",
+    "test:stress": "bun test packages/shared && node tests/stress.mjs"
   },
   "dependencies": {
     "@angular/common": "^22.3.4",

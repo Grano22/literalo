@@ -82,6 +82,7 @@ export function workspaceMcp(
   replicate?: Replicate,
 ) {
   const db = new Database(join(directory, "service-accounts.sqlite"));
+  db.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000");
   const keys = credentials(db);
   replicate?.(db, [
     {
@@ -92,6 +93,7 @@ export function workspaceMcp(
     },
   ]);
   return {
+    owner: (req: Request) => keys.identify(req)?.owner,
     manage: (req: Request, owner: string) =>
       keys.manage(req, owner, async () =>
         (await workspace.list(owner))

@@ -9,7 +9,12 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { mailOutbox } from "./mail";
 import { avatars } from "./avatar";
-import { accountSync, WrongKey, type AccountTarget } from "./sync";
+import {
+  accountSync,
+  WrongKey,
+  type AccountTarget,
+  type ReadRows,
+} from "./sync";
 
 const random = () => randomBytes(32).toString("base64url");
 const env = process.env;
@@ -154,10 +159,8 @@ export async function accounts(
       : undefined;
   if (sync) {
     let mark = 0;
-    const verified = (column: string) => (row: Record<string, unknown>) =>
-      !!db
-        .query("SELECT 1 FROM user WHERE id=? AND emailVerified=1")
-        .get(String(row[column]));
+    const verified = (column: string) =>
+      `EXISTS(SELECT 1 FROM user u WHERE u.id=x."${column}" AND u.emailVerified=1)`;
     sync.replicate(
       db,
       [
@@ -451,6 +454,20 @@ export async function accounts(
   return {
     replicate: sync?.replicate,
     sharesAccounts: () => !!sync?.joined(),
+    /** Unsynced account changes, or nothing when accounts only exist here. */
+    snapshot: () =>
+      sync && !sync.refused()
+        ? sync
+            .snapshot()
+            .map((source) =>
+              source.file === "accounts.sqlite"
+                ? { ...source, tables: { installation: "", mail_settings: "" } }
+                : source,
+            )
+        : undefined,
+    restore: (read: ReadRows) => sync?.restore(read) ?? 0,
+    flush: () => sync?.cycle(),
+    unsynced: () => (sync && !sync.refused() ? sync.waiting() : 0),
     formerAdmins: db
       .query<{ id: string }, []>("SELECT id FROM former_admins")
       .all()

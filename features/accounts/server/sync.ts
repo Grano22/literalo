@@ -6,7 +6,9 @@ import {
   createHash,
   randomBytes,
 } from "node:crypto";
+import { basename } from "node:path";
 import { z } from "zod";
+import { breaker, Unavailable } from "../../../packages/shared/resilience";
 
 export type AccountTarget = {
   database: string;
@@ -21,7 +23,8 @@ export type Collection = {
   key: string;
   columns: string[];
   watch: string[];
-  ready?: (row: Row) => boolean;
+  /** SQL condition on the row alias x. Other rows are not published yet. */
+  ready?: string;
 };
 type Hooks = {
   before?: () => void;
@@ -33,8 +36,14 @@ export type Replicate = (
   collections: Collection[],
   hooks?: Hooks,
 ) => void;
+export type ReadRows = (file: string, table: string) => Iterable<unknown>;
 type Remote = { collection: string; id: string; seq: string; body: string };
-type Pending = { collection: string; id: string; changed: number };
+type PendingRow = Row & {
+  collection: string;
+  entry: string;
+  changed: number;
+  present: number;
+};
 
 const record = z.object({
   changed: z.number(),
@@ -52,10 +61,19 @@ export function accountSync(
 ) {
   const { namespace } = target;
   const key = Buffer.from(target.accountsKey, "base64url");
-  const sql = new SQL(target.database, {
-    max: 2,
-    connectionTimeout: 5,
-    idleTimeout: 15,
+  const connect = () =>
+    new SQL(target.database, {
+      max: 2,
+      connectionTimeout: 5,
+      idleTimeout: 15,
+    });
+  let sql = connect();
+  const guarded = breaker({
+    // A hanging connection never recovers, so it is replaced.
+    onTimeout() {
+      void sql.close({ timeout: 0 }).catch(() => {});
+      sql = connect();
+    },
   });
   const scope = createHash("sha256")
     .update(JSON.stringify([target.database, namespace]))
@@ -181,6 +199,9 @@ export function accountSync(
           table,
           {
             ...entry,
+            pending: `SELECT o.collection,o.id AS entry,o.changed,x."${id}" IS NOT NULL AS present,${columns.map((name) => `x."${name}"`).join(",")}
+              FROM replica_outbox o LEFT JOIN "${table}" x ON x."${id}"=o.id
+              WHERE o.collection='${table}' AND (x."${id}" IS NULL OR ${entry.ready ?? "1"}) ORDER BY o.rowid`,
             get: db.query<Row, [string]>(
               `SELECT ${list} FROM "${table}" WHERE "${id}"=?`,
             ),
@@ -204,9 +225,6 @@ export function accountSync(
       db.query("INSERT INTO replica_cursor VALUES(?,'0')").run(scope);
     }).immediate();
 
-    const outbox = db.query<Pending, []>(
-      "SELECT * FROM replica_outbox ORDER BY rowid",
-    );
     const queued = db.query<{ changed: number }, [string, string]>(
       "SELECT changed FROM replica_outbox WHERE collection=? AND id=?",
     );
@@ -222,16 +240,25 @@ export function accountSync(
     const cursor = db.query<{ seq: string }, [string]>(
       "SELECT seq FROM replica_cursor WHERE scope=?",
     );
-    function pending() {
-      return outbox.all().flatMap((entry) => {
-        const table = tables.get(entry.collection);
-        if (!table) return [];
-        const row = table.get.get(entry.id);
-        return row && table.ready && !table.ready(row)
-          ? []
-          : [{ ...entry, row }];
-      });
-    }
+    // Parents precede the rows that reference them.
+    const waiting = [...tables.values()].map(({ pending, columns }) => ({
+      columns,
+      all: db.query<PendingRow, []>(pending),
+      count: db.query<{ n: number }, []>(
+        `SELECT count(*) AS n FROM (${pending})`,
+      ),
+    }));
+    const only = (columns: string[], row: Row): Row =>
+      Object.fromEntries(columns.map((name) => [name, row[name] ?? null]));
+    const pending = () =>
+      waiting.flatMap(({ all, columns }) =>
+        all.all().map((row) => ({
+          collection: row.collection,
+          id: row.entry,
+          changed: row.changed,
+          row: row.present ? only(columns, row) : null,
+        })),
+      );
     async function publish() {
       const entries = pending();
       if (!entries.length) return;
@@ -318,38 +345,92 @@ export function accountSync(
       );
       return rows.length ? apply.immediate(rows) : 0;
     }
-    return { publish, pull, waiting: () => pending().length };
+    const requeue = db.query(
+      "INSERT INTO replica_outbox VALUES(?,?,?) ON CONFLICT(collection,id) DO UPDATE SET changed=excluded.changed",
+    );
+    const file = basename(db.filename);
+    /** Merges recovered changes that are newer than what is known here. */
+    const restore = db.transaction((read: ReadRows) => {
+      let merged = 0;
+      db.exec("UPDATE replica_state SET applying=1");
+      hooks.before?.();
+      for (const [name, { columns }] of tables)
+        for (const row of read(
+          file,
+          "replica:" + name,
+        ) as Iterable<PendingRow>) {
+          const { entry: id, changed } = row;
+          const local = Math.max(
+            queued.get(name, id)?.changed ?? 0,
+            seen.get(scope, name, id)?.changed ?? 0,
+          );
+          if (changed <= local) continue;
+          try {
+            store(name, id, row.present ? only(columns, row) : null);
+            requeue.run(name, id, changed);
+            merged++;
+          } catch (error) {
+            if (
+              !String((error as { code?: string }).code).includes("CONSTRAINT")
+            )
+              throw error;
+            console.warn("Skipped a recovered account that exists separately");
+          }
+        }
+      hooks.after?.();
+      db.exec("UPDATE replica_state SET applying=0");
+      return merged;
+    });
+    return {
+      publish,
+      pull,
+      restore: (read: ReadRows) => restore.immediate(read),
+      waiting: () => waiting.reduce((n, { count }) => n + count.get()!.n, 0),
+      snapshot: {
+        file,
+        full: false,
+        rows: Object.fromEntries(
+          [...tables].map(([name, table]) => [
+            "replica:" + name,
+            table.pending,
+          ]),
+        ),
+        pending: `SELECT ${[...tables.values()].map((table) => `(SELECT count(*) FROM (${table.pending}))`).join("+")} AS n`,
+      },
+    };
   }
 
   const replicas: ReturnType<typeof replica>[] = [];
   let confirmed = false;
-  let running = false;
+  let running: Promise<void> | undefined;
   let conflicts = 0;
   let syncedAt: string | null = null;
   let problem: "admin" | "key" | "offline" | null = null;
-  async function cycle() {
-    if (running) return;
-    running = true;
-    try {
-      await init();
-      confirmed ||= await confirm();
-      if (confirmed) {
-        for (const entry of replicas) {
-          await entry.publish();
-          conflicts += await entry.pull();
-        }
-        syncedAt = new Date().toISOString();
+  async function exchange() {
+    await init();
+    confirmed ||= await confirm();
+    if (confirmed) {
+      for (const entry of replicas) {
+        await entry.publish();
+        conflicts += await entry.pull();
       }
-      if (confirmed || problem !== "admin") problem = null;
-    } catch (error) {
-      const next = error instanceof WrongKey ? "key" : "offline";
-      if (problem !== next)
-        console.warn("Account sync will retry", (error as Error).name, next);
-      problem = next;
-    } finally {
-      running = false;
+      syncedAt = new Date().toISOString();
     }
+    if (confirmed || problem !== "admin") problem = null;
   }
+  const cycle = () =>
+    (running ??= guarded(exchange)
+      .catch((error) => {
+        // An open circuit only repeats the problem that opened it.
+        if (error instanceof Unavailable && problem) return;
+        const next = error instanceof WrongKey ? "key" : "offline";
+        if (problem !== next)
+          console.warn("Account sync will retry", (error as Error).name, next);
+        problem = next;
+      })
+      .finally(() => (running = undefined)));
+  const waiting = () =>
+    replicas.reduce((sum, entry) => sum + entry.waiting(), 0);
   return {
     claimed,
     claimAdmin,
@@ -373,11 +454,17 @@ export function accountSync(
       setInterval(() => void cycle(), 2000).unref();
       void cycle();
     },
+    cycle,
+    waiting,
+    refused: () => problem === "admin",
+    restore: (read: ReadRows) =>
+      replicas.reduce((sum, entry) => sum + entry.restore(read), 0),
+    snapshot: () => replicas.map((entry) => entry.snapshot),
     status: () => ({
       problem,
       conflicts,
       syncedAt,
-      pending: replicas.reduce((sum, entry) => sum + entry.waiting(), 0),
+      pending: waiting(),
     }),
   };
 }

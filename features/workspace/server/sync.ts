@@ -3,10 +3,19 @@ import type { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import type { SyncConfig, SyncTarget } from "./sync-settings";
 import { item, maxFileSize, type Item } from "../../../packages/shared";
+import {
+  breaker,
+  pool,
+  Unavailable,
+} from "../../../packages/shared/resilience";
 
 type Target = ReturnType<typeof connect>;
 type LocalRow = { id: string; body: string };
-type Pending = LocalRow & { key: string; project: string; owner: string };
+export type Pending = LocalRow & {
+  key: string;
+  project: string;
+  owner: string;
+};
 type RemoteRow = {
   seq: string;
   op: string;
@@ -18,11 +27,21 @@ const hash = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
 
 function connect(config: SyncTarget, project?: string, members = false) {
-  const sql = new SQL(config.database, {
-    max: 2,
-    connectionTimeout: 5,
-    idleTimeout: 15,
+  const open = () =>
+    new SQL(config.database, {
+      max: 2,
+      connectionTimeout: 5,
+      idleTimeout: 15,
+    });
+  let sql = open();
+  const database = breaker({
+    // A hanging connection never recovers, so it is replaced.
+    onTimeout() {
+      void sql.close({ timeout: 0 }).catch(() => {});
+      sql = open();
+    },
   });
+  const storage = breaker();
   const s3 = config.s3
     ? new S3Client({ ...config.s3, virtualHostedStyle: false })
     : undefined;
@@ -65,12 +84,16 @@ function connect(config: SyncTarget, project?: string, members = false) {
     members,
     cursorKey,
     object,
-    init,
-    publish,
+    storage,
+    init: () => database(init),
+    publish: (op: Pending, record: Item) => database(() => publish(op, record)),
     changes: (cursor: string) =>
-      sql<
-        RemoteRow[]
-      >`SELECT seq::text,op,project,owner,body FROM literalo_sync_log WHERE namespace=${namespace} AND seq>${cursor}::bigint ORDER BY seq LIMIT 100`,
+      database(
+        async () =>
+          await sql<
+            RemoteRow[]
+          >`SELECT seq::text,op,project,owner,body FROM literalo_sync_log WHERE namespace=${namespace} AND seq>${cursor}::bigint ORDER BY seq LIMIT 100`,
+      ),
   };
 }
 function files(record: Item) {
@@ -183,6 +206,7 @@ export function workspaceSync(
     }
     return record;
   }
+  const downloads = pool(4, 16, 10_000);
   async function download(owner: string, id: string, key: string) {
     if (!covers(owner)) return;
     const row = current.get(owner, id);
@@ -202,11 +226,17 @@ export function workspaceSync(
           ? item.parse(JSON.parse(parent.body)).parent
           : record.parent;
     if (!project) return;
-    const object = targetFor(owner, project)?.object(key);
-    if (!object) return;
-    const size = await object.size;
-    if (size < 1 || size > maxFileSize) throw Error("Invalid attachment size");
-    const bytes = await object.bytes();
+    const target = targetFor(owner, project);
+    const object = target?.object(key);
+    if (!target || !object) return;
+    const bytes = await downloads.run(() =>
+      target.storage(async () => {
+        const size = await object.size;
+        if (size < 1 || size > maxFileSize)
+          throw Error("Invalid attachment size");
+        return object.bytes();
+      }),
+    );
     if (bytes.length > maxFileSize || hash(bytes) !== key)
       throw Error("Attachment checksum mismatch");
     cache.run(key, bytes);
@@ -220,7 +250,9 @@ export function workspaceSync(
       const key = hash(bytes);
       const object = target.object(key);
       if (!object) continue;
-      await object.write(bytes, { type: "application/octet-stream" });
+      await target.storage(() =>
+        object.write(bytes, { type: "application/octet-stream" }),
+      );
       cache.run(key, bytes);
       file.blob = key;
       file.content = "";
@@ -274,40 +306,65 @@ export function workspaceSync(
       ? forProject.all(admin, target.project)
       : forGlobal.all(admin, overrides);
   }
-  let running = false;
-  async function cycle() {
-    if (running) return;
-    running = true;
-    try {
-      for (const target of all) {
-        if (target.members && !sharesAccounts()) continue;
-        try {
-          await target.init();
-          const pending = waiting(target);
-          for (const op of pending) {
-            await target.publish(
-              op,
-              await upload(target, item.parse(JSON.parse(op.body))),
-            );
-            db.query("DELETE FROM sync_outbox WHERE key=?").run(op.key);
-          }
-          for (const owner of apply.immediate(
-            target,
-            await target.changes(cursor.get(target.cursorKey)?.seq ?? "0"),
-          ))
-            changed(owner);
-        } catch (error) {
+  async function exchange() {
+    for (const target of all) {
+      if (target.members && !sharesAccounts()) continue;
+      try {
+        await target.init();
+        for (const op of waiting(target)) {
+          await target.publish(
+            op,
+            await upload(target, item.parse(JSON.parse(op.body))),
+          );
+          db.query("DELETE FROM sync_outbox WHERE key=?").run(op.key);
+        }
+        for (const owner of apply.immediate(
+          target,
+          await target.changes(cursor.get(target.cursorKey)?.seq ?? "0"),
+        ))
+          changed(owner);
+      } catch (error) {
+        // An open circuit was already reported by the failure that opened it.
+        if (!(error instanceof Unavailable))
           console.warn(
             "Workspace sync will retry",
             error instanceof Error ? error.name : "Error",
           );
-        }
       }
-    } finally {
-      running = false;
     }
   }
-  setInterval(() => void cycle(), 2000).unref();
-  void cycle();
-  return { listed, download };
+  let running: Promise<void> | undefined;
+  const cycle = () =>
+    (running ??= exchange().finally(() => (running = undefined)));
+  const known = db.query<{ revision: number }, [string, string]>(
+    "SELECT json_extract(body,'$.revision') AS revision FROM items WHERE owner=? AND id=?",
+  );
+  const requeue = db.query(
+    "INSERT OR IGNORE INTO sync_outbox(key,id,project,owner,body) VALUES(?,?,?,?,?)",
+  );
+  return {
+    listed,
+    download,
+    cycle,
+    start() {
+      setInterval(() => void cycle(), 2000).unref();
+      void cycle();
+    },
+    unsynced: () =>
+      all.reduce((sum, target) => sum + waiting(target).length, 0),
+    /** Queues recovered changes under their original keys, so none repeats. */
+    restore(changes: Iterable<Pending>) {
+      let merged = 0;
+      db.exec("UPDATE sync_installation SET applying=1");
+      for (const { key, id, project, owner, body } of changes) {
+        const { revision } = item.parse(JSON.parse(body));
+        if ((known.get(owner, id)?.revision ?? -1) >= revision) continue;
+        put.run(owner, id, body);
+        requeue.run(key, id, project, owner, body);
+        merged++;
+      }
+      db.exec("UPDATE sync_installation SET applying=0");
+      return merged;
+    },
+  };
 }
