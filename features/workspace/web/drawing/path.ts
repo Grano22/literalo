@@ -2,8 +2,6 @@ export type Point = { x: number; y: number };
 export type Box = { x: number; y: number; width: number; height: number };
 
 const round = (value: number) => Math.round(value * 10) / 10;
-/** Paths only use the absolute commands M, L, Q, C and Z. */
-export const pathPattern = /^M[MLQCZ\d .-]*$/;
 
 /** Moves every coordinate of a path. */
 export function mapPath(d: string, map: (point: Point) => Point) {

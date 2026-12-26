@@ -39,3 +39,4 @@
 - An asset counts as an architecture diagram as soon as it has a diagram type.
 - The speed limits in `tests/speed.test.mjs` and `tests/speed.mjs` are a promise for maps with 4,041 topics and boards with 10,000 objects. `npm run check` and so `task create:binary` fail when the work becomes slower. Raise a limit only on purpose, with the reason in spec 041.
 - Topics and what was computed for them never change after they were made. Code that changes one in place shows old pictures.
+- Agents keep the IDs of objects and topics that `get_board_objects` returns and ask for them again. They stay the same when a board is saved, but a copied or imported object gets a new one. The wording of the outline is read by language models, not parsed by programs. Those use the format `objects`.

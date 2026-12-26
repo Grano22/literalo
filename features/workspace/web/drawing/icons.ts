@@ -1,3 +1,4 @@
+import { iconPattern } from "../../../../packages/shared/board";
 import { z } from "zod";
 
 /** Free icon sets. The files are prepared by scripts/library.mjs. */
@@ -11,8 +12,7 @@ export const iconSets = [
 export type IconSet = (typeof iconSets)[number]["id"];
 /** How many icons one file holds, because nobody needs a whole set. */
 export const perFile = 80;
-/** A set and a name, such as lucide:server. */
-export const iconPattern = /^[a-z-]{1,20}:[a-z0-9-]{1,80}$/;
+export { iconPattern };
 
 const shapes = z.array(z.tuple([z.string(), z.number(), z.number()]));
 export type IconData = { body: string; width: number; height: number };

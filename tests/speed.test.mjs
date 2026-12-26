@@ -12,6 +12,9 @@ import {
   removed,
 } from "../features/workspace/web/drawing/mind/change.ts";
 import { mindMarkup } from "../features/workspace/web/drawing/mind/markup.ts";
+import { piecesOf, rowsOf } from "../features/mcp/server/board.ts";
+import { toSvg } from "../features/workspace/web/drawing/svg.ts";
+import { geometryOf } from "../features/workspace/web/drawing/pieces.ts";
 import { Scene } from "../features/workspace/web/drawing/scene.ts";
 
 const median = (run, times = 25) => {
@@ -83,6 +86,21 @@ test("a map with 5000 topics can be saved", () => {
   const all = { ...look, topics: full, theme: "ember" };
   const size = mindMarkup(all, new Map()).length + JSON.stringify(all).length;
   expect(size).toBeLessThan(2 * 1024 * 1024);
+});
+
+const drawn = { ...map, type: "mind", id: 1, z: 1 };
+const svg = toSvg({ pieces: [drawn] }, "Large", () => geometryOf(drawn));
+const file = new TextEncoder().encode(svg);
+within(
+  "4041 topics: read for an agent",
+  25,
+  (i) => {
+    rowsOf(piecesOf("file " + i, file), {});
+  },
+  7,
+);
+within("4041 topics: ask again for a part", 5, () => {
+  rowsOf(piecesOf("file 6", file), { map: 1, query: "number 77" });
 });
 
 const scene = new Scene();

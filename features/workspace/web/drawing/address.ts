@@ -1,8 +1,6 @@
-/** Only web pages. Other addresses could run scripts. */
-export function isAddress(text: string) {
-  const url = URL.parse(text);
-  return !!url && /^https?:$/.test(url.protocol) && !!url.hostname;
-}
+import { isAddress } from "../../../../packages/shared/board";
+
+export { isAddress };
 /** What a person typed as an address, or nothing when it is none. */
 export function addressOf(text: string) {
   const typed = text.trim();

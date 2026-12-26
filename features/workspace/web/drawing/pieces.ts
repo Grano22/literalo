@@ -1,7 +1,11 @@
-import { z } from "zod";
-import { mindFields } from "../../../../packages/shared/mind";
+import {
+  board,
+  type Boxed,
+  type End,
+  type Of,
+  type Piece,
+} from "../../../../packages/shared/board";
 import { figureOf } from "./figures";
-import { iconPattern } from "./icons";
 import { connect } from "./links";
 import {
   boundsOf,
@@ -9,210 +13,19 @@ import {
   cornersOf,
   flatten,
   grown,
-  pathPattern,
   place,
   rotate,
   type Box,
   type Point,
 } from "./path";
-import { cardColors, cardKinds } from "./cards";
 import { loadFont } from "./fonts";
-import { isAddress } from "./address";
 import { inkColor, readable } from "./colors";
 import { forgetLayout, layoutOf, spotOf } from "./mind/layout";
 import { largest, lineHeight, textWidth, wrap, type Align } from "./text";
 
-const color = z.string().regex(/^#[0-9a-f]{6}$/i);
-const spot = z.number().min(-1e6).max(1e6);
-const length = z.number().min(1).max(1e6);
-const words = z.string().max(5000);
-const path = z.string().max(200_000).regex(pathPattern);
-const size = z.number().min(2).max(2000);
-const base = {
-  id: z.number().int().min(1),
-  /** The order. Higher ones cover lower ones. */
-  z: z.number(),
-  group: z.number().int().optional(),
-  locked: z.literal(true).optional(),
-};
-const box = {
-  ...base,
-  x: spot,
-  y: spot,
-  width: length,
-  height: length,
-  angle: z.number().min(-360).max(360).optional(),
-  /** The web page it leads to. */
-  href: z.string().max(2000).refine(isAddress).optional(),
-};
-const line = {
-  color,
-  stroke: z.number().min(0.5).max(100),
-  dash: z.enum(["dashed", "dotted"]).optional(),
-};
-/** Without a width there is no border. */
-const border = {
-  color: color.optional(),
-  stroke: line.stroke.optional(),
-  dash: line.dash,
-};
-/** How the text of a piece is set. Unknown fonts show as the usual one. */
-const letters = {
-  font: z.string().max(40).optional(),
-  bold: z.literal(true).optional(),
-  italic: z.literal(true).optional(),
-  align: z.enum(["left", "center", "right"]).optional(),
-};
-/** Without a color of its own, text is dark or white by what it lies on. */
-const letterColor = color.optional();
-const tag = z.string().min(1).max(60);
-const name = z.string().min(1).max(120);
-const end = z.strictObject({
-  x: spot,
-  y: spot,
-  /** The piece it is attached to. The point is used when that is gone. */
-  piece: z.number().int().optional(),
-  /** Top, right, bottom or left. Without it the best place is used. */
-  side: z.number().int().min(0).max(3).optional(),
-});
-const piece = z.discriminatedUnion("type", [
-  z.strictObject({
-    ...box,
-    ...line,
-    type: z.literal("shape"),
-    /** The figure it is shown as. Without it the drawing itself is shown. */
-    figure: z.string().max(100).optional(),
-    /** What the hand drew. It stays, so a correction can always change. */
-    ink: path.optional(),
-    fill: color.optional(),
-    /** Drawn with the highlighter. */
-    soft: z.literal(true).optional(),
-    text: words.optional(),
-    size,
-    ...letters,
-    letterColor,
-  }),
-  z.strictObject({
-    ...box,
-    ...border,
-    type: z.literal("note"),
-    fill: color,
-    text: words.optional(),
-    /** Without it the text gets as large as the note allows. */
-    size: size.optional(),
-    ...letters,
-    letterColor,
-  }),
-  z.strictObject({
-    ...box,
-    type: z.literal("pad"),
-    fill: color,
-    /** The text of the top note, and those of the next ones. */
-    text: words.optional(),
-    notes: z.array(words).max(500),
-    /** Gives empty notes when there are no more texts. */
-    endless: z.literal(true).optional(),
-    size: size.optional(),
-    ...letters,
-    letterColor,
-  }),
-  z.strictObject({
-    ...box,
-    type: z.literal("text"),
-    text: words,
-    size,
-    ...letters,
-    color,
-    /** The width was chosen, so the text wraps. */
-    fixed: z.literal(true).optional(),
-  }),
-  z.strictObject({
-    ...box,
-    type: z.literal("icon"),
-    icon: z.string().regex(iconPattern),
-    /** Only icons of one color take it. */
-    color: color.optional(),
-    /** A colored square behind the icon, which is white then. */
-    tile: color.optional(),
-    /** The label below. */
-    text: words.optional(),
-    size: size.optional(),
-    ...letters,
-    letterColor,
-  }),
-  z.strictObject({
-    ...box,
-    type: z.literal("image"),
-    /** The asset that holds the picture. */
-    asset: z.uuid(),
-    /** The caption below. */
-    text: words.optional(),
-    size: size.optional(),
-    ...letters,
-    letterColor,
-  }),
-  z.strictObject({
-    ...box,
-    type: z.literal("ui"),
-    /** A component of the library. */
-    component: z.string().max(40),
-    /** One line for each part. */
-    text: words.optional(),
-    color: color.optional(),
-    dark: z.literal(true).optional(),
-  }),
-  z.strictObject({
-    ...box,
-    ...border,
-    type: z.literal("card"),
-    kind: z.enum(cardKinds),
-    fill: color,
-    /** The title. */
-    text: words.optional(),
-    body: words.optional(),
-    status: z.string().max(100).optional(),
-    labels: z
-      .array(z.strictObject({ text: tag, color: z.enum(cardColors) }))
-      .max(20)
-      .optional(),
-    tags: z.array(tag).max(30).optional(),
-    from: z.iso.date().optional(),
-    to: z.iso.date().optional(),
-    assignee: name.optional(),
-    owner: name.optional(),
-    /** The ticket or feature it stands for. */
-    record: z.uuid().optional(),
-  }),
-  z.strictObject({
-    ...box,
-    ...mindFields(z.string().max(2000).refine(isAddress)),
-    type: z.literal("mind"),
-    text: z.undefined().optional(),
-  }),
-  z.strictObject({
-    ...box,
-    type: z.literal("frame"),
-    text: words.optional(),
-  }),
-  z.strictObject({
-    ...base,
-    ...line,
-    type: z.literal("link"),
-    from: end,
-    to: end,
-    route: z.enum(["straight", "curved", "elbow"]),
-    heads: z.tuple([z.boolean(), z.boolean()]),
-    text: words.optional(),
-    /** The drawing, laid along a line from zero to 1000. */
-    ink: path.optional(),
-  }),
-]);
 export { inkColor, readable };
-export const board = z.array(piece).max(20_000);
-export type Piece = z.infer<typeof piece>;
-export type Of<T extends Piece["type"]> = Extract<Piece, { type: T }>;
-export type Boxed = Exclude<Piece, { type: "link" }>;
-export type End = Of<"link">["from"];
+export { board };
+export type { Boxed, End, Of, Piece };
 
 /** What is computed from a piece. Boxed pieces start at zero, unrotated. */
 export type Geometry = {

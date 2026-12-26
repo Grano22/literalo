@@ -1,20 +1,16 @@
 import type { Item } from "../../../../packages/shared";
+import {
+  cardColors,
+  cardKinds,
+  type CardColor,
+  type CardKind,
+} from "../../../../packages/shared/board";
 import type { Of } from "./pieces";
 import type { Tree, Ui } from "./ui";
 
-export const cardKinds = ["custom", "feature", "task", "story"] as const;
-export type CardKind = (typeof cardKinds)[number];
+export { cardColors, cardKinds };
+export type { CardColor, CardKind };
 export type Card = Of<"card">;
-export const cardColors = [
-  "gray",
-  "red",
-  "orange",
-  "yellow",
-  "green",
-  "blue",
-  "purple",
-] as const;
-export type CardColor = (typeof cardColors)[number];
 /** Files know no empty values. */
 export const only = <T extends object>(values: T) =>
   Object.fromEntries(

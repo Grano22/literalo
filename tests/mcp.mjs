@@ -93,6 +93,7 @@ try {
         "Feature:read",
         "Discussion:read",
         "Comment:read",
+        "Asset:read",
       ],
     },
     cookie,
@@ -154,21 +155,19 @@ try {
   assert.equal(legacy.status, 200);
   assert.match(await legacy.text(), /"protocolVersion":"2025-11-25"/);
 
-  const tools = await call("tools/list");
-  assert.ok(tools.nextCursor);
-  const more = await call("tools/list", { cursor: tools.nextCursor });
-  assert.ok(
-    [...tools.tools, ...more.tools].some((x) => x.name === "create_ticket"),
-  );
-  assert.ok(
-    more.tools.length &&
-      !more.tools.some((x) =>
-        tools.tools.some((first) => first.name === x.name),
-      ),
-  );
-  assert.ok(
-    ![...tools.tools, ...more.tools].some((x) => x.name === "save_project"),
-  );
+  const tools = [];
+  let cursor;
+  do {
+    const next = await call("tools/list", cursor ? { cursor } : {});
+    assert.ok(next.tools.length);
+    tools.push(...next.tools.map((x) => x.name));
+    cursor = next.nextCursor;
+  } while (cursor);
+  assert.ok(tools.length > 8);
+  assert.equal(new Set(tools).size, tools.length);
+  for (const name of ["create_ticket", "get_board_objects"])
+    assert.ok(tools.includes(name));
+  assert.ok(!tools.includes("save_project"));
   const visible = (
     await call("tools/call", { name: "list_projects", arguments: {} })
   ).structuredContent.items;
@@ -243,6 +242,67 @@ try {
   const first = await listing();
   assert.equal(first.items[0].title, "Alpha");
   assert.equal((await listing(first.nextCursor)).items[0].title, "Zulu");
+  // Boards are read as text, page by page, and only in allowed projects.
+  const box = { width: 100, height: 80, y: 0 };
+  const pieces = [
+    { ...box, id: 1, z: 1, type: "note", x: 0, fill: "#ffe08a", text: "Ship" },
+    { ...box, id: 2, z: 2, type: "note", x: 300, fill: "#ffe08a", text: "Ask" },
+    {
+      ...{ id: 3, z: 3, type: "link", color: "#17302a", stroke: 2 },
+      ...{ route: "straight", heads: [false, true], text: "first" },
+      from: { x: 100, y: 40, piece: 1 },
+      to: { x: 300, y: 40, piece: 2 },
+    },
+  ];
+  const kept = JSON.stringify({ version: 2, pieces }).replaceAll('"', "&quot;");
+  const draw = async (parent, svg) => {
+    const item = {
+      ...{ id: randomUUID(), kind: "Asset", parent, title: "Plan" },
+      ...{ data: { Origin: "Illustration Designer" }, revision: 0 },
+      file: {
+        name: "plan.svg",
+        type: "image/svg+xml",
+        content: Buffer.from(svg).toString("base64"),
+      },
+    };
+    const json = { key: randomUUID(), item };
+    const saved = await post("/rpc/save", { json }, cookie);
+    assert.equal((await saved.json()).json, "saved");
+    return item.id;
+  };
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg">';
+  const drawn = `${svg}<metadata id="literalo-drawing">${kept}</metadata></svg>`;
+  const board = await draw(project, drawn);
+  const read = async (id, rest) =>
+    (
+      await call("tools/call", {
+        name: "get_board_objects",
+        arguments: { id, ...rest },
+      })
+    ).structuredContent;
+  const whole = await read(board);
+  assert.deepEqual(whole.board.objects, { note: 2, link: 1 });
+  assert.equal(
+    whole.outline,
+    "- 1. note “Ship”\n- 2. note “Ask”\n\n## Connections\n- 1. “Ship” → 2. “Ask”: first",
+  );
+  const part = await read(board, { format: "objects", limit: 2 });
+  assert.deepEqual([part.items.length, part.total], [2, 3]);
+  const rest = { format: "objects", limit: 2, cursor: part.nextCursor };
+  assert.deepEqual((await read(board, rest)).items, [
+    { id: 3, type: "link", from: 1, to: 2, text: "first" },
+  ]);
+  assert.equal((await read(await draw(other, drawn))).result, "conflict");
+  assert.equal(
+    (await read(await draw(project, svg + "</svg>"))).result,
+    "conflict",
+  );
+  assert.equal((await read(board, { map: 1 })).result, "conflict");
+  const listed = await call("tools/call", {
+    name: "list_assets",
+    arguments: { filters: { Origin: "Illustration Designer" } },
+  });
+  assert.equal(listed.structuredContent.items.length, 2);
   assert.equal(
     (await post("/service-accounts", { revoke: id }, cookie)).status,
     200,
@@ -256,7 +316,7 @@ try {
     401,
   );
   console.log(
-    "MCP discovery, scoped tools, writes, pagination and revocation passed",
+    "MCP discovery, scoped tools, writes, boards, pagination and revocation passed",
   );
 } finally {
   const done = once(child, "exit");

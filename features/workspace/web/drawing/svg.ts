@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { figureOf } from "./figures";
 import { boundaryOf, formatOf, type Format, type Region } from "./formats";
-import { boundsOf, cornersOf, flatten, pathPattern } from "./path";
+import {
+  boardFile,
+  keptIn,
+  pathPattern,
+} from "../../../../packages/shared/board";
+import { boundsOf, cornersOf, flatten } from "./path";
 import { iconMarkup, iconOf } from "./icons";
 import type { Embedded } from "./images";
 import { cardUi } from "./cards";
@@ -26,24 +31,6 @@ import { dashes, escape, round, wordMarkup as words } from "./markup";
 import { lineHeight } from "./text";
 
 export type Board = { pieces: Piece[]; format?: Format; region?: Region };
-const file = z.strictObject({
-  version: z.literal(2),
-  format: z.string().max(100).optional(),
-  region: z
-    .strictObject({
-      x: z.number(),
-      y: z.number(),
-      scale: z.number().min(0.01).max(10_000),
-    })
-    .optional(),
-  pieces: board,
-});
-const unescape = (text: string) =>
-  text
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&amp;", "&");
 /** An arrow that leaves its place, around zero. */
 export const signPath = "M-3.5 3.5 3.5-3.5M-2-3.5H3.5V2";
 export const signColor = "#0a6b60";
@@ -141,18 +128,16 @@ export function toSvg(
 }
 /** Returns nothing for files that the designer did not write. */
 export function fromSvg(svg: string): Board | undefined {
-  const [, kept] =
-    /<metadata id="literalo-drawing">([^<]*)<\/metadata>/.exec(svg) ?? [];
-  if (!kept) return;
   try {
-    return read(JSON.parse(unescape(kept)));
+    const kept = keptIn(svg);
+    return kept === undefined ? undefined : read(kept);
   } catch {
     return;
   }
 }
 export function read(value: unknown): Board {
   if (Array.isArray(value)) return { pieces: board.parse(value.map(old)) };
-  const { pieces, format, region } = file.parse(value);
+  const { pieces, format, region } = boardFile.parse(value);
   return { pieces, format: formatOf(format), region };
 }
 /** The first designer kept paths and texts with places of their own. */
