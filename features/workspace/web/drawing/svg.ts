@@ -2,13 +2,13 @@ import { z } from "zod";
 import { figureOf } from "./figures";
 import { boundaryOf, formatOf, type Format, type Region } from "./formats";
 import { boundsOf, cornersOf, flatten, pathPattern } from "./path";
+import { iconMarkup, iconOf } from "./icons";
 import { left } from "./pads";
 import { shade } from "./peel";
 import {
   board,
   inkOf,
   lettersAt,
-  readable,
   strip,
   type Geometry,
   type Piece,
@@ -81,15 +81,10 @@ function draw(piece: Piece, geometry: Geometry) {
   }
   const { width, height, x, y, angle } = piece;
   const [cx, cy] = [width / 2, height / 2];
-  const text = (middle = cy) => {
+  const text = () => {
     if (piece.type === "frame")
       return words(geometry, 0, -14, "#506460", "left");
-    const color =
-      piece.type === "text"
-        ? piece.color
-        : (piece.letterColor ??
-          readable(geometry.closed ? piece.fill : undefined));
-    const { align, x } = lettersAt(piece);
+    const { align, x, middle, color } = lettersAt(piece, geometry);
     return words(geometry, x, middle, color, align, piece);
   };
   let body = "";
@@ -103,7 +98,11 @@ function draw(piece: Piece, geometry: Geometry) {
     body += `<path d="${d}" fill="${piece.fill}"/><rect width="${round(width)}" height="${round(height * strip)}" fill="${shade(piece.fill, 0.9)}"/>`;
   } else if (piece.type === "frame")
     body = `<path d="${d}" fill="#ffffff" stroke="#bccdc7" stroke-width="1.5"/>`;
-  body += text(piece.type === "pad" ? cy * (1 + strip) : cy);
+  if (piece.type === "icon") {
+    const data = iconOf(piece.icon);
+    if (data) body = iconMarkup(data, piece, round(width), round(height));
+  }
+  body += text();
   const turn = angle
     ? ` rotate(${round(angle)} ${round(cx)} ${round(cy)})`
     : "";
@@ -134,7 +133,7 @@ export function toSvg(
     pieces,
   });
   const body = pieces.map((x) => draw(x, geometry(x.id))).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[box.x, box.y, box.width, box.height].map(round).join(" ")}" width="${(format ?? box).width}" height="${(format ?? box).height}" stroke-linecap="round" stroke-linejoin="round" font-family="${system}"><title>${escape(title)}</title><metadata id="literalo-drawing">${escape(kept)}</metadata>${rules && `<style>${rules}</style>`}${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${[box.x, box.y, box.width, box.height].map(round).join(" ")}" width="${(format ?? box).width}" height="${(format ?? box).height}" stroke-linecap="round" stroke-linejoin="round" font-family="${system}"><title>${escape(title)}</title><metadata id="literalo-drawing">${escape(kept)}</metadata>${rules && `<style>${rules}</style>`}${body}</svg>`;
 }
 /** Returns nothing for files that the designer did not write. */
 export function fromSvg(svg: string): Board | undefined {

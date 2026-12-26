@@ -95,7 +95,7 @@ async function serve(req: Request) {
       ? "index.html"
       : path.slice(1);
   if (
-    /^(library\/([\w-]+\/)?)?[\w.-]+\.(js|css|html|txt|md|json|woff2)$/.test(
+    /^(library\/([\w-]+\/){0,2})?[\w.-]+\.(js|css|html|txt|md|json|woff2)$/.test(
       name,
     )
   ) {

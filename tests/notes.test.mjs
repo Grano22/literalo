@@ -129,6 +129,10 @@ test("letters are named as CSS does, and unknown fonts are replaced", () => {
   expect(faceOf({ font: 'x"; url(evil)' }, 8)).toBe(
     "8px system-ui, sans-serif",
   );
-  expect(lettersAt(pad)).toEqual({ align: "center", x: 90 });
-  expect(lettersAt({ ...pad, align: "right" }).x).toBeCloseTo(167.4, 5);
+  const geometry = { text: ["A"], size: 20, closed: true };
+  expect(lettersAt(pad, geometry)).toMatchObject({ align: "center", x: 90 });
+  expect(lettersAt({ ...pad, align: "right" }, geometry).x).toBeCloseTo(
+    167.4,
+    5,
+  );
 });

@@ -593,7 +593,7 @@ export async function checkKeys(p) {
 
   // A frame of a usual size is listed, and the list leads back to it.
   await tools.getByRole("button", { name: "Frame", exact: true }).click();
-  await designer.getByRole("button", { name: /^Icon/ }).click();
+  await designer.getByRole("button", { name: /^Icon\b/ }).click();
   await until("framed", (all) => all[0].width === 512);
   await press("Escape");
   for (let i = 0; i < 9; i++) await press("ArrowRight");
@@ -767,5 +767,112 @@ export async function checkNotes(p, shot) {
   assert.match(svg, /@font-face\{font-family:'Kalam';font-weight:700/);
   assert.match(svg, /font-family="'Kalam', cursive" font-weight="700"/);
   await shot("designer-notes");
+  await button("Features").click();
+}
+
+/** Finds icons and components, places and connects them, and saves them. */
+export async function checkIcons(p, shot) {
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const designer = p.locator("lit-designer");
+  const canvas = designer.getByRole("application", { name: "Drawing area" });
+  const panel = designer.locator("lit-icon-panel");
+  const part = (name) => panel.getByRole("button", { name, exact: true });
+  const find = panel.getByRole("searchbox", { name: "Search" });
+  const toolbar = designer.getByRole("toolbar", { name: "Selection" });
+  const act = (name) => toolbar.getByRole("button", { name, exact: true });
+  await button("Project Portfolio").click();
+  await p.getByRole("button", { name: /^View assets/ }).click();
+  await button("Add illustration").click();
+  await canvas.waitFor();
+  const { x, y, width, height } = await canvas.boundingBox();
+  const [left, top] = [x + width / 2, y + height / 2];
+  const until = async (what, check) => {
+    let found;
+    for (let i = 0; i < 40; i++) {
+      found = await p.evaluate(() => {
+        const key = Object.keys(sessionStorage).find((x) =>
+          x.startsWith("literalo-drawing-"),
+        );
+        return JSON.parse(sessionStorage.getItem(key) ?? '{"pieces":[]}')
+          .pieces;
+      });
+      if (check(found)) return found;
+      await p.waitForTimeout(50);
+    }
+    throw Error(what + ": " + JSON.stringify(found));
+  };
+  await designer
+    .getByRole("toolbar", { name: "Tools" })
+    .getByRole("button", { name: "Icons and components", exact: true })
+    .click();
+  await part("Load balancer").locator("img").waitFor();
+  await shot("designer-parts");
+
+  // By dragging, by a click on the board, and by the keyboard.
+  await part("Load balancer").dragTo(canvas, {
+    targetPosition: { x: width / 2 - 200, y: height / 2 },
+  });
+  let [one] = await until("dragged", (all) => all.length === 1);
+  assert.equal(one.text, "Load balancer");
+  assert.equal(one.icon, "lucide:split");
+  await panel.getByRole("combobox", { name: "Library" }).selectOption("AWS");
+  await find.fill("lamb");
+  await part("Lambda").click();
+  await p.mouse.click(left, top);
+  await until("clicked", (all) => all[1]?.icon === "logos:aws-lambda");
+  await panel.getByRole("combobox", { name: "Library" }).selectOption("");
+  await find.fill("bigquery");
+  await part("BigQuery").focus();
+  await p.keyboard.press("Enter");
+  const all = await until("inserted", (all) => all.length === 3);
+  assert.equal(all[2].icon, "simple-icons:googlebigquery");
+  await panel.getByRole("button", { name: "Icons", exact: true }).click();
+  await find.fill("rocket");
+  await part("rocket").first().locator("img").waitFor();
+  await part("rocket").first().click();
+  await p.mouse.click(left - 200, top + 180);
+  await act("Color").click();
+  await toolbar.getByRole("button", { name: "Red", exact: true }).click();
+  await until("colored", (all) => all[3]?.color === "#b3263f" && !all[3].text);
+  await find.fill("no such icon");
+  await panel.getByText("Nothing has this name.").waitFor();
+
+  // Connectors attach, and labels can be written.
+  await canvas.focus();
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("l");
+  await p.mouse.move(left - 200, top);
+  await p.mouse.down();
+  await p.mouse.move(left - 100, top, { steps: 4 });
+  await p.mouse.move(left, top, { steps: 4 });
+  await p.mouse.up();
+  await until("connected", (all) => {
+    const link = all.find((x) => x.type === "link");
+    return link?.from.piece === all[0].id && link.to.piece === all[1].id;
+  });
+  await p.keyboard.press("Escape");
+  await p.mouse.dblclick(left, top);
+  await designer.locator("textarea:focus").fill("Resize pictures");
+  await p.keyboard.press("Escape");
+  await until("label", (all) => all.some((x) => x.text === "Resize pictures"));
+  await shot("designer-icons");
+
+  // The picture brings its icons along.
+  await designer.getByLabel("Name", { exact: true }).fill("Services");
+  await button("Save illustration").click();
+  await p.getByText("Saved Services.").waitFor();
+  const card = p.locator(".asset-card").filter({ hasText: "Services" });
+  const svg = await card.locator("img").evaluate(async (img) => {
+    await img.decode();
+    return (await fetch(img.src)).text();
+  });
+  assert.match(svg, /fill="#c8511b"|#c8511b/);
+  assert.doesNotMatch(svg, /\/library\//);
+  await shot("icons-saved");
+  const licenses = await p.evaluate(async () =>
+    (await fetch("/library/licenses.txt")).text(),
+  );
+  for (const name of ["lucide", "tabler", "ph", "simple-icons", "logos"])
+    assert.match(licenses, RegExp("@iconify-json/" + name + "\\b"));
   await button("Features").click();
 }

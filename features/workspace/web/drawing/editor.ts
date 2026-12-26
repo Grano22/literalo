@@ -74,6 +74,8 @@ export type Style = {
   /** How the text of new pieces is set, by what holds it. */
   letters: Record<"note" | "text" | "shape", Letters>;
   size: number;
+  /** The icon that is added next, and its label. */
+  part: { icon: string; tile?: string; name?: string };
   figure: string;
   route: Of<"link">["route"];
   heads: [boolean, boolean];
@@ -86,6 +88,7 @@ const styled = {
   note: ["fill", "letterColor", ...letters],
   pad: ["fill", "letterColor", ...letters],
   text: ["color", ...letters],
+  icon: ["color", "letterColor", ...letters],
   frame: [],
   link: ["color", "stroke", "dash", "route", "heads"],
 } as const;
@@ -121,6 +124,7 @@ export class Editor {
     stack: false,
     letters: { note: {}, text: {}, shape: {} },
     size: 20,
+    part: { icon: "lucide:server", tile: "#c2560c", name: "Server" },
     figure: "Shapes/Rectangle",
     route: "elbow",
     heads: [false, true],
@@ -268,6 +272,7 @@ export class Editor {
         const side = !x || !y;
         if (side && pieces.length > 1) continue;
         if (side && one.type === "text" && !x) continue;
+        if (side && one.type === "icon") continue;
         const way = Math.round((Math.atan2(y, x) * 180) / Math.PI + angle);
         const cursor = cursors[((Math.round(way / 45) % 4) + 4) % 4];
         handles.push({
@@ -571,6 +576,9 @@ export class Editor {
           if (look[key] !== undefined) next[key] = look[key];
           else if (key !== "fill" || piece.type === "shape") delete next[key];
         }
+      // The glyph on a tile stays white, so the tile takes the color.
+      if (piece.type === "icon" && piece.tile && look.color)
+        Object.assign(next, { tile: look.color, color: piece.color });
       const changed = next as Piece;
       return changed.type === "text" ? fitted(changed) : changed;
     });
@@ -593,7 +601,7 @@ export class Editor {
       }
       if (kind === "note" && fill) style.note = fill;
       if (kind === "shape" && "fill" in look) style.fill = fill;
-      if (kind !== "note" && size) style.size = size;
+      if (kind !== "note" && kind !== "icon" && size) style.size = size;
     }
     Object.assign(style, rest);
   }
@@ -952,17 +960,23 @@ export class Editor {
       : this.titled(this.frames.length + 1);
   }
   /** Puts a new piece into the middle of the view, without a pointer. */
-  insert(tool: "shape" | "note" | "text" | "frame") {
+  insert(
+    tool: "shape" | "note" | "text" | "frame" | "icon",
+    point = centerOf(this.view.box),
+  ) {
     this.use(tool);
-    const point = centerOf(this.view.box);
     const taken = this.scene.all().filter(isBoxed).map(centerOf);
     const near = (at: Point) =>
       Math.hypot(at.x - point.x, at.y - point.y) * this.view.scale < 12;
     // Beside what was inserted just before, so nothing is hidden.
-    while (taken.some(near)) {
-      point.x += 24 / this.view.scale;
-      point.y += 24 / this.view.scale;
-    }
+    const icon = tool === "icon";
+    while (taken.some(near))
+      point = icon
+        ? { x: point.x + 140, y: point.y }
+        : {
+            x: point.x + 24 / this.view.scale,
+            y: point.y + 24 / this.view.scale,
+          };
     const press = {
       point,
       points: [point],

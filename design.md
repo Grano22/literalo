@@ -74,7 +74,7 @@ It's default page if embedded binary started in the project dir, if not then `Pr
 
 The portfolio leads to the assets of the product: pictures, icons, fonts and documents. They are uploaded, fetched from a URL or imported from a ZIP file, and each keeps its license, author, source and origin. Assets with incomplete rights are marked.
 
-In the Illustration Designer people draw freely, and a correction model in the browser turns drawings into the figures, letters and signs they enabled. The designer is an endless board with shapes, notes, text, connectors and frames. Every correction can be changed later. Copied lists become many sticky notes at once, or a stack that gives them one by one. A format such as logo or diagram shows its boundary and sets the size of the picture. Illustrations are saved as SVG assets and can be edited again.
+In the Illustration Designer people draw freely, and a correction model in the browser turns drawings into the figures, letters and signs they enabled. The designer is an endless board with shapes, notes, text, connectors and frames. Every correction can be changed later. Copied lists become many sticky notes at once, or a stack that gives them one by one. Free icon sets and components for AWS, Google Cloud, Azure, Kubernetes and any architecture are at hand. A format such as logo or diagram shows its boundary and sets the size of the picture. Illustrations are saved as SVG assets and can be edited again.
 
 The Architecture section of the portfolio groups the diagrams that explain how the product is built: design, C4 model, behavior, data, infrastructure and other, including custom types. A diagram is an asset with a type. Pictures, PDF and text sources such as Mermaid or PlantUML are accepted.
 

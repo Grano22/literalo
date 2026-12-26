@@ -4,6 +4,7 @@ import { checkArchitecture } from "./architecture-smoke.mjs";
 import {
   checkArranging,
   checkDrawing,
+  checkIcons,
   checkKeys,
   checkNotes,
 } from "./drawing-smoke.mjs";
@@ -346,6 +347,7 @@ try {
     await checkArranging(p, shot);
     await checkKeys(p);
     await checkNotes(p, shot);
+    await checkIcons(p, shot);
     await checkArchitecture(p, shot);
     await click("Discussions");
     await create("+ New Discussion", "Ideas");

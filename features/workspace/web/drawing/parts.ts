@@ -8,6 +8,7 @@ const icons = {
   pen: "M4 20l5-1L21 7l-4-4L5 15z M14 6l4 4",
   shape: "M3 3h10v10H3z M21 16a5 5 0 1 1-10 0 5 5 0 0 1 10 0z",
   note: "M4 4h16v11l-5 5H4z M20 15h-5v5",
+  icon: "M12 3l2.6 5.6 6 .7-4.4 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.4 9.3l6-.7z",
   text: "M5 6V4h14v2 M12 4v16 M9 20h6",
   link: "M5 19 19 5 M11 5h8v8",
   frame: "M7 3v18 M17 3v18 M3 7h18 M3 17h18",

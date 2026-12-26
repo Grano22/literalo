@@ -35,6 +35,7 @@ export type ToolId =
   | "pen"
   | "shape"
   | "note"
+  | "icon"
   | "text"
   | "link"
   | "frame"
@@ -116,7 +117,7 @@ function pulled(piece: Boxed, handle: Handle, to: Point, keep: boolean): Boxed {
   if ((corner && keep) || (corner && piece.type === "text")) {
     const by = Math.max(width / piece.width, height / piece.height);
     [width, height] = [piece.width * by, piece.height * by];
-  } else if (piece.type === "note") {
+  } else if (piece.type === "note" || piece.type === "icon") {
     const by = hx ? width / piece.width : height / piece.height;
     [width, height] = [piece.width * by, piece.height * by];
   }
@@ -239,7 +240,7 @@ function select(editor: Editor): Tool {
           to = { x: point.x + x, y: point.y + y };
           editor.guides = guides;
         }
-        scene.live([pulled(one, handle, to, shift)]);
+        scene.live([pulled(one, handle, to, shift || one.type === "icon")]);
       };
     }
     const box = scene.bounds(pieces);
@@ -568,6 +569,27 @@ export const createTools = (editor: Editor): Record<ToolId, Tool> => {
           : { ...note, type: "note" };
       },
       () => !editor.style.stack,
+    ),
+    icon: box(
+      editor,
+      () => ({ width: 72, height: 72 }),
+      ({ x, y, width, height }, id) => {
+        const { icon, tile, name } = editor.style.part;
+        const side = Math.max(8, width, height);
+        return {
+          type: "icon",
+          id,
+          z: scene.get(id)?.z ?? scene.above(),
+          x,
+          y,
+          width: side,
+          height: side,
+          icon,
+          color: editor.style.color,
+          ...(tile && { tile }),
+          ...(name && { text: name }),
+        };
+      },
     ),
     text: {
       down() {},

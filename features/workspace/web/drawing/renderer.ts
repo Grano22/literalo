@@ -1,4 +1,5 @@
 import { cornersOf, type Box, type Point } from "./path";
+import { iconPicture, loadIcon } from "./icons";
 import { left, under } from "./pads";
 import { paintSheet, shade, Sheets } from "./peel";
 import {
@@ -12,6 +13,7 @@ import {
   type Of,
   type Piece,
 } from "./pieces";
+import { Pictures } from "./pictures";
 import type { Scene } from "./scene";
 import type { Guide } from "./snap";
 import { dashes } from "./svg";
@@ -40,6 +42,8 @@ export type Overlay = {
 type Area = { left: number; top: number; right: number; bottom: number };
 type Shown = { k: number; px: number; py: number };
 const accent = "#0f968b";
+const iconKey = ({ icon, color, tile }: Of<"icon">) =>
+  [icon, color, tile].join();
 
 /**
  * Paints on two layers. The lower one holds the pieces, repaints only what
@@ -61,6 +65,11 @@ export class Renderer {
   /** The piece whose text is being edited in a field above the board. */
   editing: number | null = null;
   sheets: Sheets;
+  pictures = new Pictures((keys) => {
+    for (const piece of this.scene.all())
+      if (piece.type === "icon" && keys.has(iconKey(piece)))
+        this.scene.repaint(piece.id);
+  });
   overlay: () => Overlay = () => ({ outlines: [], handles: [], guides: [] });
   /** Runs once per frame in which something changed. */
   painted = () => {};
@@ -104,6 +113,7 @@ export class Renderer {
   }
   stop() {
     cancelAnimationFrame(this.frame);
+    this.pictures.stop();
   }
   refresh = () => {
     this.frame ||= requestAnimationFrame(() => {
@@ -289,7 +299,14 @@ export class Renderer {
       if (words) this.words(context, piece, geometry);
     } else if (piece.type === "pad")
       this.stack(context, piece, geometry, words);
-    else if (piece.type === "text") {
+    else if (piece.type === "icon") {
+      const source = async () => {
+        const data = await loadIcon(piece.icon);
+        return data && iconPicture(data, piece);
+      };
+      this.picture(context, piece, iconKey(piece), source);
+      if (words) this.words(context, piece, geometry);
+    } else if (piece.type === "text") {
       if (words) this.words(context, piece, geometry);
     } else {
       context.fillStyle = "white";
@@ -299,6 +316,27 @@ export class Renderer {
       context.strokeRect(0, 0, width, height);
       if (words) this.write(context, geometry, 0, -14, "#506460", "left");
     }
+  }
+  private picture(
+    context: CanvasRenderingContext2D,
+    { width, height }: Boxed,
+    key: string,
+    source: () => Promise<string | undefined>,
+  ) {
+    const size = Math.max(width, height) * this.shown.k;
+    const picture = this.pictures.get(key, source, size);
+    if (picture) return context.drawImage(picture, 0, 0, width, height);
+    context.fillStyle = "#e6ecea";
+    context.fillRect(0, 0, width, height);
+    if (!this.pictures.failed(key)) return;
+    context.strokeStyle = "#8ea19a";
+    context.lineWidth = Math.max(1, Math.min(width, height) / 40);
+    context.beginPath();
+    context.moveTo(width * 0.3, height * 0.3);
+    context.lineTo(width * 0.7, height * 0.7);
+    context.moveTo(width * 0.7, height * 0.3);
+    context.lineTo(width * 0.3, height * 0.7);
+    context.stroke();
   }
   /** A stack of notes. While its top one is lifted, the next one shows. */
   private stack(
@@ -393,16 +431,7 @@ export class Renderer {
     geometry: Geometry,
   ) {
     if (!geometry.text.length) return;
-    const { align, x } = lettersAt(piece);
-    const color =
-      piece.type === "text"
-        ? piece.color
-        : (piece.letterColor ??
-          readable(geometry.closed ? piece.fill : undefined));
-    const middle =
-      piece.type === "pad"
-        ? (piece.height * (1 + strip)) / 2
-        : piece.height / 2;
+    const { align, x, middle, color } = lettersAt(piece, geometry);
     this.write(context, geometry, x, middle, color, align, false, piece);
   }
   private outline(

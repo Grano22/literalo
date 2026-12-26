@@ -21,6 +21,7 @@ import { toBase64 } from "../assets/staging";
 import { label } from "../labels";
 import { Workspace } from "../workspace";
 import { BulkNotes, type Bulk } from "./bulk";
+import type { Part } from "./catalog";
 import { Editor, type Edge, type Letters, type Look } from "./editor";
 import {
   figureOf,
@@ -32,11 +33,13 @@ import {
 } from "./figures";
 import { fontRules } from "./fonts";
 import { formatOf, formats } from "./formats";
+import { IconPanel, partType } from "./icon-panel";
+import { loadIcon } from "./icons";
 import { LetterFields } from "./letters";
 import { Minimap } from "./minimap";
 import { Figures, Icon, Swatches, type IconName } from "./parts";
 import { boundsOf } from "./path";
-import { lettersAt, readable, spaceOf, strip, type Piece } from "./pieces";
+import { lettersAt, spaceOf, toWorld, type Piece } from "./pieces";
 import { listen } from "./pointer";
 import type { Found } from "./recognize";
 import { fromSvg, read, toSvg, type Board } from "./svg";
@@ -65,6 +68,7 @@ type Menu =
     DiagramFields,
     Figures,
     Icon,
+    IconPanel,
     LetterFields,
     License,
     Swatches,
@@ -102,6 +106,12 @@ export class Designer implements OnInit, OnDestroy {
     { id: "shape", name: $localize`Shape`, icon: "shape", key: "S" },
     { id: "link", name: $localize`Connector`, icon: "link", key: "L" },
     { id: "note", name: $localize`Sticky note`, icon: "note", key: "N" },
+    {
+      id: "icon",
+      name: $localize`Icons and components`,
+      icon: "icon",
+      key: "I",
+    },
     { id: "text", name: $localize`Text`, icon: "text", key: "T" },
     { id: "frame", name: $localize`Frame`, icon: "frame", key: "F" },
     { id: "eraser", name: $localize`Eraser`, icon: "eraser", key: "E" },
@@ -210,6 +220,12 @@ export class Designer implements OnInit, OnDestroy {
   menu = signal<Menu | null>(null);
   /** The options of the current tool. */
   panel = signal(true);
+  /** Icons stay at hand, because most drawings need several. */
+  library = signal(false);
+  options = computed(() => {
+    const { tool } = this.ui();
+    return tool === "select" && this.library() ? "icon" : tool;
+  });
   recognizing = signal(false);
   grid = signal("dots");
   snapping = signal(false);
@@ -282,6 +298,7 @@ export class Designer implements OnInit, OnDestroy {
       repaint(areas);
       this.keepSoon();
     };
+    editor.style.part.name = label("Server");
     editor.titled = (count) => $localize`Frame ${count}:count:`;
     editor.corrected = (name) =>
       this.message.set(
@@ -412,9 +429,16 @@ export class Designer implements OnInit, OnDestroy {
       auto: !of("shape", "text"),
       stack: single && one.type === "pad" ? one : undefined,
       lined: of("shape", "link"),
-      colored: of("shape", "link", "text"),
+      // Logos have their own colors.
+      colored: pieces.some(
+        (x) =>
+          x.type === "shape" ||
+          x.type === "link" ||
+          x.type === "text" ||
+          (x.type === "icon" && !x.icon.startsWith("logos:")),
+      ),
       filled: of("shape", "note", "pad"),
-      worded: of("shape", "text", "note", "pad"),
+      worded: of("shape", "text", "note", "pad", "icon"),
       letters: {
         font: find("font"),
         bold: find("bold"),
@@ -425,7 +449,7 @@ export class Designer implements OnInit, OnDestroy {
       } as Letters,
       linked: of("link"),
       boxes: pieces.filter((x) => x.type !== "link").length,
-      color: find("color") as string | undefined,
+      color: (find("tile") ?? find("color")) as string | undefined,
       fill: find("fill") as string | undefined,
       stroke: find("stroke"),
       dash: find("dash"),
@@ -472,7 +496,7 @@ export class Designer implements OnInit, OnDestroy {
       y = geometry.middle!.y - high / 2;
       wrap = false;
     } else if (piece.type === "text" || piece.type === "frame") {
-      align = piece.type === "text" ? lettersAt(piece).align : "left";
+      align = (piece.type === "text" && piece.align) || "left";
       wrap = piece.type === "text" && !!piece.fixed;
       width = wrap ? piece.width : Math.max(piece.width, size * 3) + size;
       x = piece.x;
@@ -481,13 +505,12 @@ export class Designer implements OnInit, OnDestroy {
       angle = piece.type === "text" && wrap ? (piece.angle ?? 0) : 0;
     } else {
       width = spaceOf(piece) + 2;
-      x = piece.x + (piece.width - width) / 2;
-      y = piece.y + (piece.height - high) / 2;
-      if (piece.type === "pad") y += (piece.height * strip) / 2;
-      align = lettersAt(piece).align;
+      const at = lettersAt(piece, geometry);
+      const center = toWorld(piece, { x: piece.width / 2, y: at.middle });
+      x = center.x - width / 2;
+      y = center.y - high / 2;
+      ({ align, color } = at);
       angle = piece.angle ?? 0;
-      color =
-        piece.letterColor ?? readable(geometry.closed ? piece.fill : undefined);
     }
     const at = view.toScreen({ x, y });
     const letters = "font" in piece || "bold" in piece || "italic" in piece;
@@ -519,6 +542,8 @@ export class Designer implements OnInit, OnDestroy {
     const words = piece.text?.replace(/\s+/g, " ").slice(0, 40);
     if (piece.type === "text") return words || $localize`Text`;
     if (piece.type === "frame") return words || $localize`Frame`;
+    if (piece.type === "icon")
+      return words || piece.icon.split(":")[1].replaceAll("-", " ");
     const figure = piece.type === "shape" && figureOf(piece.figure);
     const name = figure
       ? label(figure.name)
@@ -535,6 +560,7 @@ export class Designer implements OnInit, OnDestroy {
   use(tool: ToolId) {
     const same = this.editor.tool === tool;
     this.panel.set(!same || !this.panel());
+    this.library.set(tool === "icon" && this.panel());
     this.menu.set(null);
     this.message.set("");
     this.editor.use(tool);
@@ -566,6 +592,27 @@ export class Designer implements OnInit, OnDestroy {
   pickShape(figure: Figure) {
     this.set({ figure: figure.id });
   }
+  pickPart(part: Part) {
+    this.set({ part });
+    this.editor.use("icon");
+  }
+  insertPart(part: Part, point?: { x: number; y: number }) {
+    this.set({ part });
+    this.editor.insert("icon", point);
+  }
+  dragged(event: DragEvent) {
+    if (!event.dataTransfer?.types.includes(partType)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  }
+  dropped(event: DragEvent) {
+    const part = event.dataTransfer?.getData(partType);
+    if (!part) return;
+    event.preventDefault();
+    const { left, top } = this.stage().nativeElement.getBoundingClientRect();
+    const at = { x: event.clientX - left, y: event.clientY - top };
+    this.insertPart(JSON.parse(part), this.editor.view.toWorld(at));
+  }
   isShape = computed(() => {
     const { figure } = this.ui().style;
     this.revision();
@@ -593,7 +640,7 @@ export class Designer implements OnInit, OnDestroy {
     this.message.set($localize`Notes added: ${texts.length}:count:`);
     this.focus();
   }
-  insert(tool: "shape" | "note" | "text" | "frame") {
+  insert(tool: "shape" | "note" | "text" | "frame" | "icon") {
     this.editor.insert(tool);
     if (tool === "shape" || tool === "frame") this.focus();
   }
@@ -762,7 +809,10 @@ export class Designer implements OnInit, OnDestroy {
       if (this.menu()) this.menu.set(null);
       else if (!editor.cancel()) {
         if (editor.selection.size) editor.select([]);
-        else editor.use("select");
+        else {
+          editor.use("select");
+          this.library.set(false);
+        }
       }
       this.message.set("");
       return this.focus();
@@ -843,7 +893,7 @@ export class Designer implements OnInit, OnDestroy {
     const { tool } = this.editor;
     if (tool === "shape" || tool === "note" || tool === "text")
       this.insert(tool);
-    if (tool === "frame") this.insert(tool);
+    if (tool === "frame" || tool === "icon") this.insert(tool);
   }
   private step(way: 1 | -1, add: boolean) {
     if (this.editor.tool !== "select") this.editor.use("select");
@@ -940,6 +990,15 @@ export class Designer implements OnInit, OnDestroy {
     }
     this.busy.set(true);
     const pieces = scene.all();
+    try {
+      await Promise.all(
+        pieces.flatMap((x) => (x.type === "icon" ? loadIcon(x.icon) : [])),
+      );
+    } catch {
+      this.busy.set(false);
+      this.problem.set($localize`Some icons could not be loaded. Try again.`);
+      return;
+    }
     const rules = await fontRules(
       pieces.flatMap((x) =>
         "font" in x ? { ...x, text: scene.geometry(x.id).text.join(" ") } : [],

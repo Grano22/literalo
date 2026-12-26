@@ -126,7 +126,12 @@
     <button class="primary" [disabled]="busy()" i18n>Save illustration</button>
   </form>
 
-  <div #stage [class]="'board-stage grid-' + grid()">
+  <div
+    #stage
+    [class]="'board-stage grid-' + grid()"
+    (dragover)="dragged($event)"
+    (drop)="dropped($event)"
+  >
     <canvas #base></canvas>
     <canvas
       #top
@@ -187,7 +192,7 @@
     </div>
 
     @if (panel()) {
-      @switch (state.tool) {
+      @switch (options()) {
         @case ("pen") {
           <section class="board-options" aria-label="Pen" i18n-aria-label>
             <div class="choices" role="group" aria-label="Kind" i18n-aria-label>
@@ -346,6 +351,20 @@
                 (change)="setLetters($event)"
               />
             </details>
+          </section>
+        }
+        @case ("icon") {
+          <section
+            class="board-options"
+            aria-label="Icons and components"
+            i18n-aria-label
+          >
+            <lit-icon-panel
+              [chosen]="state.style.part"
+              [color]="state.style.color"
+              (pick)="pickPart($event)"
+              (insert)="insertPart($event)"
+            />
           </section>
         }
         @case ("link") {

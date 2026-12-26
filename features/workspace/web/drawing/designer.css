@@ -379,9 +379,58 @@ dl.board-pop dd {
   font-size: 13px;
   padding: 6px 4px;
 }
-lit-letters {
+lit-letters,
+lit-icon-panel {
   display: grid;
   gap: 12px;
+}
+lit-icon-panel .form-input,
+lit-icon-panel .form-select {
+  width: 100%;
+  font-size: 14px;
+  padding-block: 7px;
+}
+.part-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 4px;
+  max-height: 46dvh;
+  overflow: auto;
+}
+.part-list.named {
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+}
+.part-list button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  border-color: transparent;
+  color: inherit;
+  cursor: grab;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  padding: 5px 2px;
+}
+.part-list img {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+.part-license {
+  color: #086658;
+  font-size: 13px;
+  text-decoration: underline;
+}
+.part-gap {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: #e6ecea;
 }
 .figure-group lit-letters {
   margin-top: 10px;

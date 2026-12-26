@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { figureOf } from "./figures";
+import { iconPattern } from "./icons";
 import { connect } from "./links";
 import {
   boundsOf,
@@ -111,6 +112,20 @@ const piece = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     ...box,
+    type: z.literal("icon"),
+    icon: z.string().regex(iconPattern),
+    /** Only icons of one color take it. */
+    color: color.optional(),
+    /** A colored square behind the icon, which is white then. */
+    tile: color.optional(),
+    /** The label below. */
+    text: words.optional(),
+    size: size.optional(),
+    ...letters,
+    letterColor,
+  }),
+  z.strictObject({
+    ...box,
     type: z.literal("frame"),
     text: words.optional(),
   }),
@@ -162,6 +177,7 @@ const room: Record<string, number> = {
 /** How wide the text of a piece may get before it breaks. */
 export function spaceOf(piece: Boxed) {
   if (piece.type === "note" || piece.type === "pad") return piece.width * 0.86;
+  if (piece.type === "icon") return Math.max(110, piece.width * 1.7);
   if (piece.type !== "shape") return piece.width;
   const part = room[figureOf(piece.figure)?.name ?? ""] ?? 0.88;
   return Math.max(piece.width * part, 20);
@@ -169,13 +185,28 @@ export function spaceOf(piece: Boxed) {
 /** The part of a stack that is glued. Here it is moved, not torn. */
 export const strip = 0.14;
 /** Where the lines of a text start, end or have their middle. */
-export function lettersAt(piece: Exclude<Boxed, { type: "frame" }>) {
+export function lettersAt(
+  piece: Exclude<Boxed, { type: "frame" }>,
+  geometry: Geometry,
+) {
   const text = piece.type === "text";
+  const { width, height } = piece;
   const align: Align = piece.align ?? (text ? "left" : "center");
-  const edge = text ? 0 : (piece.width - spaceOf(piece)) / 2;
-  const x = { left: edge, center: piece.width / 2, right: piece.width - edge };
-  return { align, x: x[align] };
+  const edge = text ? 0 : (width - spaceOf(piece)) / 2;
+  const x = { left: edge, center: width / 2, right: width - edge }[align];
+  let middle = height / 2;
+  if (piece.type === "pad") middle += (height * strip) / 2;
+  if (piece.type === "icon") middle = height + 6 + highOf(geometry) / 2;
+  const color =
+    piece.type === "text"
+      ? piece.color
+      : (piece.letterColor ??
+        readable(geometry.closed && "fill" in piece ? piece.fill : undefined));
+  return { align, x, middle, color };
 }
+/** The height of the text, or of one line while there is none. */
+const highOf = ({ text, size }: Geometry) =>
+  Math.max(1, text.length) * size * lineHeight;
 function build(piece: Boxed): Geometry {
   // Measured again once the font is there.
   if (piece.type !== "frame" && piece.font)
@@ -194,6 +225,9 @@ function build(piece: Boxed): Geometry {
   } else if (piece.type === "note" || piece.type === "pad") {
     const high = height * (piece.type === "note" ? 0.86 : 1 - strip * 2.4);
     size = piece.size ?? largest(words, spaceOf(piece), high, piece);
+    if (words) text = wrap(words, spaceOf(piece), size, piece);
+  } else if (piece.type === "icon") {
+    size = piece.size ?? 15;
     if (words) text = wrap(words, spaceOf(piece), size, piece);
   } else if (piece.type === "text") {
     size = piece.size;
@@ -264,6 +298,25 @@ export function inkOf(piece: Piece, geometry: Geometry): Box {
   if (piece.type === "frame") {
     const box = grown(outerOf(piece), 2);
     return { ...box, y: box.y - 30, height: box.height + 30 };
+  }
+  if (piece.type === "icon" && high) {
+    // The label is wider than the icon and lies below it.
+    const wide = Math.max(
+      piece.width,
+      ...geometry.text.map((x) => textWidth(x, geometry.size, piece)),
+    );
+    const { x, y, width, height } = piece;
+    const whole = {
+      x: x - (spaceOf(piece) - width) / 2 - 2,
+      y,
+      width: Math.max(wide, spaceOf(piece)) + 4,
+      height: height + high + 10,
+    };
+    const center = centerOf(piece);
+    return grown(
+      boundsOf(cornersOf(whole).map((x) => rotate(x, center, piece.angle))),
+      2,
+    );
   }
   const over = Math.max(0, (high - piece.height) / 2);
   const edge =

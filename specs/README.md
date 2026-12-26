@@ -37,3 +37,4 @@
 | [032 Architecture diagrams](032-architecture.md) | Implemented |
 | [033 Board editor](033-board-editor.md) | Implemented |
 | [034 Sticky notes](034-sticky-notes.md) | Implemented |
+| [035 Icons and architecture components](035-icons-and-components.md) | Implemented |
