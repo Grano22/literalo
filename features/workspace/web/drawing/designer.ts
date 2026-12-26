@@ -1,4 +1,5 @@
 import {
+  afterEveryRender,
   Component,
   computed,
   effect,
@@ -17,48 +18,59 @@ import { DiagramFields } from "../assets/diagram";
 import { License } from "../assets/license";
 import { fileAddress } from "../assets/preview";
 import { toBase64 } from "../assets/staging";
-import { label, spoken } from "../labels";
+import { label } from "../labels";
 import { Workspace } from "../workspace";
+import { Editor, type Edge, type Look } from "./editor";
 import {
-  boxOf,
-  cluster,
-  corrected,
-  drawing,
-  fromSvg,
-  inserted,
-  moved,
-  paper,
-  resize,
-  toSvg,
-  type Shape,
-} from "./drawing";
-import { figures, groups, type Figure, type Group } from "./figures";
-import type { Point } from "./path";
-import { Renderer } from "./renderer";
-import { Scene } from "./scene";
-import { createTools, type ToolId } from "./tools";
-import { limit, recognize, type Found } from "./recognize";
+  figureOf,
+  figures,
+  groups,
+  more,
+  type Figure,
+  type Group,
+} from "./figures";
+import { formatOf, formats } from "./formats";
+import { Minimap } from "./minimap";
+import { Figures, Icon, Swatches, type IconName } from "./parts";
+import { boundsOf } from "./path";
+import { readable, spaceOf, type Piece } from "./pieces";
+import { listen } from "./pointer";
+import type { Found } from "./recognize";
+import { fromSvg, read, toSvg, type Board } from "./svg";
+import { lineHeight, textWidth } from "./text";
+import type { ToolId } from "./tools";
 
-type Stroke = { id: number; points: Point[] };
-/** A correction that can still be changed. */
-type Correction = {
-  id: number;
-  strokes: Point[][];
-  original: Shape[];
-  chosen: string;
-  options: Found[];
-};
 const remembered = "literalo-figures";
+const looks = "literalo-board";
+const clip = "application/x-literalo";
 const preset = figures.filter((x) => x.group === "Shapes").map((x) => x.id);
+type Menu =
+  | "figure"
+  | "color"
+  | "fill"
+  | "line"
+  | "size"
+  | "align"
+  | "grid"
+  | "details"
+  | "help";
 
 @Component({
   selector: "lit-designer",
-  imports: [DiagramFields, License],
+  imports: [DiagramFields, Figures, Icon, License, Swatches],
   templateUrl: "./designer.html",
-  host: { "(keydown)": "shortcut($event)", "(window:pagehide)": "keep()" },
+  host: {
+    "(keydown)": "key($event)",
+    "(keyup)": "released($event)",
+    "(document:copy)": "copy($event)",
+    "(document:cut)": "copy($event, true)",
+    "(document:paste)": "paste($event)",
+    "(window:pagehide)": "keep()",
+  },
 })
 export class Designer implements OnInit, OnDestroy {
   private store = inject(Workspace);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   project = input.required<Item>();
   /** The illustration to change. Without it a new one is drawn. */
   asset = input<Item>();
@@ -66,38 +78,66 @@ export class Designer implements OnInit, OnDestroy {
   diagram = model<Item["data"]>({});
   saved = output<string>();
   closed = output();
+
   label = label;
-  spoken = spoken;
   figures = figures;
   groups = groups;
-  tools: { id: ToolId; name: string; icon: string }[] = [
-    {
-      id: "pen",
-      name: $localize`Pen`,
-      icon: "M4 20l5-1L21 7l-4-4L5 15z M14 6l4 4",
-    },
-    {
-      id: "select",
-      name: $localize`Select`,
-      icon: "M5 3l14 8-6 2-2 6z",
-    },
-    { id: "text", name: $localize`Text`, icon: "M5 6V4h14v2 M12 4v16 M9 20h6" },
-    {
-      id: "eraser",
-      name: $localize`Eraser`,
-      icon: "M8 20 3 15 14 4l7 7-9 9z M8 9l8 8 M8 20h13",
-    },
+  more = more;
+  formats = formats;
+  tools: { id: ToolId; name: string; icon: IconName; key: string }[] = [
+    { id: "select", name: $localize`Select`, icon: "select", key: "V" },
+    { id: "hand", name: $localize`Move the view`, icon: "hand", key: "H" },
+    { id: "pen", name: $localize`Pen`, icon: "pen", key: "P" },
+    { id: "shape", name: $localize`Shape`, icon: "shape", key: "S" },
+    { id: "link", name: $localize`Connector`, icon: "link", key: "L" },
+    { id: "note", name: $localize`Sticky note`, icon: "note", key: "N" },
+    { id: "text", name: $localize`Text`, icon: "text", key: "T" },
+    { id: "frame", name: $localize`Frame`, icon: "frame", key: "F" },
+    { id: "eraser", name: $localize`Eraser`, icon: "eraser", key: "E" },
   ];
   widths = [
+    { value: 1.5, name: $localize`Fine` },
     { value: 3, name: $localize`Thin` },
     { value: 6, name: $localize`Medium` },
     { value: 12, name: $localize`Thick` },
-    { value: 24, name: $localize`Marker` },
   ];
-  fills = [
-    { value: 0, name: $localize`Empty` },
-    { value: 0.2, name: $localize`Light` },
-    { value: 1, name: $localize`Solid` },
+  dashes = [
+    { value: undefined, name: $localize`Solid` },
+    { value: "dashed" as const, name: $localize`Dashed` },
+    { value: "dotted" as const, name: $localize`Dotted` },
+  ];
+  sizes = [
+    { value: 14, name: $localize`Small` },
+    { value: 20, name: $localize`Medium` },
+    { value: 32, name: $localize`Large` },
+    { value: 56, name: $localize`Huge` },
+  ];
+  routes: { value: "straight" | "curved" | "elbow"; name: string }[] = [
+    { value: "elbow", name: $localize`Right angles` },
+    { value: "curved", name: $localize`Curved` },
+    { value: "straight", name: $localize`Straight` },
+  ];
+  grids = [
+    { value: "dots", name: $localize`Dots` },
+    { value: "lines", name: $localize`Lines` },
+    { value: "none", name: $localize`No grid` },
+  ];
+  edges: { edge: Edge; name: string }[] = [
+    { edge: "left", name: $localize`Align left` },
+    { edge: "center", name: $localize`Align centers` },
+    { edge: "right", name: $localize`Align right` },
+    { edge: "top", name: $localize`Align top` },
+    { edge: "middle", name: $localize`Align middles` },
+    { edge: "bottom", name: $localize`Align bottom` },
+  ];
+  notes = [
+    { value: "#fff1a1", name: $localize`Yellow` },
+    { value: "#ffd8a8", name: $localize`Orange` },
+    { value: "#ffc9d6", name: $localize`Pink` },
+    { value: "#dccfff", name: $localize`Purple` },
+    { value: "#bfe0ff", name: $localize`Blue` },
+    { value: "#b7ecd7", name: $localize`Green` },
+    { value: "#e4eae7", name: $localize`Gray` },
   ];
   private own = [
     { value: "#17302a", name: $localize`Ink` },
@@ -107,6 +147,8 @@ export class Designer implements OnInit, OnDestroy {
     { value: "#b3263f", name: $localize`Red` },
     { value: "#c65d00", name: $localize`Orange` },
     { value: "#e2b100", name: $localize`Yellow` },
+    { value: "#6b7f79", name: $localize`Gray` },
+    { value: "#ffffff", name: $localize`White` },
   ];
   colors = computed(() => {
     const brand = (this.project().styleGuide ?? []).flatMap((entry) =>
@@ -123,45 +165,62 @@ export class Designer implements OnInit, OnDestroy {
       (x, i, all) => all.findIndex((y) => y.value === x.value) === i,
     );
   });
-  tool = signal<ToolId>("pen");
-  color = signal("#17302a");
-  width = signal(6);
-  fill = signal(0);
-  words = signal("");
-  private scene = new Scene();
-  private renderer!: Renderer;
-  private handlers!: ReturnType<typeof createTools>;
-  /** Counts the changes of the scene, which itself knows no signals. */
+  /** Light colors keep text readable, so they come first. */
+  fills = computed(() => [
+    ...this.notes.map((x) => ({
+      ...x,
+      name: $localize`Light ${x.name}:color:`,
+    })),
+    ...this.colors(),
+  ]);
+  shortcuts: [string, string][] = [
+    ["⌘/Ctrl Z, ⇧ Z", $localize`Undo, redo`],
+    ["⌘/Ctrl C, X, V, D", $localize`Copy, cut, paste, duplicate`],
+    ["⌘/Ctrl A", $localize`Select everything`],
+    ["⌘/Ctrl G, ⇧ G", $localize`Group, ungroup`],
+    ["Page Up, Page Down", $localize`Step through objects, with ⇧ add them`],
+    ["← ↑ → ↓", $localize`Move, with ⇧ in small steps, or move the view`],
+    ["+, −", $localize`Resize the selection`],
+    [", .", $localize`Turn the selection`],
+    ["[, ]", $localize`To the back, to the front`],
+    ["Enter", $localize`Write in the object`],
+    ["Delete", $localize`Delete`],
+    ["Space", $localize`Hold and drag to move the view`],
+    ["⌘/Ctrl +, −, 0", $localize`Zoom in, out, 100%`],
+    ["⇧ 1, ⇧ 2", $localize`Fit everything, fit the selection`],
+    ["⌥/Alt", $localize`Drag a copy`],
+    ["⌘/Ctrl", $localize`Drag without snapping`],
+  ];
+
+  private editor!: Editor;
+  private minimap!: Minimap;
+  private input!: ReturnType<typeof listen>;
+  /** Counts the changes of the editor, which itself knows no signals. */
   private revision = signal(0);
-  private read = <T>(value: () => T) =>
-    computed(() => (this.revision(), value()));
-  size = this.read(() => this.scene.size);
-  canUndo = this.read(() => this.scene.canUndo);
-  canRedo = this.read(() => this.scene.canRedo);
-  selected = signal<number | null>(null);
-  /** Names the selected shape for people who cannot see the frame. */
-  chosen = computed(() => {
+  ui = computed(() => {
     this.revision();
-    const shape = this.scene.get(this.selected());
-    if (!shape) return "";
-    const place = this.scene.all().indexOf(shape) + 1;
-    return $localize`${this.nameOf(shape)}:shape: · ${place}:place: of ${this.scene.size}:count:`;
+    return this.describe();
   });
+  menu = signal<Menu | null>(null);
+  /** The options of the current tool. */
+  panel = signal(true);
+  recognizing = signal(false);
+  grid = signal("dots");
+  snapping = signal(false);
   correcting = signal(true);
   enabled = signal<ReadonlySet<string>>(new Set(preset));
-  correction = signal<Correction | null>(null);
   title = signal("");
   license = signal("Own work");
   problem = signal("");
   message = signal("");
   busy = signal(false);
+  private stage = viewChild.required<ElementRef<HTMLElement>>("stage");
   private base = viewChild.required<ElementRef<HTMLCanvasElement>>("base");
   private top = viewChild.required<ElementRef<HTMLCanvasElement>>("top");
+  private map = viewChild.required<ElementRef<HTMLCanvasElement>>("map");
+  private field = viewChild<ElementRef<HTMLTextAreaElement>>("field");
   private resized = new ResizeObserver(() => this.fit());
-  private pending: Stroke[] = [];
-  private timer?: ReturnType<typeof setTimeout>;
   private keeping?: ReturnType<typeof setTimeout>;
-  private drawing = false;
   private ready = false;
   private get draft() {
     return "literalo-drawing-" + (this.asset()?.id ?? this.project().id);
@@ -174,342 +233,628 @@ export class Designer implements OnInit, OnDestroy {
         new Set(figures.map((x) => x.id).filter((id) => ids.includes(id))),
       );
     } catch {}
+    try {
+      const { grid, snapping } = JSON.parse(localStorage.getItem(looks)!);
+      if (this.grids.some((x) => x.value === grid)) this.grid.set(grid);
+      this.snapping.set(snapping === true);
+    } catch {}
     effect(() => {
-      const value = { on: this.correcting(), ids: [...this.enabled()] };
+      const figures = { on: this.correcting(), ids: [...this.enabled()] };
+      const look = { grid: this.grid(), snapping: this.snapping() };
+      this.editor.correcting = figures.on;
+      this.editor.enabled = this.enabled();
+      this.editor.snapping = look.snapping;
       try {
-        localStorage.setItem(remembered, JSON.stringify(value));
+        localStorage.setItem(remembered, JSON.stringify(figures));
+        localStorage.setItem(looks, JSON.stringify(look));
       } catch {}
+    });
+    // A button that disappears takes the focus along, and the keys with it.
+    afterEveryRender(() => {
+      if (document.activeElement === document.body) this.focus();
+    });
+    effect(() => {
+      const field = this.field()?.nativeElement;
+      field?.focus();
+      field?.select();
     });
   }
   async ngOnInit() {
-    const { scene } = this;
-    this.renderer = new Renderer(
-      this.base().nativeElement,
-      this.top().nativeElement,
-      scene,
-    );
+    const top = this.top().nativeElement;
+    const editor = new Editor(this.base().nativeElement, top);
+    this.editor = editor;
+    this.minimap = new Minimap(this.map().nativeElement, editor);
+    this.input = listen(top, editor);
+    const { scene } = editor;
     const repaint = scene.changed;
     scene.changed = (areas) => {
       repaint(areas);
-      this.revision.update((n) => n + 1);
       this.keepSoon();
     };
-    this.handlers = createTools({
-      scene,
-      renderer: this.renderer,
-      style: () => ({
-        color: this.color(),
-        width: this.width(),
-        fill: this.fill(),
-      }),
-      selected: this.selected,
-      select: (id) => this.select(id),
-      drawn: (id, points) => this.drawn(id, points),
-      write: (point) => this.write(point),
-      slack: 12,
-    });
-    this.resized.observe(this.base().nativeElement);
+    editor.titled = (count) => $localize`Frame ${count}:count:`;
+    editor.corrected = (name) =>
+      this.message.set(
+        name
+          ? $localize`Corrected to ${label(name)}:figure:`
+          : $localize`Your drawing stays. Choose a figure to change it.`,
+      );
+    let chosen = editor.selection;
+    editor.changed = () => {
+      this.follow();
+      this.minimap.update();
+      this.input.cursor();
+      if (editor.selection !== chosen) {
+        chosen = editor.selection;
+        if (this.menu() !== "details") this.menu.set(null);
+      }
+      this.revision.update((n) => n + 1);
+    };
+    this.fit();
+    this.resized.observe(this.stage().nativeElement);
+    if (this.stage().nativeElement.clientWidth < 700) this.panel.set(false);
+    // A diagram has a usual size. Other pictures get one only by choice.
+    if (this.diagram()["Diagram type"]) editor.setFormat(formatOf("Diagram"));
     const asset = this.asset();
     if (asset) {
       this.title.set(asset.title);
       const text = await fetch(fileAddress(asset))
         .then((response) => (response.ok ? response.text() : ""))
         .catch(() => "");
-      const shapes = fromSvg(text);
-      if (!shapes) {
+      const board = fromSvg(text);
+      if (!board) {
         this.problem.set(
           $localize`This picture cannot be edited here. Only illustrations drawn in Literalo can.`,
         );
         return;
       }
-      this.scene.load(shapes);
+      this.unfold(board);
+      editor.use("select");
     }
     try {
       const kept = sessionStorage.getItem(this.draft);
       if (kept) {
-        this.scene.load(drawing.parse(JSON.parse(kept)));
+        const board = read(JSON.parse(kept));
+        this.unfold(board);
+        this.unsaved = true;
+        if (board.pieces.length) editor.use("select");
         this.message.set($localize`Your unsaved drawing is back.`);
       }
     } catch {}
+    // Only now the page around the board has its size.
+    await new Promise(requestAnimationFrame);
+    this.fit();
+    editor.fit();
     this.ready = true;
+  }
+  private unfold({ pieces, format, region }: Board) {
+    this.editor.scene.load(pieces);
+    this.editor.format = format;
+    if (region) this.editor.region = region;
   }
   ngOnDestroy() {
     this.keep();
-    clearTimeout(this.timer);
     this.resized.disconnect();
-    this.renderer.stop();
+    this.input.stop();
+    this.minimap.stop();
+    this.editor.stop();
   }
   private fit() {
-    this.renderer.resize(
-      this.base().nativeElement.clientWidth,
-      Math.min(devicePixelRatio, 2),
+    const { clientWidth, clientHeight } = this.stage().nativeElement;
+    if (!clientWidth) return;
+    const ratio = Math.min(devicePixelRatio, 2);
+    this.editor.renderer.resize(clientWidth, clientHeight, ratio);
+  }
+  /** The grid is a background that follows the view. */
+  private follow() {
+    const { view, step } = this.editor;
+    let size = step * view.scale;
+    while (size < 13) size *= 2;
+    const { style } = this.stage().nativeElement;
+    style.backgroundSize = `${size}px ${size}px`;
+    // Half a step, because a dot sits in the middle of its tile.
+    const at = (place: number) => -place * view.scale - size / 2;
+    style.backgroundPosition = `${at(view.x)}px ${at(view.y)}px`;
+  }
+
+  /** Everything the page shows about the editor. */
+  private describe() {
+    const { editor } = this;
+    const { scene, view, tool, style, pieces, busy } = editor;
+    const of = <T extends Piece["type"]>(...types: T[]) =>
+      pieces.some((x) => (types as string[]).includes(x.type));
+    const find = <K extends string>(key: K) => {
+      const piece = pieces.find((x) => key in x) as
+        Record<K, unknown> | undefined;
+      return piece?.[key];
+    };
+    const [one] = pieces;
+    const single = pieces.length === 1;
+    const locked = pieces.some((x) => x.locked);
+    const frame = editor.frame();
+    const box = frame && boundsOf(frame.corners.map(view.toScreen));
+    const correctable = editor.correctable;
+    const shown = new Set(
+      correctable.map((x) => (x.type === "shape" ? x.figure : "link")),
     );
-  }
-  /** Writing the whole drawing is slow, so it waits for a pause. */
-  private keepSoon() {
-    if (this.ready) this.keeping ??= setTimeout(() => this.keep(), 500);
-  }
-  keep() {
-    if (!this.keeping) return;
-    clearTimeout(this.keeping);
-    this.keeping = undefined;
-    try {
-      sessionStorage.setItem(this.draft, JSON.stringify(this.scene.all()));
-    } catch {}
-  }
-  private step(run: () => void) {
-    this.settle();
-    run();
-    this.correction.set(null);
-    this.message.set("");
-    this.select(this.selected());
-  }
-  undo() {
-    this.step(() => this.scene.undo());
-  }
-  redo() {
-    this.step(() => this.scene.redo());
-  }
-  use(tool: ToolId) {
-    this.settle();
-    this.tool.set(tool);
-    this.select(null);
-  }
-  private select(id: number | null) {
-    const shape = this.scene.get(id);
-    this.selected.set(shape ? id : null);
-    this.renderer.select(shape && boxOf(shape));
-  }
-  private at({ clientX, clientY }: PointerEvent, box: DOMRect): Point {
-    const scale = paper.width / box.width;
-    return { x: (clientX - box.left) * scale, y: (clientY - box.top) * scale };
-  }
-  down(event: PointerEvent) {
-    if (event.button || !event.isPrimary) return;
-    const canvas = this.top().nativeElement;
-    canvas.setPointerCapture(event.pointerId);
-    clearTimeout(this.timer);
-    this.message.set("");
-    this.drawing = true;
-    this.handlers[this.tool()].down(
-      this.at(event, canvas.getBoundingClientRect()),
-    );
-  }
-  drag(event: PointerEvent) {
-    if (!this.drawing) return;
-    const box = this.top().nativeElement.getBoundingClientRect();
-    // Pens report more often than the screen is painted.
-    const events = event.getCoalescedEvents?.() ?? [];
-    this.handlers[this.tool()].drag?.(
-      (events.length ? events : [event]).map((e) => this.at(e, box)),
-    );
-  }
-  up() {
-    if (!this.drawing) return;
-    this.drawing = false;
-    this.handlers[this.tool()].up?.();
-  }
-  private drawn(id: number, points: Point[]) {
-    if (!this.correcting()) return;
-    this.pending.push({ id, points });
-    this.timer = setTimeout(() => this.settle(), 700);
-  }
-  delete(id: number) {
-    const before = this.scene.get(id);
-    if (before) this.scene.commit([{ before }]);
-    this.select(null);
-    this.correction.set(null);
-  }
-  /** Corrects what was drawn since the last pause. */
-  private settle() {
-    clearTimeout(this.timer);
-    const strokes = this.pending;
-    this.pending = [];
-    if (!strokes.length || !this.correcting()) return;
-    for (const group of cluster(strokes)) {
-      const lines = group.map(({ points }) => points);
-      const ids = group.map(({ id }) => id);
-      const original = ids.flatMap((id) => this.scene.get(id) ?? []);
-      if (!original.length) continue;
-      const box = original.map(boxOf);
-      if (!box.some(({ width, height }) => Math.max(width, height) > 14))
-        continue;
-      const options = recognize(lines, this.enabled())
-        .slice(0, 4)
-        .filter(({ distance }) => distance < limit * 1.8);
-      if (!options.length || options[0].distance >= limit) continue;
-      // The figure takes the place of the first line in the order.
-      const { id } = original[0];
-      this.correction.set({
-        id,
-        strokes: lines,
-        original,
-        chosen: options[0].figure.id,
-        options,
-      });
-      this.swap(original, [this.figureShape(id, original, options[0], lines)]);
-    }
-  }
-  private swap(before: Shape[], after: Shape[]) {
-    this.scene.commit([
-      ...before.map((before) => ({ before })),
-      ...after.map((after) => ({ after })),
-    ]);
-  }
-  private figureShape(
-    id: number,
-    original: Shape[],
-    found: Found,
-    strokes: Point[][],
-  ): Shape {
-    const { color, width, fill } = original[0] as Extract<Shape, { d: string }>;
     return {
-      id,
-      d: corrected(found, strokes),
-      color,
-      width,
-      fill,
-      figure: found.figure.id,
+      tool,
+      style,
+      size: scene.size,
+      zoom: Math.round(view.scale * 100),
+      canUndo: scene.canUndo,
+      canRedo: scene.canRedo,
+      format: editor.format,
+      frames: editor.frames,
+      count: pieces.length,
+      ids: pieces.map(({ id }) => id).join(),
+      chosen: this.chosen(pieces),
+      locked,
+      grouped: pieces.some((x) => x.group),
+      writable: single && !locked,
+      noted: of("note") && !of("shape"),
+      lined: of("shape", "link"),
+      colored: of("shape", "link", "text"),
+      filled: of("shape", "note"),
+      worded: of("shape", "text"),
+      linked: of("link"),
+      boxes: pieces.filter((x) => x.type !== "link").length,
+      color: find("color") as string | undefined,
+      fill: find("fill") as string | undefined,
+      stroke: find("stroke"),
+      dash: find("dash"),
+      words: find("size"),
+      route: find("route"),
+      heads: (find("heads") ?? [false, false]) as [boolean, boolean],
+      correctable: correctable.length > 0,
+      figure: shown.size === 1 ? figureOf([...shown][0]) : undefined,
+      inked: correctable.some((x) => x.ink),
+      asDrawn: correctable.every((x) => x.type === "shape" && !x.figure),
+      loose: correctable.filter((x) => x.type === "shape" && !x.figure).length,
+      toolbar: !!box && !busy && !editor.writing && this.place(box),
+      field: this.writingField(scene.get(editor.writing)),
+      one: single ? one : undefined,
     };
   }
-  choose(option: Found) {
-    const last = this.correction();
-    if (!last) return;
-    const now = this.scene.get(last.id);
-    if (!now) return;
-    this.swap(
-      [now],
-      [this.figureShape(last.id, last.original, option, last.strokes)],
+  /** Above the selection, or below it when there is no room. */
+  private place(box: { x: number; y: number; width: number; height: number }) {
+    const { width, height } = this.editor.view;
+    if (this.editor.tool !== "select" || width < 700) return { docked: true };
+    const x = Math.min(Math.max(box.x + box.width / 2, 330), width - 260);
+    const above = box.y - 74;
+    const below = box.y + box.height + 40;
+    const y = above > 8 ? above : below < height - 70 ? below : 12;
+    return { docked: false, x, y };
+  }
+  private writingField(piece?: Piece) {
+    if (!piece) return;
+    const { view, scene } = this.editor;
+    const geometry = scene.geometry(piece.id);
+    const size = geometry.size;
+    const lines = Math.max(1, geometry.text.length);
+    const high = lines * size * lineHeight;
+    const text = piece.text ?? "";
+    let [x, y, width, wrap, left, angle, color] = [
+      0,
+      0,
+      0,
+      true,
+      false,
+      0,
+      "#17302a",
+    ];
+    if (piece.type === "link") {
+      const wide = geometry.text.map((line) => textWidth(line, size));
+      width = Math.max(60, ...wide) + size * 2;
+      x = geometry.middle!.x - width / 2;
+      y = geometry.middle!.y - high / 2;
+      wrap = false;
+    } else if (piece.type === "text" || piece.type === "frame") {
+      left = true;
+      wrap = piece.type === "text" && !!piece.fixed;
+      width = wrap ? piece.width : Math.max(piece.width, size * 3) + size;
+      x = piece.x;
+      y = piece.type === "frame" ? piece.y - 24 : piece.y;
+      if (piece.type === "text") color = piece.color;
+      angle = piece.type === "text" && wrap ? (piece.angle ?? 0) : 0;
+    } else {
+      width = spaceOf(piece) + 2;
+      x = piece.x + (piece.width - width) / 2;
+      y = piece.y + (piece.height - high) / 2;
+      angle = piece.angle ?? 0;
+      color = readable(
+        piece.type === "note" || geometry.closed ? piece.fill : undefined,
+      );
+    }
+    const at = view.toScreen({ x, y });
+    return {
+      id: piece.id,
+      ...at,
+      width,
+      high,
+      size,
+      scale: view.scale,
+      wrap,
+      left,
+      angle,
+      color,
+      text,
+    };
+  }
+  private chosen(pieces: Piece[]) {
+    if (!pieces.length) return "";
+    if (pieces.length > 1)
+      return $localize`${pieces.length}:count: objects selected`;
+    const all = this.editor.scene.all();
+    return $localize`${this.nameOf(pieces[0])}:object: · ${all.indexOf(pieces[0]) + 1}:place: of ${all.length}:count:`;
+  }
+  nameOf(piece: Piece) {
+    const words = piece.text?.replace(/\s+/g, " ").slice(0, 40);
+    if (piece.type === "text") return words || $localize`Text`;
+    if (piece.type === "frame") return words || $localize`Frame`;
+    const figure = piece.type === "shape" && figureOf(piece.figure);
+    const name = figure
+      ? label(figure.name)
+      : {
+          shape: $localize`Free drawing`,
+          note: $localize`Sticky note`,
+          link: $localize`Connector`,
+        }[piece.type];
+    return words ? name + " “" + words + "”" : name;
+  }
+
+  // Tools
+  use(tool: ToolId) {
+    const same = this.editor.tool === tool;
+    this.panel.set(!same || !this.panel());
+    this.menu.set(null);
+    this.message.set("");
+    this.editor.use(tool);
+  }
+  /** Keeps the keys working on the board after a click beside it. */
+  back(event: MouseEvent) {
+    const target = event.target as Element;
+    const busy = this.menu() || this.editor.writing;
+    if (event.detail && !busy && !target.closest("input, select, form"))
+      this.focus();
+  }
+  private focus() {
+    this.top().nativeElement.focus({ preventScroll: true });
+  }
+  /** Small screens need their room for drawing. */
+  begin() {
+    this.menu.set(null);
+    this.message.set("");
+    if (this.editor.view.width < 700) this.panel.set(false);
+  }
+  open(menu: Menu) {
+    this.menu.set(this.menu() === menu ? null : menu);
+  }
+  /** The style of what comes next. */
+  set(style: Partial<Editor["style"]>) {
+    Object.assign(this.editor.style, style);
+    this.editor.refresh();
+  }
+  pickShape(figure: Figure) {
+    this.set({ figure: figure.id });
+  }
+  isShape = computed(() => {
+    const { figure } = this.ui().style;
+    this.revision();
+    return (x: Figure) => x.id === figure;
+  });
+  drawable = [...figures.filter((x) => x.group === "Shapes"), ...more].filter(
+    ({ turns, id }) => !turns && id !== "Shapes/Line",
+  );
+  insert(tool: "shape" | "note" | "text" | "frame") {
+    this.editor.insert(tool);
+    if (tool === "shape" || tool === "frame") this.focus();
+  }
+  frame(width: number, height: number) {
+    this.editor.frameSize = { width, height };
+    this.insert("frame");
+  }
+  jump(id: number) {
+    this.editor.use("select");
+    this.editor.select([id]);
+    this.editor.fit(true);
+  }
+
+  // Correction
+  similar = computed<Found[]>(() =>
+    this.menu() === "figure" && this.ui().ids ? this.editor.similar() : [],
+  );
+  similarFigures = computed(() => this.similar().map(({ figure }) => figure));
+  isChosen = computed(() => {
+    const { figure } = this.ui();
+    return (x: Figure) => x === figure;
+  });
+  offered = computed(() => {
+    this.ui();
+    return [
+      ...groups.map((group) => ({ group, list: this.of(group) })),
+      { group: "More shapes", list: more },
+    ].map(({ group, list }) => ({
+      group,
+      list: list.filter(this.editor.offers),
+    }));
+  });
+  show(figure: Figure | null) {
+    const found = this.similar().find((x) => x.figure === figure);
+    this.editor.show(figure, found);
+    this.message.set(
+      figure
+        ? $localize`Changed to ${label(figure.name)}:figure:`
+        : $localize`This is your drawing again.`,
     );
-    this.correction.set({ ...last, chosen: option.figure.id });
+    this.menu.set(null);
+    this.focus();
   }
-  revert() {
-    const last = this.correction();
-    const now = last && this.scene.get(last.id);
-    if (now) this.swap([now], last.original);
-    this.correction.set(null);
-  }
-  chosenName(correction: Correction) {
-    return label(
-      figures.find(({ id }) => id === correction.chosen)?.name ?? "",
-    );
-  }
-  toggle(id: string) {
-    this.enabled.update((all) => {
-      const next = new Set(all);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  correctEach() {
+    this.editor.correctEach();
   }
   of(group: Group) {
     return figures.filter((figure) => figure.group === group);
   }
+  isEnabled = computed(() => {
+    const enabled = this.enabled();
+    return ({ id }: Figure) => enabled.has(id);
+  });
   count(group: Group) {
-    return this.of(group).filter(({ id }) => this.enabled().has(id)).length;
+    return this.of(group).filter(this.isEnabled()).length;
   }
-  all(group: Group, on: boolean) {
+  enable(figures: Figure[], on: boolean) {
     this.enabled.update((all) => {
       const next = new Set(all);
-      for (const { id } of this.of(group)) on ? next.add(id) : next.delete(id);
+      for (const { id } of figures) on ? next.add(id) : next.delete(id);
       return next;
     });
   }
-  insert(id: string) {
-    const figure = figures.find((x) => x.id === id) as Figure;
-    this.add({
-      id: this.scene.nextId(),
-      d: inserted(figure),
-      color: this.color(),
-      width: this.width(),
-      fill: this.fill(),
-      figure: id,
-    });
-    this.message.set($localize`Added ${label(figure.name)}:figure:`);
+
+  // Selection
+  restyle(look: Look) {
+    this.editor.restyle(look);
   }
-  write(point: Point = { x: paper.width / 2, y: paper.height / 2 }) {
-    const text = this.words().trim();
-    if (!text) {
-      this.message.set($localize`Type the text first, then choose its place.`);
-      return;
-    }
-    const size = 24 + this.width() * 2;
-    this.add({
-      id: this.scene.nextId(),
-      text,
-      ...point,
-      size,
-      color: this.color(),
-    });
+  head(at: 0 | 1) {
+    const heads = [...this.ui().heads] as [boolean, boolean];
+    heads[at] = !heads[at];
+    this.restyle({ heads });
   }
-  /** What was just added is selected, so the keyboard can move it. */
-  private add(shape: Shape) {
-    this.settle();
-    this.scene.commit([{ after: shape }]);
-    if (this.tool() !== "text") {
-      this.tool.set("select");
-      this.top().nativeElement.focus();
-    }
-    this.select(shape.id);
+  align(edge: Edge) {
+    this.editor.align(edge);
   }
-  nameOf(shape: Shape) {
-    if ("text" in shape) return shape.text;
-    const figure = figures.find(({ id }) => id === shape.figure);
-    return figure ? label(figure.name) : $localize`Free drawing`;
+  distribute(across: boolean) {
+    this.editor.distribute(across);
+  }
+  run(
+    what:
+      | "duplicate"
+      | "remove"
+      | "connect"
+      | "group"
+      | "ungroup"
+      | "lock"
+      | "unlock"
+      | "front"
+      | "back"
+      | "undo"
+      | "redo",
+  ) {
+    const { editor } = this;
+    ({
+      duplicate: () => editor.duplicate(),
+      remove: () => editor.remove(),
+      connect: () => editor.connect(),
+      group: () => editor.group(true),
+      ungroup: () => editor.group(false),
+      lock: () => editor.lock(true),
+      unlock: () => editor.lock(false),
+      front: () => editor.order(true),
+      back: () => editor.order(false),
+      undo: () => editor.go(true),
+      redo: () => editor.go(false),
+    })[what]();
+    if (what === "undo" || what === "redo") this.message.set("");
+  }
+  write() {
+    const [piece] = this.editor.pieces;
+    if (piece) this.editor.write(piece.id);
+  }
+  type(text: string) {
+    this.editor.type(text);
+  }
+  /** A field that is left late must not end the writing in the next object. */
+  wrote(id: number) {
+    if (this.editor.writing === id) this.editor.wrote();
+  }
+  typed(event: KeyboardEvent, id: number) {
+    event.stopPropagation();
+    const enter = event.key === "Enter";
+    const done =
+      event.key === "Escape" || (enter && (event.metaKey || event.ctrlKey));
+    if (!done && !(enter && this.ui().one?.type === "frame")) return;
+    event.preventDefault();
+    this.wrote(id);
+    this.focus();
+  }
+
+  // View
+  zoom(by: number) {
+    this.editor.view.zoom(this.editor.view.scale * by);
+  }
+  whole() {
+    this.editor.view.zoom(1);
+  }
+  fitAll(selection = false) {
+    this.editor.fit(selection);
+  }
+  setFormat(id: string) {
+    this.editor.setFormat(formatOf(id));
+    this.keepSoon();
+  }
+  mapped(event: PointerEvent, down = false) {
+    if (down) (event.target as Element).setPointerCapture(event.pointerId);
+    if (event.buttons) this.minimap.go({ x: event.clientX, y: event.clientY });
+  }
+
+  // Keyboard and clipboard
+  private typing(target: EventTarget | null) {
+    return (
+      target instanceof Element &&
+      target.matches("input, select, option, textarea")
+    );
+  }
+  released(event: KeyboardEvent) {
+    if (event.key === " ") this.input.space(false);
   }
   key(event: KeyboardEvent) {
-    if (this.tool() !== "select" || event.metaKey || event.ctrlKey) return;
-    const { scene } = this;
-    const shape = scene.get(this.selected());
-    const turn = { PageDown: 1, PageUp: -1 }[event.key];
-    if (turn) {
-      const all = scene.all();
-      const place = shape ? all.indexOf(shape) + turn : turn > 0 ? 0 : -1;
-      this.select(all.at(place % all.length)?.id ?? null);
-      return event.preventDefault();
+    const { editor } = this;
+    const mod = event.metaKey || event.ctrlKey;
+    const key = event.key.toLowerCase();
+    if (key === "escape") {
+      if (this.menu()) this.menu.set(null);
+      else if (!editor.cancel()) {
+        if (editor.selection.size) editor.select([]);
+        else editor.use("select");
+      }
+      this.message.set("");
+      return this.focus();
     }
-    if (!shape) return;
-    const box = boxOf(shape);
-    const step = event.shiftKey ? 1 : 10;
-    const by = {
-      ArrowLeft: [-step, 0],
-      ArrowRight: [step, 0],
-      ArrowUp: [0, -step],
-      ArrowDown: [0, step],
-    }[event.key];
-    const grow = { "+": 1.1, "=": 1.1, "-": 1 / 1.1 }[event.key];
-    if (event.key === "Delete" || event.key === "Backspace")
-      this.delete(shape.id);
-    else if (by || grow) {
-      const to = by
-        ? moved(box, by[0], by[1])
-        : {
-            ...box,
-            width: box.width * grow!,
-            height: box.height * grow!,
-          };
-      scene.commit([{ before: shape, after: resize(shape, box, to) }]);
-      this.select(shape.id);
-    } else return;
+    if (mod && key === "s") {
+      event.preventDefault();
+      return void this.save();
+    }
+    if (this.typing(event.target)) return;
+    const board = event.target === this.top().nativeElement;
+    const run = mod ? this.withMod(event, key) : this.plain(event, key, board);
+    if (!run) return;
     event.preventDefault();
+    run();
   }
-  shortcut(event: KeyboardEvent) {
-    const typing = (event.target as Element).matches("input, select, textarea");
-    if (typing || !(event.metaKey || event.ctrlKey) || event.key !== "z")
-      return;
+  private withMod({ shiftKey }: KeyboardEvent, key: string) {
+    const { editor } = this;
+    return {
+      z: () => this.run(shiftKey ? "redo" : "undo"),
+      y: () => this.run("redo"),
+      a: () => editor.selectAll(),
+      d: () => editor.duplicate(),
+      g: () => editor.group(!shiftKey),
+      "+": () => this.zoom(1.25),
+      "=": () => this.zoom(1.25),
+      "-": () => this.zoom(0.8),
+      "0": () => this.whole(),
+    }[key];
+  }
+  private plain(event: KeyboardEvent, key: string, board: boolean) {
+    const { editor } = this;
+    const { shiftKey } = event;
+    if (editor.selection.size) {
+      const step = shiftKey ? 1 : 10;
+      const run = {
+        delete: () => editor.remove(),
+        backspace: () => editor.remove(),
+        arrowleft: () => editor.nudge(-step, 0),
+        arrowright: () => editor.nudge(step, 0),
+        arrowup: () => editor.nudge(0, -step),
+        arrowdown: () => editor.nudge(0, step),
+        "[": () => editor.order(false),
+        "]": () => editor.order(true),
+        "+": () => editor.grow(1.1),
+        "=": () => editor.grow(1.1),
+        "-": () => editor.grow(1 / 1.1),
+        ",": () => editor.turn(-15),
+        ".": () => editor.turn(15),
+      }[key];
+      if (run) return run;
+    }
+    // Single letters work only on the board, so they surprise nobody.
+    if (!board) return;
+    if (event.code === "Digit1" && shiftKey) return () => this.fitAll();
+    if (event.code === "Digit2" && shiftKey) return () => this.fitAll(true);
+    const tool = this.tools.find((x) => x.key.toLowerCase() === key);
+    if (tool && !shiftKey) return () => this.use(tool.id);
+    const { view } = editor;
+    return {
+      arrowleft: () => view.pan(-80, 0),
+      arrowright: () => view.pan(80, 0),
+      arrowup: () => view.pan(0, -80),
+      arrowdown: () => view.pan(0, 80),
+      " ": () => this.input.space(true),
+      enter: () => (editor.selection.size ? this.write() : this.enter()),
+      pagedown: () => this.step(1, shiftKey),
+      pageup: () => this.step(-1, shiftKey),
+      "?": () => this.open("help"),
+    }[key];
+  }
+  /** Places what the tool makes, without a pointer. */
+  private enter() {
+    const { tool } = this.editor;
+    if (tool === "shape" || tool === "note" || tool === "text")
+      this.insert(tool);
+    if (tool === "frame") this.insert(tool);
+  }
+  private step(way: 1 | -1, add: boolean) {
+    if (this.editor.tool !== "select") this.editor.use("select");
+    this.editor.next(way, add);
+  }
+  private outside(event: ClipboardEvent) {
+    const active = document.activeElement;
+    return (
+      !event.clipboardData ||
+      this.typing(active) ||
+      !this.host.nativeElement.contains(active)
+    );
+  }
+  copy(event: ClipboardEvent, cut = false) {
+    const { editor } = this;
+    if (this.outside(event) || !editor.selection.size) return;
     event.preventDefault();
-    if (event.shiftKey) this.redo();
-    else this.undo();
+    const pieces = editor.copied();
+    const texts = pieces.flatMap(({ text }) => text || []);
+    event.clipboardData!.setData(clip, JSON.stringify(pieces));
+    event.clipboardData!.setData("text/plain", texts.join("\n"));
+    editor.pastes = cut ? -1 : 0;
+    if (cut) editor.remove();
   }
-  clear() {
-    this.settle();
-    this.scene.commit(this.scene.all().map((before) => ({ before })));
-    this.correction.set(null);
-    this.select(null);
+  paste(event: ClipboardEvent) {
+    if (this.outside(event)) return;
+    const { editor } = this;
+    const own = event.clipboardData!.getData(clip);
+    const text = event.clipboardData!.getData("text/plain").trim();
+    if (!own && !text) return;
+    event.preventDefault();
+    try {
+      if (own && editor.paste(JSON.parse(own))) return;
+    } catch {}
+    if (!text) return;
+    editor.insert("text");
+    editor.type(text);
+    editor.wrote();
+  }
+
+  // Saving
+  /** Whether a draft was brought back, which also counts as a change. */
+  private unsaved = false;
+  /** Writing the whole board is slow, so it waits for a pause. */
+  private keepSoon() {
+    if (this.ready) this.keeping ??= setTimeout(() => this.keep(true), 600);
+  }
+  keep(wait = false) {
+    if (!this.keeping) return;
+    clearTimeout(this.keeping);
+    this.keeping = undefined;
+    if (wait && this.editor.busy) return this.keepSoon();
+    try {
+      const { scene, format, region } = this.editor;
+      const pieces = scene.all();
+      const board = { version: 2, format: format?.id, region, pieces };
+      sessionStorage.setItem(this.draft, JSON.stringify(board));
+    } catch {}
   }
   /** Asks first when something would be lost. */
   leaving = signal(false);
   close() {
-    if (this.canUndo() && !this.leaving()) return this.leaving.set(true);
+    const changed = this.unsaved || this.editor.scene.canUndo;
+    if (changed && !this.leaving()) return this.leaving.set(true);
     this.forget();
     this.closed.emit();
   }
@@ -521,12 +866,15 @@ export class Designer implements OnInit, OnDestroy {
       sessionStorage.removeItem(this.draft);
     } catch {}
   }
-  async save(event: Event) {
-    event.preventDefault();
+  async save(event?: Event) {
+    event?.preventDefault();
     if (this.busy()) return;
-    this.settle();
+    const { editor } = this;
+    editor.wrote();
+    editor.correct();
     const title = this.title().trim();
-    if (!this.scene.size || !title) {
+    const { scene, format, region } = editor;
+    if (!scene.size || !title) {
       this.problem.set(
         title
           ? $localize`Draw something first.`
@@ -534,7 +882,11 @@ export class Designer implements OnInit, OnDestroy {
       );
       return;
     }
-    const bytes = new TextEncoder().encode(toSvg(this.scene.all(), title));
+    const bytes = new TextEncoder().encode(
+      toSvg({ pieces: scene.all(), format, region }, title, (id) =>
+        scene.geometry(id),
+      ),
+    );
     if (bytes.length > maxAssetSize) {
       this.problem.set(
         $localize`This illustration is larger than 2 MiB. Remove some free drawings.`,

@@ -1,217 +1,474 @@
-import { boxOf, inside, type Shape } from "./drawing";
-import type { Box, Point } from "./path";
-import { paper } from "./drawing";
+import { cornersOf, type Box, type Point } from "./path";
+import { readable, toWorld, type Geometry, type Piece } from "./pieces";
 import type { Scene } from "./scene";
+import type { Guide } from "./snap";
+import { dashes } from "./svg";
+import { font, lineHeight } from "./text";
+import type { View } from "./view";
 
-const paths = new WeakMap<Shape, Path2D>();
-function pathOf(shape: Extract<Shape, { d: string }>) {
-  let path = paths.get(shape);
-  if (!path) paths.set(shape, (path = new Path2D(shape.d)));
-  return path;
-}
-export type Pen = { color: string; width: number };
-/** A shape on its way to another box. It is only stored at the end. */
-export type Preview = { shape: Shape; to: Box };
+export type Pen = { color: string; stroke: number; soft?: boolean };
+export type Handle = {
+  kind: "resize" | "rotate" | "from" | "to" | "link";
+  point: Point;
+  x: number;
+  y: number;
+  cursor: string;
+};
+/** What lies above the pieces. All places are those of the board. */
+export type Overlay = {
+  outlines: Point[][];
+  frame?: Point[];
+  handles: Handle[];
+  hover?: Piece;
+  marquee?: Box;
+  guides: Guide[];
+  /** The edges of the format, and how much should stay free inside. */
+  boundary?: Box & { free?: number };
+};
+type Area = { left: number; top: number; right: number; bottom: number };
+type Shown = { k: number; px: number; py: number };
+const accent = "#0f968b";
 
 /**
- * Paints on two layers. The lower one holds the finished shapes and repaints
- * only what changed. The upper one holds what follows the pointer, so drawing
- * stays fast however much is below.
+ * Paints on two layers. The lower one holds the pieces, repaints only what
+ * changed and is shifted as a picture when the board is panned. The upper one
+ * holds what follows the pointer.
  */
 export class Renderer {
   private lower: CanvasRenderingContext2D;
   private upper: CanvasRenderingContext2D;
-  private scale = 1;
-  private dirty?: { left: number; top: number; right: number; bottom: number };
+  private ratio = 1;
+  private dirty: Area[] = [];
   private frame = 0;
-  private stale = false;
-  private pen?: Pen & { from: Point; last: Point };
-  private preview?: Preview;
-  private frameBox?: Box;
+  private shown: Shown = { k: 0, px: 0, py: 0 };
+  /** A picture of the board, stretched while zooming is too fast to paint. */
+  private rough?: { canvas: HTMLCanvasElement; at: Shown };
+  private cost = 0;
+  private zoomed = 0;
+  private pen?: Pen & { points: Point[]; done: number };
+  /** The piece whose text is being edited in a field above the board. */
+  editing: number | null = null;
+  overlay: () => Overlay = () => ({ outlines: [], handles: [], guides: [] });
+  /** Runs once per frame in which something changed. */
+  painted = () => {};
+
   constructor(
     base: HTMLCanvasElement,
     top: HTMLCanvasElement,
     private scene: Scene,
+    private view: View,
   ) {
     this.lower = base.getContext("2d")!;
     this.upper = top.getContext("2d")!;
     scene.changed = (areas) => {
       for (const area of areas) this.invalidate(area);
     };
+    view.changed = () => {
+      this.zoomed = performance.now();
+      this.refresh();
+    };
   }
-  /** Fits both layers to the pixels of the screen. */
-  resize(width: number, ratio: number) {
-    const scale = (width * ratio) / paper.width;
-    if (!scale || scale === this.scale) return;
-    this.scale = scale;
-    for (const { canvas } of [this.lower, this.upper]) {
-      canvas.width = Math.round(paper.width * scale);
-      canvas.height = Math.round(paper.height * scale);
+  resize(width: number, height: number, ratio: number) {
+    this.ratio = ratio;
+    // The middle stays in the middle.
+    if (this.view.width) {
+      this.view.x += (this.view.width - width) / 2 / this.view.scale;
+      this.view.y += (this.view.height - height) / 2 / this.view.scale;
     }
-    this.invalidate({ x: 0, y: 0, ...paper });
-    this.refresh();
+    this.view.width = width;
+    this.view.height = height;
+    for (const { canvas } of [this.lower, this.upper]) {
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+    }
+    this.shown.k = 0;
+    // A cleared canvas must not be seen, so this does not wait for a frame.
+    this.paint();
   }
   stop() {
     cancelAnimationFrame(this.frame);
   }
-  private schedule() {
+  refresh = () => {
     this.frame ||= requestAnimationFrame(() => {
       this.frame = 0;
       this.paint();
-      if (this.stale) this.decorate();
     });
-  }
-  /** Marks an area. Many changes in one frame become one repaint. */
+  };
   private invalidate({ x, y, width, height }: Box) {
+    const { k, px, py } = this.shown;
     // Whole pixels, because half painted edges would add up.
-    const left = Math.floor(x * this.scale) - 1;
-    const top = Math.floor(y * this.scale) - 1;
-    const right = Math.ceil((x + width) * this.scale) + 1;
-    const bottom = Math.ceil((y + height) * this.scale) + 1;
-    const old = this.dirty;
-    this.dirty = {
-      left: Math.max(0, Math.min(left, old?.left ?? left)),
-      top: Math.max(0, Math.min(top, old?.top ?? top)),
-      right: Math.max(right, old?.right ?? right),
-      bottom: Math.max(bottom, old?.bottom ?? bottom),
-    };
-    this.schedule();
+    this.mark({
+      left: Math.floor(x * k) - px - 1,
+      top: Math.floor(y * k) - py - 1,
+      right: Math.ceil((x + width) * k) - px + 1,
+      bottom: Math.ceil((y + height) * k) - py + 1,
+    });
+    this.refresh();
   }
-  private refresh() {
-    this.stale = true;
-    this.schedule();
+  private mark(area: Area) {
+    const { width, height } = this.lower.canvas;
+    const { left, top, right, bottom } = area;
+    if (right <= 0 || bottom <= 0 || left >= width || top >= height) return;
+    this.dirty.push(area);
+    if (this.dirty.length > 8)
+      this.dirty = [
+        this.dirty.reduce((a, b) => ({
+          left: Math.min(a.left, b.left),
+          top: Math.min(a.top, b.top),
+          right: Math.max(a.right, b.right),
+          bottom: Math.max(a.bottom, b.bottom),
+        })),
+      ];
   }
   private paint() {
-    if (!this.dirty) return;
-    const { left, top, right, bottom } = this.dirty;
-    this.dirty = undefined;
-    const [context, scale] = [this.lower, this.scale];
-    const [width, height] = [right - left, bottom - top];
-    if (width <= 0 || height <= 0) return;
-    context.save();
-    context.beginPath();
-    context.rect(left, top, width, height);
-    context.clip();
-    context.clearRect(left, top, width, height);
-    context.scale(scale, scale);
-    const area = {
-      x: left / scale,
-      y: top / scale,
-      width: width / scale,
-      height: height / scale,
-    };
-    for (const shape of this.scene.within(area))
-      if (shape.id !== this.preview?.shape.id) this.draw(context, shape);
-    context.restore();
+    const { x, y, scale } = this.view;
+    const k = scale * this.ratio;
+    const next = { k, px: Math.round(x * k), py: Math.round(y * k) };
+    if (this.lower.canvas.width) this.follow(next);
+    this.decorate();
+    this.painted();
   }
-  private draw(context: CanvasRenderingContext2D, shape: Shape, to?: Box) {
-    const from = to && boxOf(shape);
-    if ("text" in shape) {
-      const size = from ? (shape.size * to.height) / from.height : shape.size;
-      context.fillStyle = shape.color;
-      context.font = size + "px system-ui, sans-serif";
-      context.fillText(
-        shape.text,
-        to?.x ?? shape.x,
-        to ? to.y + size : shape.y,
-      );
+  /** Brings the lower layer to another place or size of the board. */
+  private follow(next: Shown) {
+    const { canvas } = this.lower;
+    const whole = {
+      left: 0,
+      top: 0,
+      right: canvas.width,
+      bottom: canvas.height,
+    };
+    const { shown } = this;
+    if (next.k !== shown.k || this.rough) {
+      const wait = 90 - (performance.now() - this.zoomed);
+      if (shown.k && this.cost > 9 && wait > 0) {
+        this.stretch(next);
+        setTimeout(this.refresh, wait + 5);
+        return;
+      }
+      this.rough = undefined;
+      this.shown = next;
+      this.dirty = [whole];
+      const start = performance.now();
+      this.repaint();
+      this.cost = performance.now() - start;
       return;
     }
-    let path = pathOf(shape);
-    if (from) {
-      // Moves the path and not the pen, so lines keep their width.
-      const sx = from.width > 1 ? to.width / from.width : 1;
-      const sy = from.height > 1 ? to.height / from.height : 1;
-      const moved = new Path2D();
-      moved.addPath(
-        path,
-        new DOMMatrix([sx, 0, 0, sy, to.x - from.x * sx, to.y - from.y * sy]),
+    const [dx, dy] = [shown.px - next.px, shown.py - next.py];
+    if (dx || dy) {
+      this.shown = next;
+      const { width, height } = canvas;
+      this.lower.setTransform(1, 0, 0, 1, 0, 0);
+      this.lower.globalCompositeOperation = "copy";
+      this.lower.drawImage(canvas, dx, dy);
+      this.lower.globalCompositeOperation = "source-over";
+      this.dirty = this.dirty.map((area) => ({
+        left: area.left + dx,
+        top: area.top + dy,
+        right: area.right + dx,
+        bottom: area.bottom + dy,
+      }));
+      if (dx > 0) this.mark({ ...whole, right: dx });
+      if (dx < 0) this.mark({ ...whole, left: width + dx });
+      if (dy > 0) this.mark({ ...whole, bottom: dy });
+      if (dy < 0) this.mark({ ...whole, top: height + dy });
+    }
+    this.repaint();
+  }
+  private stretch(next: Shown) {
+    const { canvas } = this.lower;
+    if (!this.rough) {
+      const copy = document.createElement("canvas");
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      copy.getContext("2d")!.drawImage(canvas, 0, 0);
+      this.rough = { canvas: copy, at: this.shown };
+    }
+    const { at, canvas: copy } = this.rough;
+    const by = next.k / at.k;
+    this.lower.setTransform(1, 0, 0, 1, 0, 0);
+    this.lower.clearRect(0, 0, canvas.width, canvas.height);
+    this.lower.drawImage(
+      copy,
+      at.px * by - next.px,
+      at.py * by - next.py,
+      copy.width * by,
+      copy.height * by,
+    );
+  }
+  private repaint() {
+    const context = this.lower;
+    const { k, px, py } = this.shown;
+    const areas = this.dirty;
+    this.dirty = [];
+    for (const area of areas) {
+      const left = Math.max(0, area.left);
+      const top = Math.max(0, area.top);
+      const width = Math.min(context.canvas.width, area.right) - left;
+      const height = Math.min(context.canvas.height, area.bottom) - top;
+      if (width <= 0 || height <= 0) continue;
+      context.save();
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.beginPath();
+      context.rect(left, top, width, height);
+      context.clip();
+      context.clearRect(left, top, width, height);
+      context.lineCap = context.lineJoin = "round";
+      const box = {
+        x: (left + px) / k,
+        y: (top + py) / k,
+        width: width / k,
+        height: height / k,
+      };
+      for (const piece of this.scene.within(box))
+        this.draw(context, piece, this.scene.geometry(piece.id));
+      context.restore();
+    }
+  }
+  private draw(
+    context: CanvasRenderingContext2D,
+    piece: Piece,
+    geometry: Geometry,
+  ) {
+    const { k, px, py } = this.shown;
+    if (piece.type === "link") {
+      context.setTransform(k, 0, 0, k, -px, -py);
+      this.outline(context, piece, geometry);
+      if (geometry.heads) {
+        geometry.tips ??= new Path2D(geometry.heads);
+        context.fillStyle = piece.color;
+        context.fill(geometry.tips);
+      }
+      if (geometry.text.length && piece.id !== this.editing) {
+        const { x, y } = geometry.middle!;
+        // White around the letters keeps them readable on the line.
+        this.write(context, geometry, x, y, piece.color, "center", true);
+      }
+      return;
+    }
+    const { x, y, width, height, angle } = piece;
+    const [cx, cy] = [width / 2, height / 2];
+    if (angle) {
+      const radians = (angle * Math.PI) / 180;
+      const [cos, sin] = [Math.cos(radians) * k, Math.sin(radians) * k];
+      context.setTransform(
+        cos,
+        sin,
+        -sin,
+        cos,
+        (x + cx) * k - px - cx * cos + cy * sin,
+        (y + cy) * k - py - cx * sin - cy * cos,
       );
-      path = moved;
-    }
-    const solid = inside(shape);
-    if (solid) {
-      context.globalAlpha = solid;
-      context.fillStyle = shape.color;
-      context.fill(path);
+    } else context.setTransform(k, 0, 0, k, x * k - px, y * k - py);
+    const words = piece.id !== this.editing;
+    if (piece.type === "shape") {
+      if (Math.max(width, height) * k < 2) {
+        context.fillStyle = piece.color;
+        return context.fillRect(0, 0, width, height);
+      }
+      if (piece.soft) context.globalAlpha = 0.4;
+      if (piece.fill && geometry.closed) {
+        geometry.path ??= new Path2D(geometry.d);
+        context.fillStyle = piece.fill;
+        context.fill(geometry.path);
+      }
+      this.outline(context, piece, geometry);
       context.globalAlpha = 1;
+      if (words) {
+        const fill = geometry.closed ? piece.fill : undefined;
+        this.write(context, geometry, cx, cy, readable(fill));
+      }
+    } else if (piece.type === "note") {
+      context.fillStyle = "rgb(23 48 42 / 10%)";
+      context.fillRect(2, 5, width - 4, height);
+      context.fillStyle = piece.fill;
+      context.fillRect(0, 0, width, height);
+      if (words) this.write(context, geometry, cx, cy, readable(piece.fill));
+    } else if (piece.type === "text") {
+      if (words) this.write(context, geometry, 0, cy, piece.color, "left");
+    } else {
+      context.fillStyle = "white";
+      context.fillRect(0, 0, width, height);
+      context.strokeStyle = "#bccdc7";
+      context.lineWidth = 1.5;
+      context.strokeRect(0, 0, width, height);
+      if (words) this.write(context, geometry, 0, -14, "#506460", "left");
     }
-    context.lineCap = context.lineJoin = "round";
-    context.strokeStyle = shape.color;
-    context.lineWidth = shape.width;
-    context.stroke(path);
+  }
+  private outline(
+    context: CanvasRenderingContext2D,
+    piece: { color: string; stroke: number; dash?: "dashed" | "dotted" },
+    geometry: Geometry,
+  ) {
+    context.strokeStyle = piece.color;
+    context.lineWidth = piece.stroke;
+    if (piece.dash)
+      context.setLineDash(dashes[piece.dash].map((x) => x * piece.stroke));
+    context.stroke((geometry.path ??= new Path2D(geometry.d)));
+    if (piece.dash) context.setLineDash([]);
+  }
+  private write(
+    context: CanvasRenderingContext2D,
+    { text, size }: Geometry,
+    x: number,
+    middle: number,
+    color: string,
+    align: CanvasTextAlign = "center",
+    halo = false,
+  ) {
+    // Nobody can read it that small.
+    if (!text.length || size * this.shown.k < 3) return;
+    context.font = size + "px " + font;
+    context.textAlign = align;
+    context.fillStyle = color;
+    const step = size * lineHeight;
+    const top = middle - (text.length * step) / 2 + step * 0.77;
+    text.forEach((line, i) => {
+      if (halo) {
+        context.strokeStyle = "white";
+        context.lineWidth = 6;
+        context.strokeText(line, x, top + i * step);
+      }
+      context.fillText(line, x, top + i * step);
+    });
   }
   /** Starts a line that grows with the pointer. */
   begin(pen: Pen, point: Point) {
-    this.pen = { ...pen, from: point, last: point };
-    this.extend([point]);
+    this.pen = { ...pen, points: [point], done: 0 };
+    this.refresh();
   }
-  /** Adds only the new part of the line, whatever its length. */
   extend(points: Point[]) {
     if (!this.pen) return;
-    const context = this.upper;
-    context.save();
-    context.scale(this.scale, this.scale);
-    context.lineCap = context.lineJoin = "round";
-    context.strokeStyle = this.pen.color;
-    context.lineWidth = this.pen.width;
-    context.beginPath();
-    context.moveTo(this.pen.from.x, this.pen.from.y);
-    for (const point of points) {
-      const { last } = this.pen;
-      const middle = { x: (last.x + point.x) / 2, y: (last.y + point.y) / 2 };
-      context.quadraticCurveTo(last.x, last.y, middle.x, middle.y);
-      this.pen.from = middle;
-      this.pen.last = point;
-    }
-    context.stroke();
-    context.restore();
+    for (const point of points) this.pen.points.push(point);
+    this.refresh();
   }
   /** Removes the growing line in the frame that shows the finished one. */
   end() {
     this.pen = undefined;
     this.refresh();
   }
-  /** Shows a frame around a shape, and the shape itself while it moves. */
-  select(box?: Box, preview?: Preview) {
-    const before = this.preview?.shape;
-    if (before !== preview?.shape)
-      for (const shape of [before, preview?.shape])
-        if (shape) this.invalidate(edge(boxOf(shape), shape));
-    this.preview = preview;
-    this.frameBox = preview?.to ?? box;
-    this.refresh();
+  /** Adds only the new part of the line, whatever its length. */
+  private trace() {
+    const context = this.upper;
+    const pen = this.pen!;
+    const { points } = pen;
+    // A line that lets others shine through would show its joints.
+    const from = pen.soft ? 0 : pen.done;
+    if (!from) this.wipe();
+    const k = this.view.scale * this.ratio;
+    context.setTransform(k, 0, 0, k, -this.view.x * k, -this.view.y * k);
+    context.lineCap = context.lineJoin = "round";
+    context.strokeStyle = pen.color;
+    context.lineWidth = pen.stroke;
+    context.globalAlpha = pen.soft ? 0.4 : 1;
+    const middle = (i: number) => ({
+      x: (points[i - 1].x + points[i].x) / 2,
+      y: (points[i - 1].y + points[i].y) / 2,
+    });
+    const start = from ? middle(from) : points[0];
+    context.beginPath();
+    context.moveTo(start.x, start.y);
+    for (let i = from + 1; i < points.length; i++) {
+      const { x, y } = middle(i);
+      context.quadraticCurveTo(points[i - 1].x, points[i - 1].y, x, y);
+    }
+    if (points.length === 1) context.lineTo(start.x, start.y);
+    context.stroke();
+    context.globalAlpha = 1;
+    pen.done = points.length - 1;
+  }
+  private wipe() {
+    this.upper.setTransform(1, 0, 0, 1, 0, 0);
+    const { width, height } = this.upper.canvas;
+    this.upper.clearRect(0, 0, width, height);
   }
   private decorate() {
-    if (this.pen) return;
-    this.stale = false;
+    if (this.pen) return this.trace();
+    this.wipe();
     const context = this.upper;
-    context.clearRect(0, 0, context.canvas.width, context.canvas.height);
-    context.save();
-    context.scale(this.scale, this.scale);
-    if (this.preview) this.draw(context, this.preview.shape, this.preview.to);
-    if (this.frameBox) {
-      const { x, y, width, height } = this.frameBox;
-      context.strokeStyle = "#0f968b";
-      context.lineWidth = 2.5;
-      context.setLineDash([9, 7]);
-      context.strokeRect(x - 12, y - 12, width + 24, height + 24);
-      context.setLineDash([]);
-      context.fillStyle = "white";
+    const { view, ratio } = this;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const over = this.overlay();
+    if (over.boundary) this.boundary(over.boundary);
+    const trail = (points: Point[]) => {
       context.beginPath();
-      context.arc(x + width + 12, y + height + 12, 11, 0, 7);
+      for (const point of points) {
+        const { x, y } = view.toScreen(point);
+        context.lineTo(x, y);
+      }
+      context.closePath();
+      context.stroke();
+    };
+    context.strokeStyle = accent;
+    context.lineWidth = 1.5;
+    if (over.hover) {
+      const { hover } = over;
+      if (hover.type === "link") {
+        const k = view.scale * ratio;
+        context.save();
+        context.setTransform(k, 0, 0, k, -view.x * k, -view.y * k);
+        context.lineWidth = hover.stroke + 5 / view.scale;
+        context.globalAlpha = 0.3;
+        context.stroke(new Path2D(this.scene.geometry(hover.id).d));
+        context.restore();
+      } else
+        trail(
+          cornersOf({ ...hover, x: 0, y: 0 }).map((x) => toWorld(hover, x)),
+        );
+    }
+    context.lineWidth = 1;
+    for (const outline of over.outlines) trail(outline);
+    context.lineWidth = 1.5;
+    if (over.frame) trail(over.frame);
+    if (over.marquee) {
+      const { x, y } = view.toScreen(over.marquee);
+      const width = over.marquee.width * view.scale;
+      const height = over.marquee.height * view.scale;
+      context.fillStyle = "rgb(15 150 139 / 10%)";
+      context.fillRect(x, y, width, height);
+      context.strokeRect(x, y, width, height);
+    }
+    context.strokeStyle = "#d6336c";
+    context.lineWidth = 1;
+    for (const { from, to } of over.guides) {
+      context.beginPath();
+      for (const [x, y] of [from, to]) {
+        const point = view.toScreen({ x, y });
+        context.lineTo(Math.round(point.x) + 0.5, Math.round(point.y) + 0.5);
+      }
+      context.stroke();
+    }
+    context.strokeStyle = accent;
+    context.lineWidth = 1.5;
+    for (const { kind, point } of over.handles) {
+      const { x, y } = view.toScreen(point);
+      context.fillStyle = kind === "link" ? accent : "white";
+      context.beginPath();
+      if (kind === "resize") context.roundRect(x - 5, y - 5, 10, 10, 2.5);
+      else context.arc(x, y, kind === "link" ? 5 : 6, 0, 7);
       context.fill();
       context.stroke();
     }
-    context.restore();
+  }
+  /** Fades what lies outside of the format, because it will be cut off. */
+  private boundary({ free, width, height, ...from }: Box & { free?: number }) {
+    const context = this.upper;
+    const { x, y } = this.view.toScreen(from);
+    const { scale } = this.view;
+    const [w, h] = [width * scale, height * scale];
+    context.fillStyle = "rgb(226 233 230 / 72%)";
+    context.beginPath();
+    context.rect(0, 0, this.view.width, this.view.height);
+    context.rect(x, y, w, h);
+    context.fill("evenodd");
+    context.strokeStyle = "#6b7f79";
+    context.lineWidth = 1.5;
+    context.strokeRect(x, y, w, h);
+    if (!free) return;
+    const by = Math.min(w, h) * free;
+    context.strokeStyle = "#a3b5af";
+    context.lineWidth = 1;
+    context.setLineDash([5, 5]);
+    context.strokeRect(x + by, y + by, w - by * 2, h - by * 2);
+    context.setLineDash([]);
   }
 }
-const edge = ({ x, y, width, height }: Box, shape: Shape): Box => {
-  const by = "width" in shape ? shape.width / 2 + 1 : 1;
-  return {
-    x: x - by,
-    y: y - by,
-    width: width + by * 2,
-    height: height + by * 2,
-  };
-};

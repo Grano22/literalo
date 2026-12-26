@@ -55,11 +55,15 @@ export async function checkArchitecture(p, shot) {
   await type(section).selectOption("Network");
   await button("Add illustration").click();
   const designer = p.locator("lit-designer");
+  await button("License and type").click();
   assert.equal(await type(designer).inputValue(), "Network");
-  await designer
-    .getByRole("combobox", { name: "Figure" })
-    .selectOption({ value: "Shapes/Cloud" });
-  await button("Insert").click();
+  await p.keyboard.press("Escape");
+  // A diagram starts with the edges of its usual size.
+  const format = designer.getByRole("combobox", { name: "Format" });
+  assert.equal(await format.inputValue(), "Diagram");
+  await button("Shape").click();
+  await button("Cloud").click();
+  await button("Insert in the middle").click();
   await designer.getByLabel("Name", { exact: true }).fill("Office network");
   await button("Save illustration").click();
   await p.getByText("Saved Office network.").waitFor();

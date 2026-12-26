@@ -4,7 +4,7 @@ export type Figure = {
   /** Unique, because a letter and a digit may look the same. */
   id: string;
   name: string;
-  group: Group;
+  group: Group | "More shapes";
   /** The clean figure in a box of 100 by 100. */
   d: string;
   /** Width divided by height, when it is inserted without a drawing. */
@@ -13,6 +13,8 @@ export type Figure = {
   also: string[];
   /** Points somewhere, so it is recognized at any angle. */
   turns?: boolean;
+  /** Draws figures whose corners must not stretch with their size. */
+  build?: (width: number, height: number) => string;
 };
 const oval =
   "M50 0 C77.6 0 100 22.4 100 50 C100 77.6 77.6 100 50 100 C22.4 100 0 77.6 0 50 C0 22.4 22.4 0 50 0 Z";
@@ -49,7 +51,7 @@ const rows: Record<Group, Row[]> = {
     ],
     [
       "Cylinder",
-      "M0 14 C0 -4.6 100 -4.6 100 14 L100 86 C100 104.6 0 104.6 0 86 Z M0 14 C0 32.6 100 32.6 100 14",
+      "M0 14 C0 -4.6 100 -4.6 100 14 L100 86 C100 104.6 0 104.6 0 86 Z M100 14 C100 32.6 0 32.6 0 14",
       0.8,
     ],
     ["Speech bubble", "M0 0 L100 0 L100 74 L46 74 L20 100 L20 74 L0 74 Z", 1.4],
@@ -195,3 +197,38 @@ export const figures: Figure[] = groups.flatMap((group) =>
     turns: name.toLowerCase().endsWith("arrow"),
   })),
 );
+
+const rounded = (most: number) => (width: number, height: number) => {
+  const r = Math.min(most, width / 2, height / 2);
+  const [w, h] = [width, height];
+  return `M${r} 0 L${w - r} 0 Q${w} 0 ${w} ${r} L${w} ${h - r} Q${w} ${h} ${w - r} ${h} L${r} ${h} Q0 ${h} 0 ${h - r} L0 ${r} Q0 0 ${r} 0 Z`;
+};
+/** Figures to choose. Nobody can draw their difference to others by hand. */
+export const more: Figure[] = (
+  [
+    ["Rounded rectangle", "M0 0 L100 0 L100 100 L0 100 Z", 1.5, rounded(16)],
+    ["Pill", "M0 0 L100 0 L100 100 L0 100 Z", 2.4, rounded(1e6)],
+    ["Parallelogram", "M22 0 L100 0 L78 100 L0 100 Z", 1.6],
+    ["Trapezoid", "M20 0 L80 0 L100 100 L0 100 Z", 1.5],
+    [
+      "Document",
+      "M0 0 L100 0 L100 88 C74 68 50 74 40 88 C28 104 12 102 0 92 Z",
+      1.3,
+    ],
+    [
+      "Person",
+      "M50 0 C66 0 74 11 74 23 C74 35 66 46 50 46 C34 46 26 35 26 23 C26 11 34 0 50 0 Z M0 100 C0 66 20 54 50 54 C80 54 100 66 100 100 Z",
+      0.8,
+    ],
+  ] as [string, string, number, Figure["build"]?][]
+).map(([name, d, aspect, build]) => ({
+  id: "More shapes/" + name,
+  name,
+  group: "More shapes",
+  d,
+  aspect,
+  also: [],
+  build,
+}));
+const known = new Map([...figures, ...more].map((x) => [x.id, x]));
+export const figureOf = (id?: string) => known.get(id ?? "");

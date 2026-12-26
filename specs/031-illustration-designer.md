@@ -1,6 +1,6 @@
 # 031 Illustration Designer
 
-Status — Implemented
+Status — Implemented. The page was replaced by the [board editor](033-board-editor.md).
 
 ## Request
 

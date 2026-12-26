@@ -128,6 +128,14 @@ function bend(strokes: Point[][]) {
     ...turn(strokes, a, b)[0].map(({ y }) => Math.abs(y) / length),
   );
 }
+/** An arrow has a shaft: between its ends nothing leaves the straight way. */
+function shaft(strokes: Point[][], from: Point, to: Point) {
+  const length = gap(from, to) || 1;
+  return resample(turn(strokes, from, to)).every(
+    ({ x, y }) =>
+      x < length * 0.35 || x > length * 0.65 || Math.abs(y) < length * 0.1,
+  );
+}
 export type Found = Match & {
   /** Where an arrow or line begins and ends. */
   axis?: [Point, Point];
@@ -144,8 +152,9 @@ export function recognize(
     way,
     cloud: cloud(turn(strokes, ...way), true),
   }));
+  const pointed = shaft(strokes, ...axis);
   for (const figure of figures) {
-    if (!enabled.has(figure.id)) continue;
+    if (!enabled.has(figure.id) || (figure.turns && !pointed)) continue;
     if (figure.id === "Shapes/Line") {
       const value = bend(strokes);
       if (value < 0.09)

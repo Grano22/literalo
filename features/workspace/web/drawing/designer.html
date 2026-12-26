@@ -1,270 +1,906 @@
-<div class="designer">
-  <div class="designer-main">
-    <div class="designer-bar" role="toolbar" aria-label="Tools" i18n-aria-label>
-      @for (x of tools; track x.id) {
-        <button
-          type="button"
-          [attr.aria-pressed]="tool() === x.id"
-          (click)="use(x.id)"
-        >
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.9"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path [attr.d]="x.icon" />
-          </svg>
-          {{ x.name }}
-        </button>
+@let state = ui();
+<div class="board-editor" (click)="back($event)">
+  <form class="board-bar" (submit)="save($event)">
+    <input
+      #name
+      class="form-input board-name"
+      name="title"
+      maxlength="200"
+      aria-label="Name"
+      i18n-aria-label
+      placeholder="Name of the illustration"
+      i18n-placeholder
+      [value]="title()"
+      (input)="title.set(name.value)"
+    />
+    <select
+      class="form-select"
+      aria-label="Format"
+      i18n-aria-label
+      (change)="setFormat($any($event.target).value)"
+    >
+      <option value="" [selected]="!state.format" i18n>No format</option>
+      @for (x of formats; track x.id) {
+        <option [value]="x.id" [selected]="x === state.format">
+          {{ label(x.id) }} · {{ x.width }} × {{ x.height }}
+        </option>
       }
-      <span class="designer-gap"></span>
-      <button type="button" [disabled]="!canUndo()" (click)="undo()" i18n>
-        Undo
-      </button>
-      <button type="button" [disabled]="!canRedo()" (click)="redo()" i18n>
-        Redo
-      </button>
-      <button type="button" [disabled]="!size()" (click)="clear()" i18n>
-        Clear
-      </button>
-    </div>
-    <div class="designer-bar">
-      <fieldset class="swatches">
-        <legend class="sr-only" i18n>Color</legend>
-        @for (x of colors(); track x.value) {
-          <label [title]="x.name">
-            <input
-              type="radio"
-              name="color"
-              [attr.aria-label]="x.name"
-              [checked]="color() === x.value"
-              (change)="color.set(x.value)"
-            />
-            <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">
-              <circle cx="13" cy="13" r="12" [attr.fill]="x.value" />
-            </svg>
-          </label>
-        }
-      </fieldset>
-      <label
-        ><ng-container i18n>Line</ng-container>
-        <select
-          class="form-select"
-          aria-label="Line"
-          i18n-aria-label
-          (change)="width.set(+$any($event.target).value)"
-        >
-          @for (x of widths; track x.value) {
-            <option [value]="x.value" [selected]="width() === x.value">
-              {{ x.name }}
-            </option>
-          }
-        </select>
-      </label>
-      <label
-        ><ng-container i18n>Fill</ng-container>
-        <select
-          class="form-select"
-          aria-label="Fill"
-          i18n-aria-label
-          (change)="fill.set(+$any($event.target).value)"
-        >
-          @for (x of fills; track x.value) {
-            <option [value]="x.value" [selected]="fill() === x.value">
-              {{ x.name }}
-            </option>
-          }
-        </select>
-      </label>
-      @if (tool() === "text") {
-        <label
-          ><ng-container i18n>Text to place</ng-container>
-          <input
-            #text
-            class="form-input"
-            maxlength="500"
-            [value]="words()"
-            (input)="words.set(text.value)"
-            (keydown.enter)="write()"
-          />
-        </label>
-      }
-    </div>
-    <div [class]="'paper ' + tool()">
-      <canvas #base></canvas>
-      <canvas
-        #top
-        tabindex="0"
-        role="application"
-        aria-label="Drawing area"
+    </select>
+    <div class="board-menu">
+      <button
+        type="button"
+        class="icon-button"
+        title="Grid"
+        i18n-title
+        aria-label="Grid"
         i18n-aria-label
-        aria-describedby="drawing-help"
-        (pointerdown)="down($event)"
-        (pointermove)="drag($event)"
-        (pointerup)="up()"
-        (pointercancel)="up()"
-        (keydown)="key($event)"
-      ></canvas>
-    </div>
-    <div class="designer-note" role="status">
-      @if (chosen()) {
-        <span class="chosen">{{ chosen() }}</span>
-      }
-      @if (correction(); as last) {
-        <span i18n>Corrected to {{ chosenName(last) }}</span>
-      } @else {
-        {{ message() }}
-      }
-    </div>
-    @if (correction(); as last) {
-      <div class="designer-bar corrections">
-        @for (option of last.options; track option.figure.id) {
-          @if (option.figure.id !== last.chosen) {
-            <button type="button" (click)="choose(option)">
-              {{ label(option.figure.name) }}
-              @if (option.figure.group !== "Shapes") {
-                <small>{{ label(option.figure.group) }}</small>
-              }
-            </button>
-          }
-        }
-        <button type="button" (click)="revert()" i18n>Keep my drawing</button>
-      </div>
-    }
-    <p id="drawing-help" class="hint" i18n>
-      With Select, drag to move and pull the round corner to resize. On the
-      keyboard, Page Down and Page Up choose a shape, the arrow keys move it, +
-      and − resize it and Delete removes it.
-    </p>
-  </div>
-  <aside class="designer-side">
-    <form class="panel" (submit)="save($event)">
-      <h2 i18n>Save</h2>
-      <label
-        ><ng-container i18n>Name</ng-container>
-        <input
-          #name
-          class="form-input"
-          name="title"
-          maxlength="200"
-          [value]="title()"
-          (input)="title.set(name.value)"
-        />
-      </label>
-      @if (!asset()) {
-        <lit-license [value]="license()" (changed)="license.set($event)" />
-        <lit-diagram-fields
-          [optional]="true"
-          [live]="true"
-          [data]="diagram()"
-          (changed)="diagram.set($event)"
-        />
-      }
-      <p role="alert">{{ problem() }}</p>
-      <div class="asset-actions">
-        <button class="primary" [disabled]="busy()" i18n>
-          Save illustration
-        </button>
-        @if (leaving()) {
-          <button
-            type="button"
-            class="danger-button solid"
-            (click)="close()"
-            i18n
-          >
-            Discard my changes
-          </button>
-          <button type="button" (click)="leaving.set(false)" i18n>
-            Keep drawing
-          </button>
-        } @else {
-          <button type="button" (click)="close()" i18n>Discard</button>
-        }
-      </div>
-    </form>
-    <section class="panel">
-      <h2 i18n>Correction</h2>
-      <label class="switch-line">
-        <input
-          type="checkbox"
-          class="form-checkbox"
-          [checked]="correcting()"
-          (change)="correcting.set($any($event.target).checked)"
-        />
-        <ng-container i18n>Turn free drawings into figures</ng-container>
-      </label>
-      <p class="hint" i18n>
-        Pause after drawing, and it becomes the most similar enabled figure.
-        This happens in your browser.
-      </p>
-      @for (group of groups; track group) {
-        <details class="figure-group" [open]="group === 'Shapes'">
-          <summary>
-            {{ label(group) }}
-            <span>{{ count(group) }} / {{ of(group).length }}</span>
-          </summary>
-          <button
-            type="button"
-            class="soft"
-            (click)="all(group, count(group) < of(group).length)"
-          >
-            @if (count(group) < of(group).length) {
-              <ng-container i18n>Enable all</ng-container>
-            } @else {
-              <ng-container i18n>Disable all</ng-container>
-            }
-          </button>
-          <div class="figure-list">
-            @for (figure of of(group); track figure.id) {
+        [attr.aria-expanded]="menu() === 'grid'"
+        (click)="open('grid')"
+      >
+        <lit-icon name="grid" />
+      </button>
+      @if (menu() === "grid") {
+        <div class="board-pop">
+          <div class="choices" role="group" aria-label="Grid" i18n-aria-label>
+            @for (x of grids; track x.value) {
               <button
                 type="button"
-                [title]="label(figure.name)"
-                [attr.aria-label]="label(figure.name)"
-                [attr.aria-pressed]="enabled().has(figure.id)"
-                (click)="toggle(figure.id)"
+                [attr.aria-pressed]="grid() === x.value"
+                (click)="grid.set(x.value)"
               >
-                <svg
-                  aria-hidden="true"
-                  width="24"
-                  height="24"
-                  viewBox="-14 -14 128 128"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="9"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path [attr.d]="figure.d" />
-                </svg>
+                {{ x.name }}
               </button>
             }
           </div>
-        </details>
+          <label class="switch-line">
+            <input
+              type="checkbox"
+              class="form-checkbox"
+              [checked]="snapping()"
+              (change)="snapping.set($any($event.target).checked)"
+            />
+            <ng-container i18n>Snap to the grid</ng-container>
+          </label>
+        </div>
       }
-    </section>
-    <section class="panel">
-      <h2 i18n>Insert a figure</h2>
-      <div class="insert-line">
-        <select #choice class="form-select" aria-label="Figure" i18n-aria-label>
-          @for (figure of figures; track figure.id) {
-            <option [value]="figure.id">
-              {{ label(figure.name) }}
-              @if (figure.group !== "Shapes" && figure.group !== "Signs") {
-                · {{ label(figure.group) }}
-              }
-            </option>
-          }
-        </select>
-        <button type="button" (click)="insert(choice.value)" i18n>
-          Insert
+    </div>
+    <button
+      type="button"
+      class="icon-button"
+      title="Undo"
+      i18n-title
+      aria-label="Undo"
+      i18n-aria-label
+      [disabled]="!state.canUndo"
+      (click)="run('undo')"
+    >
+      <lit-icon name="undo" />
+    </button>
+    <button
+      type="button"
+      class="icon-button"
+      title="Redo"
+      i18n-title
+      aria-label="Redo"
+      i18n-aria-label
+      [disabled]="!state.canRedo"
+      (click)="run('redo')"
+    >
+      <lit-icon name="redo" />
+    </button>
+    <span class="board-gap"></span>
+    <p class="board-problem" role="alert">{{ problem() }}</p>
+    @if (!asset()) {
+      <div class="board-menu">
+        <button
+          type="button"
+          [attr.aria-expanded]="menu() === 'details'"
+          (click)="open('details')"
+          i18n
+        >
+          License and type
         </button>
+        @if (menu() === "details") {
+          <div class="board-pop wide at-end">
+            <lit-license [value]="license()" (changed)="license.set($event)" />
+            <lit-diagram-fields
+              [optional]="true"
+              [live]="true"
+              [data]="diagram()"
+              (changed)="diagram.set($event)"
+            />
+          </div>
+        }
       </div>
-    </section>
-  </aside>
+    }
+    @if (leaving()) {
+      <button type="button" class="danger-button solid" (click)="close()" i18n>
+        Discard my changes
+      </button>
+      <button type="button" (click)="leaving.set(false)" i18n>
+        Keep drawing
+      </button>
+    } @else {
+      <button type="button" (click)="close()" i18n>Discard</button>
+    }
+    <button class="primary" [disabled]="busy()" i18n>Save illustration</button>
+  </form>
+
+  <div #stage [class]="'board-stage grid-' + grid()">
+    <canvas #base></canvas>
+    <canvas
+      #top
+      tabindex="0"
+      role="application"
+      aria-label="Drawing area"
+      i18n-aria-label
+      aria-describedby="board-hint"
+      (pointerdown)="begin()"
+    ></canvas>
+    <p id="board-hint" class="sr-only" i18n>
+      Page Down and Page Up step through the objects. Enter writes, the arrow
+      keys move. Press the question mark for all keys.
+    </p>
+    <!-- Every object has its own field, so no text gets into the next one. -->
+    @for (f of state.field ? [state.field] : []; track f.id) {
+      <textarea
+        #field
+        class="board-field"
+        aria-label="Text of the object"
+        i18n-aria-label
+        maxlength="5000"
+        [class.wraps]="f.wrap"
+        [class.left]="f.left"
+        [style.left.px]="f.x"
+        [style.top.px]="f.y"
+        [style.width.px]="f.width * f.scale"
+        [style.height.px]="f.high * f.scale + 2"
+        [style.font-size.px]="f.size * f.scale"
+        [style.color]="f.color"
+        [style.transform]="'rotate(' + f.angle + 'deg)'"
+        [value]="f.text"
+        (input)="type(field.value)"
+        (keydown)="typed($event, f.id)"
+        (blur)="wrote(f.id)"
+      ></textarea>
+    }
+
+    <div
+      class="board-tools"
+      role="toolbar"
+      aria-orientation="vertical"
+      aria-label="Tools"
+      i18n-aria-label
+    >
+      @for (x of tools; track x.id) {
+        <button
+          type="button"
+          class="icon-button"
+          [title]="x.name + ' · ' + x.key"
+          [attr.aria-label]="x.name"
+          [attr.aria-pressed]="state.tool === x.id"
+          (click)="use(x.id)"
+        >
+          <lit-icon [name]="x.icon" />
+        </button>
+      }
+    </div>
+
+    @if (panel()) {
+      @switch (state.tool) {
+        @case ("pen") {
+          <section class="board-options" aria-label="Pen" i18n-aria-label>
+            <div class="choices" role="group" aria-label="Kind" i18n-aria-label>
+              <button
+                type="button"
+                [attr.aria-pressed]="!state.style.soft"
+                (click)="set({ soft: false })"
+                i18n
+              >
+                Pen
+              </button>
+              <button
+                type="button"
+                [attr.aria-pressed]="state.style.soft"
+                (click)="set({ soft: true })"
+                i18n
+              >
+                Highlighter
+              </button>
+            </div>
+            <lit-swatches
+              name="Color"
+              i18n-name
+              [colors]="colors()"
+              [value]="state.style.color"
+              (pick)="set({ color: $event })"
+            />
+            <div class="choices" role="group" aria-label="Line" i18n-aria-label>
+              @for (x of widths; track x.value) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="state.style.stroke === x.value"
+                  (click)="set({ stroke: x.value })"
+                >
+                  {{ x.name }}
+                </button>
+              }
+            </div>
+            @if (!state.style.soft) {
+              <label class="switch-line">
+                <input
+                  type="checkbox"
+                  class="form-checkbox"
+                  [checked]="correcting()"
+                  (change)="correcting.set($any($event.target).checked)"
+                />
+                <ng-container i18n>Turn drawings into figures</ng-container>
+              </label>
+              <p class="hint" i18n>
+                Pause after drawing. You can change the correction at any time.
+              </p>
+              <button
+                type="button"
+                class="soft"
+                [attr.aria-expanded]="recognizing()"
+                (click)="recognizing.set(!recognizing())"
+                i18n
+              >
+                Figures to recognize
+              </button>
+              @if (recognizing()) {
+                @for (group of groups; track group) {
+                  <details class="figure-group" [open]="group === 'Shapes'">
+                    <summary>
+                      {{ label(group) }}
+                      <span>{{ count(group) }} / {{ of(group).length }}</span>
+                    </summary>
+                    <button
+                      type="button"
+                      class="soft"
+                      (click)="
+                        enable(of(group), count(group) < of(group).length)
+                      "
+                    >
+                      @if (count(group) < of(group).length) {
+                        <ng-container i18n>Enable all</ng-container>
+                      } @else {
+                        <ng-container i18n>Disable all</ng-container>
+                      }
+                    </button>
+                    <lit-figures
+                      [figures]="of(group)"
+                      [on]="isEnabled()"
+                      (pick)="enable([$event], !isEnabled()($event))"
+                    />
+                  </details>
+                }
+              }
+            }
+          </section>
+        }
+        @case ("shape") {
+          <section class="board-options" aria-label="Shape" i18n-aria-label>
+            <lit-figures
+              [figures]="drawable"
+              [on]="isShape()"
+              (pick)="pickShape($event)"
+            />
+            <p class="hint" i18n>
+              Drag on the board, or click for the usual size.
+            </p>
+            <button type="button" class="soft" (click)="insert('shape')" i18n>
+              Insert in the middle
+            </button>
+          </section>
+        }
+        @case ("note") {
+          <section
+            class="board-options"
+            aria-label="Sticky note"
+            i18n-aria-label
+          >
+            <lit-swatches
+              name="Color"
+              i18n-name
+              [colors]="notes"
+              [value]="state.style.note"
+              (pick)="set({ note: $event })"
+            />
+            <button type="button" class="soft" (click)="insert('note')" i18n>
+              Insert in the middle
+            </button>
+          </section>
+        }
+        @case ("link") {
+          <section class="board-options" aria-label="Connector" i18n-aria-label>
+            <div class="choices" role="group" aria-label="Way" i18n-aria-label>
+              @for (x of routes; track x.value) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="state.style.route === x.value"
+                  (click)="set({ route: x.value })"
+                >
+                  {{ x.name }}
+                </button>
+              }
+            </div>
+            <p class="hint" i18n>
+              Drag from one object to another. The connector stays attached.
+            </p>
+          </section>
+        }
+        @case ("frame") {
+          <section class="board-options" aria-label="Frame" i18n-aria-label>
+            <p class="hint" i18n>Drag on the board, or insert a size:</p>
+            <ul class="board-list">
+              @for (x of formats; track x.id) {
+                <li>
+                  <button type="button" (click)="frame(x.width, x.height)">
+                    {{ label(x.id) }}
+                    <small>{{ x.width }} × {{ x.height }}</small>
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (state.frames.length) {
+              <h2 i18n>On this board</h2>
+              <ul class="board-list">
+                @for (x of state.frames; track x.id) {
+                  <li>
+                    <button type="button" (click)="jump(x.id)">
+                      {{ nameOf(x) }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      }
+    }
+
+    @if (state.toolbar; as place) {
+      <div
+        class="board-context"
+        role="toolbar"
+        aria-label="Selection"
+        i18n-aria-label
+        [class.docked]="place.docked"
+        [style.left.px]="place.docked ? null : place.x"
+        [style.top.px]="place.docked ? null : place.y"
+      >
+        @if (state.locked) {
+          <button type="button" (click)="run('unlock')">
+            <lit-icon name="unlock" />
+            <ng-container i18n>Unlock</ng-container>
+          </button>
+        } @else {
+          @if (state.correctable) {
+            <div class="board-menu">
+              <button
+                type="button"
+                class="figure-button"
+                [attr.aria-expanded]="menu() === 'figure'"
+                (click)="open('figure')"
+              >
+                <lit-icon name="wand" />
+                @if (state.figure; as figure) {
+                  {{ label(figure.name) }}
+                } @else if (state.asDrawn) {
+                  <ng-container i18n>Free drawing</ng-container>
+                } @else {
+                  <ng-container i18n>Figure</ng-container>
+                }
+              </button>
+              @if (menu() === "figure") {
+                <div class="board-pop wide figures-pop">
+                  @if (similarFigures().length) {
+                    <h2 i18n>Similar to your drawing</h2>
+                    <lit-figures
+                      [figures]="similarFigures()"
+                      [on]="isChosen()"
+                      (pick)="show($event)"
+                    />
+                  }
+                  @if (state.inked && !state.asDrawn) {
+                    <button
+                      type="button"
+                      class="soft"
+                      (click)="show(null)"
+                      i18n
+                    >
+                      Show my drawing
+                    </button>
+                  }
+                  @for (x of offered(); track x.group) {
+                    <details class="figure-group" [open]="x.group === 'Shapes'">
+                      <summary>{{ label(x.group) }}</summary>
+                      <lit-figures
+                        [figures]="x.list"
+                        [on]="isChosen()"
+                        (pick)="show($event)"
+                      />
+                    </details>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (state.loose > 1) {
+            <button type="button" (click)="correctEach()" i18n>
+              Correct each
+            </button>
+          }
+          @if (state.colored) {
+            <div class="board-menu">
+              <button
+                type="button"
+                class="icon-button"
+                title="Color"
+                i18n-title
+                aria-label="Color"
+                i18n-aria-label
+                [attr.aria-expanded]="menu() === 'color'"
+                (click)="open('color')"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                >
+                  <circle
+                    cx="10"
+                    cy="10"
+                    r="7"
+                    fill="white"
+                    [attr.stroke]="state.color"
+                    stroke-width="4"
+                  />
+                </svg>
+              </button>
+              @if (menu() === "color") {
+                <div class="board-pop">
+                  <lit-swatches
+                    name="Color"
+                    i18n-name
+                    [colors]="colors()"
+                    [value]="state.color"
+                    (pick)="restyle({ color: $event })"
+                  />
+                </div>
+              }
+            </div>
+          }
+          @if (state.filled) {
+            <div class="board-menu">
+              <button
+                type="button"
+                class="icon-button"
+                title="Fill"
+                i18n-title
+                aria-label="Fill"
+                i18n-aria-label
+                [attr.aria-expanded]="menu() === 'fill'"
+                (click)="open('fill')"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                >
+                  <circle
+                    cx="10"
+                    cy="10"
+                    r="8.5"
+                    [attr.fill]="state.fill ?? 'white'"
+                    stroke="#6b7f79"
+                  />
+                  @if (!state.fill) {
+                    <path d="M4 16 16 4" stroke="#b3263f" stroke-width="1.5" />
+                  }
+                </svg>
+              </button>
+              @if (menu() === "fill") {
+                <div class="board-pop">
+                  @if (state.noted) {
+                    <lit-swatches
+                      name="Fill"
+                      i18n-name
+                      [colors]="notes"
+                      [value]="state.fill"
+                      (pick)="restyle({ fill: $event })"
+                    />
+                  } @else {
+                    <lit-swatches
+                      name="Fill"
+                      i18n-name
+                      empty="No fill"
+                      i18n-empty
+                      [colors]="fills()"
+                      [value]="state.fill"
+                      (pick)="restyle({ fill: $event || undefined })"
+                    />
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (state.lined) {
+            <div class="board-menu">
+              <button
+                type="button"
+                class="icon-button"
+                title="Line"
+                i18n-title
+                aria-label="Line"
+                i18n-aria-label
+                [attr.aria-expanded]="menu() === 'line'"
+                (click)="open('line')"
+              >
+                <lit-icon name="line" />
+              </button>
+              @if (menu() === "line") {
+                <div class="board-pop">
+                  <div
+                    class="choices"
+                    role="group"
+                    aria-label="Width"
+                    i18n-aria-label
+                  >
+                    @for (x of widths; track x.value) {
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="state.stroke === x.value"
+                        (click)="restyle({ stroke: x.value })"
+                      >
+                        {{ x.name }}
+                      </button>
+                    }
+                  </div>
+                  <div
+                    class="choices"
+                    role="group"
+                    aria-label="Pattern"
+                    i18n-aria-label
+                  >
+                    @for (x of dashes; track x.name) {
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="state.dash === x.value"
+                        (click)="restyle({ dash: x.value })"
+                      >
+                        {{ x.name }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+          @if (state.linked) {
+            @for (x of routes; track x.value) {
+              <button
+                type="button"
+                class="icon-button"
+                [title]="x.name"
+                [attr.aria-label]="x.name"
+                [attr.aria-pressed]="state.route === x.value"
+                (click)="restyle({ route: x.value })"
+              >
+                <lit-icon [name]="x.value" />
+              </button>
+            }
+            <button
+              type="button"
+              class="icon-button"
+              title="Arrow at the start"
+              i18n-title
+              aria-label="Arrow at the start"
+              i18n-aria-label
+              [attr.aria-pressed]="state.heads[0]"
+              (click)="head(0)"
+            >
+              <lit-icon name="start" />
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              title="Arrow at the end"
+              i18n-title
+              aria-label="Arrow at the end"
+              i18n-aria-label
+              [attr.aria-pressed]="state.heads[1]"
+              (click)="head(1)"
+            >
+              <lit-icon name="end" />
+            </button>
+          }
+          @if (state.worded) {
+            <div class="board-menu">
+              <button
+                type="button"
+                class="icon-button"
+                title="Text size"
+                i18n-title
+                aria-label="Text size"
+                i18n-aria-label
+                [attr.aria-expanded]="menu() === 'size'"
+                (click)="open('size')"
+              >
+                <lit-icon name="size" />
+              </button>
+              @if (menu() === "size") {
+                <div class="board-pop">
+                  <div
+                    class="choices"
+                    role="group"
+                    aria-label="Text size"
+                    i18n-aria-label
+                  >
+                    @for (x of sizes; track x.value) {
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="state.words === x.value"
+                        (click)="restyle({ size: x.value })"
+                      >
+                        {{ x.name }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+          @if (state.writable) {
+            <button
+              type="button"
+              class="icon-button"
+              title="Write"
+              i18n-title
+              aria-label="Write"
+              i18n-aria-label
+              (click)="write()"
+            >
+              <lit-icon name="text" />
+            </button>
+          }
+          @if (state.boxes > 1) {
+            <div class="board-menu">
+              <button
+                type="button"
+                class="icon-button"
+                title="Align"
+                i18n-title
+                aria-label="Align"
+                i18n-aria-label
+                [attr.aria-expanded]="menu() === 'align'"
+                (click)="open('align')"
+              >
+                <lit-icon name="align" />
+              </button>
+              @if (menu() === "align") {
+                <div class="board-pop icons">
+                  @for (x of edges; track x.edge) {
+                    <button
+                      type="button"
+                      class="icon-button"
+                      [title]="x.name"
+                      [attr.aria-label]="x.name"
+                      (click)="align(x.edge)"
+                    >
+                      <lit-icon [name]="x.edge" />
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="icon-button"
+                    title="Same gaps across"
+                    i18n-title
+                    aria-label="Same gaps across"
+                    i18n-aria-label
+                    [disabled]="state.boxes < 3"
+                    (click)="distribute(true)"
+                  >
+                    <lit-icon name="across" />
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-button"
+                    title="Same gaps down"
+                    i18n-title
+                    aria-label="Same gaps down"
+                    i18n-aria-label
+                    [disabled]="state.boxes < 3"
+                    (click)="distribute(false)"
+                  >
+                    <lit-icon name="down" />
+                  </button>
+                </div>
+              }
+            </div>
+            <button
+              type="button"
+              class="icon-button"
+              title="Connect"
+              i18n-title
+              aria-label="Connect"
+              i18n-aria-label
+              (click)="run('connect')"
+            >
+              <lit-icon name="elbow" />
+            </button>
+          }
+          @if (state.count > 1) {
+            @if (state.grouped) {
+              <button type="button" (click)="run('ungroup')" i18n>
+                Ungroup
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="icon-button"
+                title="Group"
+                i18n-title
+                aria-label="Group"
+                i18n-aria-label
+                (click)="run('group')"
+              >
+                <lit-icon name="group" />
+              </button>
+            }
+          }
+          <span class="board-line"></span>
+          <button
+            type="button"
+            class="icon-button"
+            title="To the front"
+            i18n-title
+            aria-label="To the front"
+            i18n-aria-label
+            (click)="run('front')"
+          >
+            <lit-icon name="front" />
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            title="To the back"
+            i18n-title
+            aria-label="To the back"
+            i18n-aria-label
+            (click)="run('back')"
+          >
+            <lit-icon name="back" />
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            title="Duplicate"
+            i18n-title
+            aria-label="Duplicate"
+            i18n-aria-label
+            (click)="run('duplicate')"
+          >
+            <lit-icon name="copy" />
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            title="Lock"
+            i18n-title
+            aria-label="Lock"
+            i18n-aria-label
+            (click)="run('lock')"
+          >
+            <lit-icon name="lock" />
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            title="Delete"
+            i18n-title
+            aria-label="Delete"
+            i18n-aria-label
+            (click)="run('remove')"
+          >
+            <lit-icon name="delete" />
+          </button>
+        }
+      </div>
+    }
+
+    <p class="board-note" role="status">
+      @if (message()) {
+        <span>{{ message() }}</span>
+      }
+      @if (state.chosen) {
+        <span class="chosen">{{ state.chosen }}</span>
+      }
+    </p>
+    <div class="board-corner">
+      <canvas
+        #map
+        class="board-map"
+        width="360"
+        height="220"
+        aria-hidden="true"
+        [class.empty]="!state.size"
+        (pointerdown)="mapped($event, true)"
+        (pointermove)="mapped($event)"
+      ></canvas>
+      <div class="board-zoom" role="group" aria-label="Zoom" i18n-aria-label>
+        <button
+          type="button"
+          class="icon-button"
+          title="Fit everything"
+          i18n-title
+          aria-label="Fit everything"
+          i18n-aria-label
+          (click)="fitAll()"
+        >
+          <lit-icon name="fit" />
+        </button>
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Zoom out"
+          i18n-aria-label
+          (click)="zoom(0.8)"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          class="zoom-value"
+          title="Zoom to 100%"
+          i18n-title
+          (click)="whole()"
+        >
+          {{ state.zoom }}%
+        </button>
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Zoom in"
+          i18n-aria-label
+          (click)="zoom(1.25)"
+        >
+          +
+        </button>
+        <div class="board-menu">
+          <button
+            type="button"
+            class="icon-button"
+            title="Keys"
+            i18n-title
+            aria-label="Keys"
+            i18n-aria-label
+            [attr.aria-expanded]="menu() === 'help'"
+            (click)="open('help')"
+          >
+            <lit-icon name="help" />
+          </button>
+          @if (menu() === "help") {
+            <dl class="board-pop wide at-end upward">
+              @for (x of shortcuts; track x[0]) {
+                <div>
+                  <dt>{{ x[0] }}</dt>
+                  <dd>{{ x[1] }}</dd>
+                </div>
+              }
+              @for (x of tools; track x.id) {
+                <div>
+                  <dt>{{ x.key }}</dt>
+                  <dd>{{ x.name }}</dd>
+                </div>
+              }
+            </dl>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
 </div>

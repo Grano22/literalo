@@ -1,32 +1,41 @@
-import { inkOf, touches, type Shape } from "./drawing";
 import { Grid } from "./grid";
-import type { Box, Point } from "./path";
+import { boundsOf, cornersOf, overlap, type Box, type Point } from "./path";
+import {
+  inkOf,
+  outerOf,
+  resolve,
+  touches,
+  type Geometry,
+  type Piece,
+} from "./pieces";
 
-/** One shape before and after. Without `before` it is new, without `after` gone. */
-export type Change = { before?: Shape; after?: Shape };
-const overlap = (a: Box, b: Box) =>
-  a.x <= b.x + b.width &&
-  b.x <= a.x + a.width &&
-  a.y <= b.y + b.height &&
-  b.y <= a.y + a.height;
+/** One piece before and after. Without `before` it is new, without `after` gone. */
+type Change = { before?: Piece; after?: Piece };
+type Entry = { piece: Piece; geometry: Geometry; ink: Box };
+const byOrder = (a: Piece, b: Piece) => a.z - b.z || a.id - b.id;
 
 /**
- * The shapes of a drawing and their history. Steps keep only what they
- * changed, so their cost does not grow with the drawing. The ID of a shape is
- * also its place in the order.
+ * The pieces of a board and their history. Steps keep only what they changed,
+ * so their cost does not grow with the board. Links are indexed by the pieces
+ * they hold on to, so only they are computed again when one moves.
  */
 export class Scene {
-  private shapes = new Map<number, { shape: Shape; box: Box }>();
+  private entries = new Map<number, Entry>();
+  private links = new Map<number, Set<number>>();
   private grid = new Grid();
-  private sorted?: Shape[];
+  private sorted?: Piece[];
   private past: Change[][] = [];
   private future: Change[][] = [];
+  /** What the open step has changed so far, as it was before. */
+  private open = new Map<number, Piece | undefined>();
   private last = 0;
+  private highest = 0;
+  private lowest = 0;
   /** Receives the areas that look different now. */
   changed: (areas: Box[]) => void = () => {};
 
   get size() {
-    return this.shapes.size;
+    return this.entries.size;
   }
   get canUndo() {
     return this.past.length > 0;
@@ -37,80 +46,186 @@ export class Scene {
   nextId() {
     return ++this.last;
   }
-  get(id: number | null) {
-    return id === null ? undefined : this.shapes.get(id)?.shape;
+  above() {
+    return ++this.highest;
+  }
+  below() {
+    return --this.lowest;
+  }
+  get = (id?: number | null) => this.entries.get(id ?? 0)?.piece;
+  geometry(id: number) {
+    return this.entries.get(id)!.geometry;
   }
   all() {
-    return (this.sorted ??= [...this.shapes.values()]
-      .map(({ shape }) => shape)
-      .sort((a, b) => a.id - b.id));
+    return (this.sorted ??= [...this.entries.values()]
+      .map(({ piece }) => piece)
+      .sort(byOrder));
+  }
+  linksOf(id: number) {
+    return this.links.get(id) ?? [];
   }
   /** What can be seen in an area, in drawing order. */
   within(box: Box) {
-    const found: Shape[] = [];
+    const found: Piece[] = [];
     for (const id of this.grid.near(box)) {
-      const entry = this.shapes.get(id)!;
-      if (overlap(entry.box, box)) found.push(entry.shape);
+      const { piece, ink } = this.entries.get(id)!;
+      if (overlap(ink, box)) found.push(piece);
     }
-    return found.sort((a, b) => a.id - b.id);
+    return found.sort(byOrder);
   }
-  /** The topmost shape at a point. */
-  at(point: Point, slack = 0) {
+  /**
+   * The piece a point means. What is visible there wins, then the smallest
+   * piece with an empty inside, so a large outline does not hide the others.
+   */
+  at(
+    { x, y }: Point,
+    slack = 0,
+    wanted: (piece: Piece) => boolean = () => true,
+    exact = false,
+  ) {
     const box = {
-      x: point.x - slack,
-      y: point.y - slack,
+      x: x - slack,
+      y: y - slack,
       width: slack * 2,
       height: slack * 2,
     };
-    return this.within(box).findLast((shape) => touches(shape, point, slack));
+    let weak: Piece | undefined;
+    let least = Infinity;
+    for (const piece of this.within(box).reverse()) {
+      if (!wanted(piece)) continue;
+      const how = touches(piece, this.geometry(piece.id), { x, y }, slack);
+      if (how === 2) return piece;
+      if (how === 1 && !exact && piece.type !== "link") {
+        const size = piece.width * piece.height;
+        if (size < least) [weak, least] = [piece, size];
+      }
+    }
+    return weak;
   }
-  load(shapes: Shape[]) {
-    this.apply([
-      ...this.all().map((before) => ({ before })),
-      ...shapes.map((after) => ({ after })),
-    ]);
-    this.past = [];
-    this.future = [];
-  }
-  commit(changes: Change[]) {
-    if (!changes.length) return;
-    this.past.push(changes);
-    if (this.past.length > 500) this.past.shift();
-    this.future = [];
-    this.apply(changes);
-  }
-  undo() {
-    const step = this.past.pop();
-    if (!step) return;
-    this.future.push(step);
-    this.apply(
-      step.map(({ before, after }) => ({ before: after, after: before })),
+  /** The straight box around some pieces. */
+  bounds(pieces: Piece[]) {
+    return boundsOf(
+      pieces.flatMap((piece) =>
+        cornersOf(
+          piece.type === "link"
+            ? boundsOf(this.geometry(piece.id).lines.flat())
+            : outerOf(piece),
+        ),
+      ),
     );
   }
-  redo() {
-    const step = this.future.pop();
-    if (!step) return;
-    this.past.push(step);
-    this.apply(step);
+  load(pieces: Piece[]) {
+    this.apply(
+      pieces,
+      this.all().map(({ id }) => id),
+    );
+    this.past = [];
+    this.future = [];
+    this.open.clear();
   }
-  private apply(changes: Change[]) {
-    const areas: Box[] = [];
-    for (const { before } of changes) {
-      const old = before && this.shapes.get(before.id);
-      if (!old) continue;
-      this.grid.remove(old.shape.id, old.box);
-      this.shapes.delete(old.shape.id);
-      areas.push(old.box);
+  /** Changes the board within the open step, such as while something moves. */
+  live(put: Piece[], drop: number[] = []) {
+    for (const id of [...drop, ...put.map((piece) => piece.id)])
+      if (!this.open.has(id)) this.open.set(id, this.get(id));
+    this.apply(put, drop);
+  }
+  /** For what changed without the piece, such as a text being edited. */
+  repaint(id: number) {
+    const entry = this.entries.get(id);
+    if (entry) this.changed([entry.ink]);
+  }
+  /** Ends the open step, which then can be undone. */
+  settle() {
+    const step: Change[] = [];
+    for (const [id, before] of this.open) {
+      const after = this.get(id);
+      if (before !== after) step.push({ before, after });
     }
-    for (const { after } of changes) {
-      if (!after) continue;
-      const box = inkOf(after);
-      this.shapes.set(after.id, { shape: after, box });
-      this.grid.add(after.id, box);
-      this.last = Math.max(this.last, after.id);
-      areas.push(box);
+    this.open.clear();
+    if (!step.length) return;
+    this.past.push(step);
+    if (this.past.length > 500) this.past.shift();
+    this.future = [];
+  }
+  /** Takes the open step back. */
+  cancel() {
+    this.revert([...this.open].map(([id, before]) => [id, before]));
+    this.open.clear();
+  }
+  commit(put: Piece[], drop: number[] = []) {
+    this.settle();
+    this.live(put, drop);
+    this.settle();
+  }
+  undo() {
+    this.settle();
+    const step = this.past.pop();
+    if (!step) return [];
+    this.future.push(step);
+    return this.revert(step.map((x) => [(x.before ?? x.after)!.id, x.before]));
+  }
+  redo() {
+    this.settle();
+    const step = this.future.pop();
+    if (!step) return [];
+    this.past.push(step);
+    return this.revert(step.map((x) => [(x.before ?? x.after)!.id, x.after]));
+  }
+  private revert(to: [id: number, piece: Piece | undefined][]) {
+    this.apply(
+      to.flatMap(([, piece]) => piece ?? []),
+      to.filter(([, piece]) => !piece).map(([id]) => id),
+    );
+    return to.filter(([, piece]) => piece).map(([id]) => id);
+  }
+  private apply(put: Piece[], drop: number[]) {
+    const areas: Box[] = [];
+    const follow = new Set<number>();
+    for (const id of drop) this.take(id, areas, follow);
+    // Links come last, because they need the places of the others.
+    for (const late of [false, true])
+      for (const piece of put)
+        if ((piece.type === "link") === late) {
+          this.take(piece.id, areas, follow);
+          this.put(piece, areas);
+          for (const id of this.linksOf(piece.id)) follow.add(id);
+        }
+    for (const { id } of put) follow.delete(id);
+    for (const id of follow) {
+      const piece = this.get(id);
+      if (!piece) continue;
+      this.take(id, areas);
+      this.put(piece, areas);
     }
     this.sorted = undefined;
     this.changed(areas);
+  }
+  private take(id: number, areas: Box[], follow?: Set<number>) {
+    const entry = this.entries.get(id);
+    if (!entry) return;
+    this.grid.remove(id, entry.ink);
+    this.entries.delete(id);
+    areas.push(entry.ink);
+    if (entry.piece.type === "link")
+      for (const { piece } of [entry.piece.from, entry.piece.to])
+        this.links.get(piece ?? 0)?.delete(id);
+    else if (follow) for (const link of this.linksOf(id)) follow.add(link);
+  }
+  private put(piece: Piece, areas: Box[]) {
+    const geometry = resolve(piece, this.get);
+    const ink = inkOf(piece, geometry);
+    this.entries.set(piece.id, { piece, geometry, ink });
+    this.grid.add(piece.id, ink);
+    if (piece.type === "link")
+      for (const { piece: held } of [piece.from, piece.to])
+        if (held) {
+          const known = this.links.get(held);
+          if (known) known.add(piece.id);
+          else this.links.set(held, new Set([piece.id]));
+        }
+    this.last = Math.max(this.last, piece.id, piece.group ?? 0);
+    this.highest = Math.max(this.highest, piece.z);
+    this.lowest = Math.min(this.lowest, piece.z);
+    areas.push(ink);
   }
 }

@@ -87,3 +87,59 @@ export const fit = (d: string, box: Box) =>
     x: box.x + (x / 100) * box.width,
     y: box.y + (y / 100) * box.height,
   }));
+
+const own = new Map<string, Box>();
+/** Stretches a path to a size, starting at zero. */
+export function place(d: string, width: number, height: number) {
+  let box = own.get(d);
+  if (!box) {
+    if (own.size > 2000) own.clear();
+    own.set(d, (box = boundsOf(flatten(d).flat())));
+  }
+  const { x: left, y: top } = box;
+  const flat = [box.width <= 1, box.height <= 1];
+  const sx = flat[0] ? 1 : width / box.width;
+  const sy = flat[1] ? 1 : height / box.height;
+  return mapPath(d, ({ x, y }) => ({
+    x: (x - left) * sx + (flat[0] ? width / 2 : 0),
+    y: (y - top) * sy + (flat[1] ? height / 2 : 0),
+  }));
+}
+export const toPath = (strokes: Point[][]) =>
+  strokes.map((stroke) => smooth(stroke)).join(" ");
+/** Turns a point around another one. The angle is in degrees. */
+export function rotate(point: Point, around: Point, angle = 0): Point {
+  if (!angle) return point;
+  const [cos, sin] = [
+    Math.cos((angle * Math.PI) / 180),
+    Math.sin((angle * Math.PI) / 180),
+  ];
+  const [x, y] = [point.x - around.x, point.y - around.y];
+  return { x: around.x + x * cos - y * sin, y: around.y + x * sin + y * cos };
+}
+export const grown = ({ x, y, width, height }: Box, by: number): Box => ({
+  x: x - by,
+  y: y - by,
+  width: width + by * 2,
+  height: height + by * 2,
+});
+export const overlap = (a: Box, b: Box) =>
+  a.x <= b.x + b.width &&
+  b.x <= a.x + a.width &&
+  a.y <= b.y + b.height &&
+  b.y <= a.y + a.height;
+export const holds = (a: Box, b: Box) =>
+  a.x <= b.x &&
+  a.y <= b.y &&
+  a.x + a.width >= b.x + b.width &&
+  a.y + a.height >= b.y + b.height;
+export const cornersOf = ({ x, y, width, height }: Box): Point[] => [
+  { x, y },
+  { x: x + width, y },
+  { x: x + width, y: y + height },
+  { x, y: y + height },
+];
+export const centerOf = ({ x, y, width, height }: Box): Point => ({
+  x: x + width / 2,
+  y: y + height / 2,
+});

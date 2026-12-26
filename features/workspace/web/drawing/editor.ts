@@ -1,0 +1,852 @@
+import {
+  asDrawn,
+  asFigure,
+  cluster,
+  drawn,
+  pointsSomewhere,
+  strokesOf,
+  type Drawn,
+} from "./correct";
+import { figures, type Figure } from "./figures";
+import { around, boundaryOf, type Format, type Region } from "./formats";
+import { sideOf, ways } from "./links";
+import {
+  boundsOf,
+  centerOf,
+  cornersOf,
+  holds,
+  overlap,
+  rotate,
+  type Box,
+  type Point,
+} from "./path";
+import {
+  board,
+  fitted,
+  outerOf,
+  toWorld,
+  type Boxed,
+  type End,
+  type Of,
+  type Piece,
+} from "./pieces";
+import { limit, recognize, type Found } from "./recognize";
+import { Renderer, type Handle, type Overlay } from "./renderer";
+import { Scene } from "./scene";
+import type { Guide } from "./snap";
+import {
+  createTools,
+  isBoxed,
+  move,
+  round,
+  scaled,
+  turned,
+  type Press,
+  type Tool,
+  type ToolId,
+} from "./tools";
+import { View } from "./view";
+
+export type Style = {
+  color: string;
+  stroke: number;
+  dash?: "dashed" | "dotted";
+  fill?: string;
+  note: string;
+  size: number;
+  figure: string;
+  route: Of<"link">["route"];
+  heads: [boolean, boolean];
+  soft: boolean;
+};
+/** What can be changed on each type of piece. */
+const styled = {
+  shape: ["color", "stroke", "dash", "fill", "size"],
+  note: ["fill"],
+  text: ["color", "size"],
+  frame: [],
+  link: ["color", "stroke", "dash", "route", "heads"],
+} as const;
+export type Look = Partial<
+  Pick<Style, "color" | "stroke" | "dash" | "fill" | "size" | "route" | "heads">
+>;
+export type Edge = "left" | "center" | "right" | "top" | "middle" | "bottom";
+const everything = new Set(figures.map(({ id }) => id));
+
+/**
+ * The editor without a page around it. It joins the pieces, the view, the
+ * tools and the selection, and knows no framework.
+ */
+export class Editor {
+  scene = new Scene();
+  view = new View();
+  renderer: Renderer;
+  selection: ReadonlySet<number> = new Set();
+  tool: ToolId = "pen";
+  format?: Format;
+  region: Region = { x: 0, y: 0, scale: 1 };
+  /** Pieces snap to the grid. They always snap to each other. */
+  snapping = false;
+  step = 20;
+  correcting = true;
+  enabled: ReadonlySet<string> = new Set();
+  frameSize = { width: 800, height: 450 };
+  style: Style = {
+    color: "#17302a",
+    stroke: 3,
+    note: "#fff1a1",
+    size: 20,
+    figure: "Shapes/Rectangle",
+    route: "elbow",
+    heads: [false, true],
+    soft: false,
+  };
+  /** Set while the pointer works on something. */
+  busy = false;
+  marquee?: Box;
+  guides: Guide[] = [];
+  /** The piece a link would hold on to. */
+  target?: Piece;
+  hovered?: Piece;
+  /** The piece whose text is being written. */
+  writing: number | null = null;
+  /** Runs once per frame after anything changed. */
+  changed = () => {};
+  /** Tells the page the last correction, or that a drawing stayed. */
+  corrected = (_name: string | null) => {};
+  titled = (count: number) => "Frame " + count;
+  private tools: Record<ToolId, Tool>;
+  private pressed = false;
+  private pending: { id: number; points: Point[] }[] = [];
+  private timer?: ReturnType<typeof setTimeout>;
+
+  constructor(base: HTMLCanvasElement, top: HTMLCanvasElement) {
+    this.renderer = new Renderer(base, top, this.scene, this.view);
+    this.renderer.overlay = () => this.overlay();
+    this.renderer.painted = () => this.changed();
+    this.tools = createTools(this);
+  }
+  stop() {
+    clearTimeout(this.timer);
+    this.renderer.stop();
+  }
+  refresh = () => this.renderer.refresh();
+  /** The edges of the format on the board. */
+  get boundary() {
+    const { format, region } = this;
+    return format && { ...boundaryOf(format, region), free: format.free };
+  }
+  get pen() {
+    const { color, stroke, soft } = this.style;
+    return soft ? { color, stroke: stroke * 5, soft } : { color, stroke };
+  }
+
+  // Selection
+  get pieces(): Piece[] {
+    return [...this.selection].flatMap((id) => this.scene.get(id) ?? []);
+  }
+  /** Selects pieces together with their groups. */
+  select = (ids: Iterable<number>) => {
+    const found = new Set<number>();
+    const groups = new Set<number>();
+    for (const id of ids) {
+      const piece = this.scene.get(id);
+      if (piece?.group) groups.add(piece.group);
+      if (piece) found.add(id);
+    }
+    if (groups.size)
+      for (const { id, group } of this.scene.all())
+        if (group && groups.has(group)) found.add(id);
+    this.selection = found;
+    this.refresh();
+  };
+  toggle(id: number) {
+    const group = this.scene.get(id)?.group;
+    const ids = [...this.selection];
+    this.select(
+      this.selection.has(id)
+        ? ids.filter(
+            (x) => x !== id && (!group || this.scene.get(x)?.group !== group),
+          )
+        : [...ids, id],
+    );
+  }
+  selectAll() {
+    this.use("select");
+    this.select(
+      this.scene
+        .all()
+        .filter((x) => !x.locked)
+        .map(({ id }) => id),
+    );
+  }
+  /** Steps through the pieces, for people who cannot point. */
+  next(way: 1 | -1, add = false) {
+    const all = this.scene.all();
+    if (!all.length) return;
+    const last = this.scene.get([...this.selection].at(-1));
+    const place = last ? all.indexOf(last) + way : way > 0 ? 0 : -1;
+    const piece = all.at(place % all.length)!;
+    this.select(add ? [...this.selection, piece.id] : [piece.id]);
+    const box = this.scene.bounds([piece]);
+    if (!holds(this.view.box, box)) this.view.center(centerOf(box));
+  }
+  /** The corners around the selection. One turned piece has a turned frame. */
+  frame(): { box: Box; angle: number; corners: Point[] } | undefined {
+    const { pieces } = this;
+    if (!pieces.length) return;
+    const [one] = pieces;
+    if (pieces.length === 1 && isBoxed(one)) {
+      const center = centerOf(one);
+      const angle = one.angle ?? 0;
+      const corners = cornersOf(one).map((x) => rotate(x, center, angle));
+      return { box: one, angle, corners };
+    }
+    const box = this.scene.bounds(pieces);
+    return { box, angle: 0, corners: cornersOf(box) };
+  }
+  handles(): Handle[] {
+    const { pieces, view } = this;
+    if (this.tool !== "select" || !pieces.length || this.writing) return [];
+    if (pieces.some((piece) => piece.locked)) return [];
+    const [one] = pieces;
+    if (pieces.length === 1 && one.type === "link") {
+      const [from, to] = this.scene.geometry(one.id).ends!;
+      const end = { x: 0, y: 0, cursor: "grab" };
+      return [
+        { ...end, kind: "from", point: from },
+        { ...end, kind: "to", point: to },
+      ];
+    }
+    const { box, angle } = this.frame()!;
+    const center = centerOf(box);
+    const at = (hx: number, hy: number, out = 0): Point =>
+      rotate(
+        {
+          x: center.x + hx * (box.width / 2 + out / view.scale),
+          y: center.y + hy * (box.height / 2 + out / view.scale),
+        },
+        center,
+        angle,
+      );
+    const cursors = ["ew", "nwse", "ns", "nesw"];
+    const handles: Handle[] = [];
+    for (const x of [-1, 0, 1])
+      for (const y of [-1, 0, 1]) {
+        if (!x && !y) continue;
+        const side = !x || !y;
+        if (side && pieces.length > 1) continue;
+        if (side && one.type === "text" && !x) continue;
+        const way = Math.round((Math.atan2(y, x) * 180) / Math.PI + angle);
+        const cursor = cursors[((Math.round(way / 45) % 4) + 4) % 4];
+        handles.push({
+          kind: "resize",
+          point: at(x, y),
+          x,
+          y,
+          cursor: cursor + "-resize",
+        });
+      }
+    if (!this.busy) {
+      const corner = { kind: "rotate", x: -1, y: 1, cursor: "grab" } as const;
+      handles.push({ ...corner, point: at(-1, 1, 20) });
+      if (pieces.length === 1 && one.type !== "frame")
+        for (const { x, y } of ways)
+          handles.push({
+            kind: "link",
+            point: at(x, y, 22),
+            x,
+            y,
+            cursor: "crosshair",
+          });
+    }
+    return handles;
+  }
+  handleAt(point: Point): Handle | undefined {
+    const { x, y } = this.view.toScreen(point);
+    const box = this.frame()?.box;
+    const handles = this.handles();
+    // On small pieces the corners would cover everything else.
+    const small =
+      !!box && Math.min(box.width, box.height) * this.view.scale < 26;
+    const found = handles
+      .map((handle) => {
+        const at = this.view.toScreen(handle.point);
+        return { handle, far: Math.hypot(at.x - x, at.y - y) };
+      })
+      .filter(
+        ({ far, handle }) =>
+          far < 11 && !(small && handle.kind === "resize" && far > 7),
+      )
+      .sort((a, b) => a.far - b.far);
+    return found[0]?.handle;
+  }
+  private overlay(): Overlay {
+    const { pieces, selection } = this;
+    const frame = this.writing ? undefined : this.frame();
+    const link = pieces.length === 1 && pieces[0].type === "link";
+    const hover = this.target ?? (this.busy ? undefined : this.hovered);
+    return {
+      boundary: this.boundary,
+      marquee: this.marquee,
+      guides: this.guides,
+      handles: this.busy && !link ? [] : this.handles(),
+      hover: hover && !selection.has(hover.id) ? hover : undefined,
+      frame: link ? undefined : frame?.corners,
+      outlines:
+        pieces.length > 1 && pieces.length < 300
+          ? pieces
+              .filter(isBoxed)
+              .map((x) =>
+                cornersOf(x).map((c) => rotate(c, centerOf(x), x.angle)),
+              )
+          : [],
+    };
+  }
+
+  // Pointer
+  use(tool: ToolId) {
+    this.correct();
+    this.tool = tool;
+    this.hovered = undefined;
+    this.select(tool === "select" ? this.selection : []);
+  }
+  down(press: Press) {
+    clearTimeout(this.timer);
+    this.pressed = true;
+    this.hovered = undefined;
+    this.tools[this.tool].down(press);
+  }
+  drag(press: Press) {
+    if (this.pressed) this.tools[this.tool].drag?.(press);
+    else this.hover(press.point);
+  }
+  up(press: Press) {
+    if (!this.pressed) return;
+    this.pressed = false;
+    this.tools[this.tool].up?.(press);
+  }
+  /** Returns whether there was something to end. */
+  cancel() {
+    const { pressed } = this;
+    this.pressed = false;
+    if (pressed) this.tools[this.tool].cancel?.();
+    return pressed;
+  }
+  cursor = "default";
+  private hover(point: Point) {
+    const { tool, scene, view } = this;
+    if (tool !== "select" && tool !== "link") {
+      this.cursor =
+        { hand: "grab", text: "text" }[tool as string] ?? "crosshair";
+      return;
+    }
+    const handle = this.handleAt(point);
+    const piece = handle ? undefined : scene.at(point, 8 / view.scale);
+    this.cursor =
+      tool === "link"
+        ? "crosshair"
+        : (handle?.cursor ?? (piece ? "move" : "default"));
+    if (piece !== this.hovered) {
+      this.hovered = piece;
+      this.refresh();
+    }
+  }
+  /** Where the end of a link would hold on. */
+  endAt(point: Point, not?: number): End {
+    const { scene, view } = this;
+    const { x, y } = point;
+    const near = 16 / view.scale;
+    const piece = scene.at(
+      point,
+      near,
+      (piece) => isBoxed(piece) && piece.id !== not,
+    );
+    if (!piece || !isBoxed(piece)) return { x, y };
+    const side = ways.findIndex((_, side) => {
+      const at = toWorld(piece, sideOf(piece, side));
+      return Math.hypot(at.x - x, at.y - y) < near;
+    });
+    return { x, y, piece: piece.id, ...(side >= 0 && { side }) };
+  }
+  newLink(from: End, to: End, id: number, z: number): Of<"link"> {
+    const { color, stroke, dash, route, heads } = this.style;
+    const dashed = dash && { dash };
+    const look = { color, stroke, route, heads, ...dashed };
+    return { type: "link", id, z, from, to, ...look };
+  }
+
+  // Correction
+  /** Waits for a pause, because figures and letters need several lines. */
+  drew(id: number, points: Point[]) {
+    if (!this.correcting) return;
+    this.pending.push({ id, points });
+    this.timer = setTimeout(() => this.correct(), 650);
+  }
+  /** Corrects what was drawn since the last pause. */
+  correct() {
+    clearTimeout(this.timer);
+    const strokes = this.pending;
+    this.pending = [];
+    if (!strokes.length) return;
+    this.improve(
+      cluster(strokes).map((group) => group.map(({ id }) => id)),
+      this.enabled,
+    );
+  }
+  /** Corrects every drawing in the selection by itself. */
+  correctEach() {
+    const drawings = this.pieces.flatMap((piece) =>
+      piece.type === "shape" && piece.ink && !piece.figure
+        ? [{ id: piece.id, points: strokesOf(piece).flat() }]
+        : [],
+    );
+    this.improve(
+      cluster(drawings).map((group) => group.map(({ id }) => id)),
+      this.enabled.size ? this.enabled : everything,
+      [...this.selection],
+    );
+  }
+  private improve(
+    groups: number[][],
+    enabled: ReadonlySet<string>,
+    keep: number[] = [],
+  ) {
+    const put: Piece[] = [];
+    const drop: number[] = [];
+    const seen: number[] = [];
+    let name: string | null = null;
+    for (const ids of groups) {
+      const pieces = ids.flatMap((id) => this.scene.get(id) ?? []);
+      if (!pieces.length) continue;
+      const strokes = pieces.flatMap((piece) => strokesOf(piece));
+      const { width, height } = this.scene.bounds(pieces);
+      const small = Math.max(width, height) * this.view.scale < 14;
+      const [best] = small ? [] : recognize(strokes, enabled);
+      if (!best || best.distance >= limit) {
+        seen.push(...ids);
+        continue;
+      }
+      const whole = this.joined(pieces);
+      put.push(this.attached(asFigure(whole, best)));
+      drop.push(...ids.filter((id) => id !== whole.id));
+      seen.push(whole.id);
+      name = best.figure.name;
+    }
+    if (put.length) this.scene.commit(put, drop);
+    this.select([...keep, ...seen]);
+    this.corrected(name);
+  }
+  /** Makes one drawing of several. */
+  private joined(pieces: Piece[]): Drawn {
+    const [first] = pieces as Of<"shape">[];
+    if (pieces.length === 1) return first;
+    const strokes = pieces.flatMap((piece) => this.strokes(piece));
+    const { angle: _, ...rest } = first;
+    return drawn(strokes, rest);
+  }
+  private strokes = (piece: Piece) =>
+    strokesOf(piece, this.scene.geometry(piece.id).ends);
+  /** A drawn arrow holds on to what it touches. */
+  private attached(piece: Drawn): Drawn {
+    if (piece.type !== "link") return piece;
+    const own = new Set(this.pending.map(({ id }) => id).concat(piece.id));
+    const hold = ({ x, y }: End, other: End): End => {
+      const target = this.scene.at(
+        { x, y },
+        24 / this.view.scale,
+        (piece) =>
+          isBoxed(piece) &&
+          !own.has(piece.id) &&
+          piece.type !== "frame" &&
+          !(piece.type === "shape" && !piece.figure) &&
+          !overlap(outerOf(piece), { ...other, width: 0, height: 0 }),
+      );
+      return target ? { x, y, piece: target.id } : { x, y };
+    };
+    return {
+      ...piece,
+      from: hold(piece.from, piece.to),
+      to: hold(piece.to, piece.from),
+    };
+  }
+  /** Whether the correction of the selection can be changed. */
+  get correctable(): Drawn[] {
+    const { pieces } = this;
+    const fits = pieces.every(
+      (x): x is Drawn => x.type === "shape" || (x.type === "link" && !!x.ink),
+    );
+    return fits && pieces.every((x) => !x.locked) ? (pieces as Drawn[]) : [];
+  }
+  /** Figures that resemble what the hand drew, the best one first. */
+  similar(): Found[] {
+    const known = new Set<string>();
+    const strokes = this.correctable.flatMap((x) => this.strokes(x));
+    if (!strokes.length || strokes.length > 60) return [];
+    return (
+      recognize(strokes, everything)
+        .filter(({ distance }) => distance < limit * 2.5)
+        // An ellipse, a zero and an O look the same. Enabled ones are meant first.
+        .sort((a, b) => this.rank(a) - this.rank(b))
+        .filter(({ figure: { d } }) => !known.has(d) && known.add(d))
+        .slice(0, 6)
+    );
+  }
+  private rank = ({ figure, distance }: Found) =>
+    distance + (this.enabled.has(figure.id) ? 0 : 0.03);
+  /** Shows the selection as another figure, or as it was drawn. */
+  show(figure: Figure | null, found?: Found) {
+    const pieces = this.correctable;
+    if (!pieces.length) return;
+    // Several loose drawings become one figure, finished ones change by themselves.
+    const loose = pieces.every((x) => x.type === "shape" && !x.figure);
+    const groups = figure && loose ? [this.joined(pieces)] : pieces;
+    const next = groups.map((piece) => {
+      const ends =
+        piece.type === "link" ? this.scene.geometry(piece.id).ends : undefined;
+      if (!figure) return asDrawn(piece, ends);
+      return this.attached(
+        asFigure(piece, { figure, axis: found?.axis }, ends),
+      );
+    });
+    const kept = new Set(next.map(({ id }) => id));
+    this.scene.commit(
+      next,
+      pieces.map(({ id }) => id).filter((id) => !kept.has(id)),
+    );
+    this.select(kept);
+  }
+  /** Arrows need a drawing that tells where they point. */
+  offers = (figure: Figure) =>
+    !pointsSomewhere(figure) || this.correctable.every((x) => x.ink);
+
+  // Changes of the selection
+  private change(run: (piece: Piece) => Piece) {
+    const before = this.pieces.filter((piece) => !piece.locked);
+    this.scene.commit(before.map(run));
+    this.select(this.selection);
+  }
+  restyle(look: Look) {
+    const keys = Object.keys(look) as (keyof Look)[];
+    this.change((piece) => {
+      const next: Record<string, unknown> = { ...piece };
+      for (const key of keys)
+        if ((styled[piece.type] as readonly string[]).includes(key)) {
+          if (look[key] !== undefined) next[key] = look[key];
+          else if (piece.type !== "note") delete next[key];
+        }
+      const changed = next as Piece;
+      return changed.type === "text" ? fitted(changed) : changed;
+    });
+    const only =
+      this.pieces.length && this.pieces.every((x) => x.type === "note");
+    if (only && look.fill) this.style.note = look.fill;
+    else Object.assign(this.style, look);
+  }
+  remove(ids: Iterable<number> = this.selection) {
+    const gone = new Set(
+      [...ids].filter((id) => {
+        const piece = this.scene.get(id);
+        return piece && !piece.locked;
+      }),
+    );
+    // Links stay where they were when they lose what they held on to.
+    const put = new Map<number, Of<"link">>();
+    for (const id of gone)
+      for (const other of this.scene.linksOf(id))
+        if (!gone.has(other)) {
+          const link = put.get(other) ?? (this.scene.get(other) as Of<"link">);
+          put.set(
+            other,
+            this.loosened(link, (x) => gone.has(x)),
+          );
+        }
+    this.scene.commit([...put.values()], [...gone]);
+    this.select([]);
+  }
+  private loosened(link: Of<"link">, gone: (id: number) => boolean) {
+    const [from, to] = this.scene.geometry(link.id).ends!;
+    const end = (end: End, at: Point) =>
+      end.piece && gone(end.piece) ? { x: at.x, y: at.y } : end;
+    return { ...link, from: end(link.from, from), to: end(link.to, to) };
+  }
+  /** Gives copies new numbers, also where they refer to each other. */
+  private renumbered(pieces: Piece[]) {
+    const ids = new Map<number, number>();
+    const other = (id: number) => {
+      if (!ids.has(id)) ids.set(id, this.scene.nextId());
+      return ids.get(id)!;
+    };
+    const known = new Set(pieces.map(({ id }) => id));
+    return pieces.map((piece): Piece => {
+      const next = {
+        ...piece,
+        id: other(piece.id),
+        z: piece.type === "frame" ? this.scene.below() : this.scene.above(),
+        ...(piece.group && { group: other(piece.group) }),
+      };
+      if (next.type !== "link") return next;
+      const end = ({ piece: held, side, ...at }: End): End =>
+        held && known.has(held)
+          ? { ...at, piece: other(held), ...(side !== undefined && { side }) }
+          : at;
+      return { ...next, from: end(next.from), to: end(next.to) };
+    });
+  }
+  /** What the clipboard takes. Links keep only ends that are copied too. */
+  copied(): Piece[] {
+    const { pieces } = this;
+    const ids = new Set(pieces.map(({ id }) => id));
+    return pieces
+      .sort((a, b) => a.z - b.z)
+      .map((piece) =>
+        piece.type === "link"
+          ? this.loosened(piece, (id) => !ids.has(id))
+          : piece,
+      );
+  }
+  /** Leaves copies in place, within the open step. */
+  copies(pieces: Piece[]) {
+    const own = this.selection;
+    this.selection = new Set(pieces.map(({ id }) => id));
+    const copies = this.renumbered(this.copied());
+    this.selection = own;
+    this.scene.live(copies);
+  }
+  add(pieces: Piece[], by = 24) {
+    const copies = this.renumbered(pieces).map((piece) => move(piece, by, by));
+    this.use("select");
+    this.scene.commit(copies);
+    this.select(copies.map(({ id }) => id));
+  }
+  duplicate() {
+    if (this.selection.size) this.add(this.copied());
+  }
+  paste(value: unknown) {
+    const { success, data } = board.safeParse(value);
+    if (!success || !data.length) return false;
+    this.pastes++;
+    this.add(data, this.pastes * 24);
+    const box = this.scene.bounds(this.pieces);
+    if (!overlap(this.view.box, box)) this.view.center(centerOf(box));
+    return true;
+  }
+  /** Copies that are pasted again and again must not hide each other. */
+  pastes = 0;
+  group(on: boolean) {
+    const group = this.scene.nextId();
+    this.change((piece) => {
+      const { group: _, ...rest } = piece;
+      return (on ? { ...rest, group } : rest) as Piece;
+    });
+  }
+  lock(on: boolean) {
+    const { pieces } = this;
+    this.scene.commit(
+      pieces.map((piece) => {
+        const { locked: _, ...rest } = piece;
+        return (on ? { ...rest, locked: true } : rest) as Piece;
+      }),
+    );
+    this.select(this.selection);
+  }
+  /** Lays the selection above or below everything, in its own order. */
+  order(front: boolean) {
+    const pieces = this.pieces.sort((a, b) => a.z - b.z || a.id - b.id);
+    const z = new Map<number, number>();
+    for (const { id } of front ? pieces : pieces.reverse())
+      z.set(id, front ? this.scene.above() : this.scene.below());
+    this.change((piece) => ({ ...piece, z: z.get(piece.id)! }));
+  }
+  nudge(x: number, y: number) {
+    this.change((piece) => move(piece, x, y));
+  }
+  /** Resizes around the middle, without a pointer. */
+  grow(by: number) {
+    const center = centerOf(this.scene.bounds(this.pieces));
+    this.change((piece) => {
+      const next = scaled(piece, center, by);
+      return next.type === "text" ? fitted(next) : next;
+    });
+  }
+  /** Turns around the middle, without a pointer. Frames stay level. */
+  turn(angle: number) {
+    if (this.pieces.some(({ type }) => type === "frame")) return;
+    const center = centerOf(this.scene.bounds(this.pieces));
+    this.change((piece) => turned(piece, center, angle));
+  }
+  align(edge: Edge) {
+    const all = this.scene.bounds(this.pieces);
+    const part = {
+      left: 0,
+      center: 0.5,
+      right: 1,
+      top: 0,
+      middle: 0.5,
+      bottom: 1,
+    }[edge];
+    const across = edge === "left" || edge === "center" || edge === "right";
+    this.change((piece) => {
+      if (piece.type === "link") return piece;
+      const box = outerOf(piece);
+      return across
+        ? move(piece, all.x + (all.width - box.width) * part - box.x, 0)
+        : move(piece, 0, all.y + (all.height - box.height) * part - box.y);
+    });
+  }
+  /** Makes the gaps between the pieces equal. */
+  distribute(across: boolean) {
+    const [at, size] = across
+      ? (["x", "width"] as const)
+      : (["y", "height"] as const);
+    const boxes = this.pieces
+      .filter(isBoxed)
+      .map((piece) => ({ id: piece.id, box: outerOf(piece) }))
+      .sort((a, b) => a.box[at] - b.box[at]);
+    if (boxes.length < 3) return;
+    const last = boxes.at(-1)!.box;
+    const whole = last[at] + last[size] - boxes[0].box[at];
+    const used = boxes.reduce((sum, { box }) => sum + box[size], 0);
+    const gap = (whole - used) / (boxes.length - 1);
+    const by = new Map<number, number>();
+    let place = boxes[0].box[at];
+    for (const { id, box } of boxes) {
+      by.set(id, place - box[at]);
+      place += box[size] + gap;
+    }
+    this.change((piece) => {
+      const way = by.get(piece.id) ?? 0;
+      return across ? move(piece, way, 0) : move(piece, 0, way);
+    });
+  }
+  /** Joins the selected pieces with links, one after another. */
+  connect() {
+    const ids = this.pieces.filter(isBoxed);
+    const end = ({ id: piece, x, y }: Boxed): End => ({ x, y, piece });
+    const links = ids
+      .slice(1)
+      .map((piece, i) =>
+        this.newLink(
+          end(ids[i]),
+          end(piece),
+          this.scene.nextId(),
+          this.scene.above(),
+        ),
+      );
+    this.scene.commit(links);
+    this.select(links.map(({ id }) => id));
+  }
+
+  // Text
+  newText(point: Point) {
+    const { color, size } = this.style;
+    const id = this.scene.nextId();
+    const piece = fitted({
+      type: "text",
+      id,
+      z: this.scene.above(),
+      x: point.x,
+      y: point.y - (size * 1.25) / 2,
+      width: 1,
+      height: 1,
+      text: "",
+      size,
+      color,
+    });
+    this.scene.live([piece]);
+    this.use("select");
+    this.write(id);
+  }
+  write(id: number) {
+    const piece = this.scene.get(id);
+    if (!piece || piece.locked) return;
+    this.select([id]);
+    this.writing = this.renderer.editing = id;
+    this.hovered = undefined;
+    // The field above the board shows the text now.
+    this.scene.repaint(id);
+  }
+  /** Follows the typing, so the piece grows with its text. */
+  type(text: string) {
+    const piece = this.scene.get(this.writing);
+    if (!piece) return;
+    const next = { ...piece, text: text.slice(0, 5000) } as Piece;
+    if (!text && next.type !== "text") delete next.text;
+    this.scene.live([next.type === "text" ? fitted(next) : next]);
+  }
+  wrote() {
+    const piece = this.scene.get(this.writing);
+    this.writing = this.renderer.editing = null;
+    if (!piece) return;
+    if (piece.type === "text" && !piece.text.trim())
+      this.scene.live([], [piece.id]);
+    else this.scene.repaint(piece.id);
+    this.scene.settle();
+    this.select(this.selection);
+  }
+
+  // View
+  fit(selection = false) {
+    const pieces = selection ? this.pieces : this.scene.all();
+    const boxes = pieces.length ? [this.scene.bounds(pieces)] : [];
+    if (this.boundary && !selection) boxes.push(this.boundary);
+    if (boxes.length) this.view.fit(boundsOf(boxes.flatMap(cornersOf)));
+    else {
+      this.view.scale = 1;
+      this.view.center({ x: 0, y: 0 });
+    }
+  }
+  setFormat(format?: Format) {
+    this.format = format;
+    if (format) {
+      this.region = this.scene.size
+        ? around(format, this.scene.bounds(this.scene.all()))
+        : { x: 0, y: 0, scale: 1 };
+      this.fit();
+    }
+    this.refresh();
+  }
+  get frames() {
+    return this.scene.all().filter((x) => x.type === "frame");
+  }
+  frameName(id: number) {
+    const known = this.scene.get(id);
+    return known?.type === "frame"
+      ? known.text
+      : this.titled(this.frames.length + 1);
+  }
+  /** Puts a new piece into the middle of the view, without a pointer. */
+  insert(tool: "shape" | "note" | "text" | "frame") {
+    this.use(tool);
+    const point = centerOf(this.view.box);
+    const taken = this.scene.all().filter(isBoxed).map(centerOf);
+    const near = (at: Point) =>
+      Math.hypot(at.x - point.x, at.y - point.y) * this.view.scale < 12;
+    // Beside what was inserted just before, so nothing is hidden.
+    while (taken.some(near)) {
+      point.x += 24 / this.view.scale;
+      point.y += 24 / this.view.scale;
+    }
+    const press = {
+      point,
+      points: [point],
+      shift: false,
+      alt: false,
+      free: false,
+    };
+    this.down(press);
+    this.up(press);
+  }
+  go(undo: boolean) {
+    this.correct();
+    const ids = undo ? this.scene.undo() : this.scene.redo();
+    this.select(this.tool === "select" ? ids : []);
+  }
+  clear() {
+    this.scene.commit(
+      [],
+      this.scene.all().map(({ id }) => id),
+    );
+    this.select([]);
+  }
+}

@@ -4,17 +4,30 @@ export async function checkDrawing(p, shot) {
   const button = (name) => p.getByRole("button", { name, exact: true });
   const designer = p.locator("lit-designer");
   const canvas = designer.getByRole("application", { name: "Drawing area" });
-  const chosen = designer.locator(".designer-note .chosen");
-  /** Steps through the shapes with the keyboard, as without a screen. */
+  const toolbar = designer.getByRole("toolbar", { name: "Selection" });
+  const tools = designer.getByRole("toolbar", { name: "Tools" });
+  const use = (name) => tools.getByRole("button", { name, exact: true });
+  const act = (name) => toolbar.getByRole("button", { name, exact: true });
+  const chosen = designer.locator(".board-note .chosen");
+  const note = designer.locator(".board-note");
+  const field = designer.getByLabel("Text of the object");
+  const until = async (what, check) => {
+    for (let i = 0; ; i++) {
+      if (await check()) return;
+      assert.ok(i < 60, what);
+      await p.waitForTimeout(50);
+    }
+  };
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  /** Steps through the objects with the keyboard, as without a screen. */
   const names = async () => {
-    await button("Select").click();
     await canvas.focus();
+    await p.keyboard.press("v");
+    await p.keyboard.press("Escape");
     const found = [];
     for (let total = 1; found.length < total;) {
       await p.keyboard.press("PageDown");
       const place = new RegExp(`· ${found.length + 1} of`);
-      if (!(await chosen.count()) && !(await button("Clear").isEnabled()))
-        return [];
       await chosen.filter({ hasText: place }).waitFor();
       const [name, rest] = (await chosen.innerText()).split(" · ");
       total = Number(rest.split(" of ")[1]);
@@ -22,58 +35,57 @@ export async function checkDrawing(p, shot) {
     }
     return found;
   };
-  const choose = async (name) => {
-    await button("Select").click();
-    await canvas.focus();
-    for (let i = 0; i < 20; i++) {
-      await p.keyboard.press("PageDown");
-      await p.waitForTimeout(40);
-      if ((await chosen.innerText()).startsWith(name)) return;
-    }
-    throw Error(name + " was not found");
+  const expectNames = async (...expected) => {
+    let found;
+    await until("the objects " + expected.join(), async () => {
+      found = await names();
+      return found.join() === expected.join();
+    }).catch((e) => {
+      throw Error(e.message + ", found " + found);
+    });
   };
-  /** How dark the paper is at a point, from 0 to 255. */
-  const ink = (x, y) =>
+  /** How the board looks at a point: red, green, blue and how solid. */
+  const pixel = (x, y) =>
     p.evaluate(
       async ([x, y]) => {
         // Changes are painted with the next frame.
-        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-        const canvas = document.querySelector(".paper canvas");
-        const scale = canvas.width / 1200;
+        for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+        const canvas = document.querySelector(".board-stage canvas");
+        const by = canvas.width / canvas.clientWidth;
         const { data } = canvas
           .getContext("2d")
-          .getImageData(x * scale - 3, y * scale - 3, 7, 7);
-        return Math.max(...data.filter((_, i) => i % 4 === 3));
+          .getImageData(x * by - 4, y * by - 4, 9, 9);
+        const at = [...data.keys()]
+          .filter((i) => i % 4 === 3)
+          .sort((a, b) => data[b] - data[a])[0];
+        return [...data.slice(at - 3, at + 1)];
       },
       [x, y],
     );
-  const expectNames = async (...expected) => {
-    for (let i = 0; ; i++) {
-      const found = await names();
-      if (found.join() === expected.join()) return;
-      assert.ok(i < 60, found.join() + " should be " + expected.join());
-      await p.waitForTimeout(50);
-    }
-  };
-  const note = designer.locator(".designer-note");
-  /** Draws through points of the paper, which is 1200 wide. */
-  const draw = async (...points) => {
+  const ink = async (x, y) => (await pixel(x, y))[3];
+  const at = async ([x, y]) => {
     const box = await canvas.boundingBox();
-    const at = ([x, y]) => [
-      box.x + (x / 1200) * box.width,
-      box.y + (y / 800) * box.height,
-    ];
-    await p.mouse.move(...at(points[0]));
+    return [box.x + x, box.y + y];
+  };
+  const draw = async (...points) => {
+    const { x, y } = await canvas.boundingBox();
+    await p.mouse.move(x + points[0][0], y + points[0][1]);
     await p.mouse.down();
-    for (const point of points) await p.mouse.move(...at(point));
+    for (const point of points)
+      await p.mouse.move(x + point[0], y + point[1], { steps: 2 });
     await p.mouse.up();
   };
+  const click = async (x, y) => p.mouse.click(...(await at([x, y])));
   const round = (cx, cy, r) =>
     Array.from({ length: 41 }, (_, i) => {
       const angle = (i / 39) * Math.PI * 2;
-      const off = r + 6 * Math.sin(angle * 3);
+      const off = r + 4 * Math.sin(angle * 3);
       return [cx + off * Math.cos(angle), cy + off * Math.sin(angle)];
     });
+  const zigzag = [...Array(9).keys()].map((i) => [
+    900 + i * 14,
+    i % 2 ? 90 : 130,
+  ]);
 
   await button("Project Portfolio").click();
   await p.getByRole("button", { name: /^View assets/ }).click();
@@ -87,84 +99,131 @@ export async function checkDrawing(p, shot) {
     "New illustration",
   ]);
 
-  // The pen is ready, and the drawing becomes a figure after a pause.
-  await draw(...round(250, 220, 110));
-  assert.equal(await ink(361, 220), 255, "the finished line is on the paper");
+  // The pen is ready. Drawings become figures, and arrows hold on to them.
+  await draw(...round(450, 200, 80));
+  assert.equal(await ink(530, 200), 255, "the finished line is on the board");
   await note.getByText("Corrected to Ellipse").waitFor();
-  await button("Keep my drawing").click();
-  await expectNames("Free drawing");
-  await button("Undo").click();
-  await expectNames("Ellipse");
-  await button("Pen").click();
-  await designer.getByRole("combobox", { name: "Fill" }).selectOption("0.2");
-  await designer.getByRole("radio", { name: "Blue" }).check();
-  await draw([500, 120], [760, 128], [752, 330], [506, 322], [502, 124]);
+  await draw([640, 130], [820, 134], [818, 270], [642, 266], [641, 131]);
   await note.getByText("Corrected to Rectangle").waitFor();
-  await draw([372, 224], [430, 222], [488, 226]);
-  await draw([462, 200], [490, 226], [464, 250]);
+  await draw([536, 200], [580, 199], [634, 201]);
+  await draw([612, 182], [636, 201], [610, 220]);
   await note.getByText("Corrected to Arrow").waitFor();
-  await expectNames("Ellipse", "Rectangle", "Arrow");
-  await button("Pen").click();
+  await draw(...zigzag);
+  await note.getByText("Your drawing stays").waitFor();
+  await shot("designer-pen");
+  await expectNames("Ellipse", "Rectangle", "Connector", "Free drawing");
 
-  // Letters only after they are enabled, and one by one.
-  await designer.locator("summary").filter({ hasText: "Shapes" }).click();
-  await designer.locator("summary").filter({ hasText: "Capitals" }).click();
-  await button("Enable all").first().click();
-  await draw([150, 480], [152, 640]);
-  await draw([240, 482], [238, 642]);
-  await draw([150, 560], [240, 558]);
-  await draw([300, 480], [302, 640], [390, 642]);
-  await expectNames("Ellipse", "Rectangle", "Arrow", "H", "L");
-  await button("Pen").click();
-  // A scribble stays.
-  await draw(
-    ...Array.from({ length: 60 }, (_, i) => [
-      760 + ((i * 97) % 211),
-      480 + ((i * 61) % 173),
-    ]),
+  // Much later, a click selects the drawing and its correction changes.
+  await click(450, 160);
+  await chosen.getByText("Ellipse · 1 of 4").waitFor();
+  await act("Ellipse").click();
+  await toolbar.getByText("Similar to your drawing").waitFor();
+  assert.equal(await act("Ellipse").count(), 3, "the button and two lists");
+  await shot("designer-correction");
+  await toolbar
+    .getByRole("button", { name: "Hexagon", exact: true })
+    .last()
+    .click();
+  await chosen.getByText("Hexagon · 1 of 4").waitFor();
+  await act("Hexagon").click();
+  await act("Show my drawing").click();
+  await chosen.getByText("Free drawing · 1 of 4").waitFor();
+  await act("Free drawing").click();
+  await act("Ellipse").first().click();
+  await chosen.getByText("Ellipse · 1 of 4").waitFor();
+
+  // Moving an object takes the connector along.
+  await act("Fill").click();
+  await act("Light Blue").click();
+  assert.deepEqual(await pixel(450, 160), [191, 224, 255, 255]);
+  assert.equal(await ink(590, 200), 255);
+  await draw([450, 170], [450, 200], [450, 420]);
+  assert.equal(await ink(450, 160), 0, "the ellipse left");
+  assert.deepEqual(await pixel(450, 400), [191, 224, 255, 255]);
+  assert.equal(await ink(590, 200), 0, "the connector followed");
+
+  // A frame around objects selects them, and they change together.
+  await click(1040, 560);
+  await draw([350, 100], [500, 300], [860, 560]);
+  await chosen.getByText("3 objects selected").waitFor();
+  await p.keyboard.press(mod + "+d");
+  await chosen.getByText("3 objects selected").waitFor();
+  await expectNames(
+    ...["Ellipse", "Rectangle", "Connector", "Free drawing"],
+    ...["Ellipse", "Rectangle", "Connector"],
   );
-  await p.waitForTimeout(900);
-  assert.equal((await names()).at(-1), "Free drawing");
-  await button("Undo").click();
-  await expectNames("Ellipse", "Rectangle", "Arrow", "H", "L");
+  await p.keyboard.press(mod + "+z");
+  await expectNames("Ellipse", "Rectangle", "Connector", "Free drawing");
+  await click(450, 420);
+  await p.keyboard.down("Shift");
+  await click(730, 270);
+  await p.keyboard.up("Shift");
+  await chosen.getByText("2 objects selected").waitFor();
+  await act("Align").click();
+  await act("Align middles").click();
+  assert.equal(await ink(450, 505), 0, "the ellipse moved up");
+  await p.keyboard.press(mod + "+z");
+  await p.keyboard.press(mod + "+a");
+  await chosen.getByText("4 objects selected").waitFor();
+  await p.keyboard.press(mod + "+c");
+  await p.keyboard.press(mod + "+v");
+  await until("the copies are selected", async () =>
+    (await chosen.innerText()).startsWith("4 objects"),
+  );
+  await p.keyboard.press("Delete");
+  await expectNames("Ellipse", "Rectangle", "Connector", "Free drawing");
+
+  // Shapes, notes and text, written in place.
+  await p.mouse.dblclick(...(await at([730, 200])));
+  await field.fill("Orders <db>");
+  await p.keyboard.press("Escape");
+  await chosen.getByText("Rectangle “Orders <db>”").waitFor();
+  await use("Sticky note").click();
+  await click(1000, 330);
+  await field.fill("Ask the team about the size of an order");
+  await click(1040, 600);
+  assert.deepEqual(await pixel(930, 250), [255, 241, 161, 255]);
+  await use("Shape").click();
+  await button("Cylinder").click();
+  await draw([640, 420], [700, 480], [780, 560]);
+  await chosen.getByText("Cylinder · 6 of 6").waitFor();
+  await use("Connector").click();
+  await draw([730, 266], [720, 330], [710, 440]);
+  await chosen.getByText("Connector · 7 of 7").waitFor();
+  await use("Frame").click();
+  await draw([600, 60], [700, 300], [1110, 600]);
+  await chosen.getByText("Frame 1 · 1 of 8").waitFor();
   await shot("designer");
+  const all = [
+    ...["Frame 1", "Ellipse", "Rectangle “Orders <db>”", "Connector"],
+    ...[
+      "Free drawing",
+      "Sticky note “Ask the team about the size of an order”",
+    ],
+    ...["Cylinder", "Connector"],
+  ];
+  await expectNames(...all);
+
+  // The view moves and zooms without changing the drawing.
+  await p.mouse.move(...(await at([1000, 300])));
+  await p.mouse.wheel(0, 100);
+  await until("panned", async () => (await ink(450, 320)) === 255);
+  await p.keyboard.down("Control");
+  await p.mouse.wheel(0, -60);
+  await p.keyboard.up("Control");
+  await until("zoomed", async () => !(await button("100%").count()));
+  await button("Fit everything").click();
+  await shot("designer-fit");
 
   await p.reload();
   await designer.getByText("Your unsaved drawing is back.").waitFor();
-  await expectNames("Ellipse", "Rectangle", "Arrow", "H", "L");
+  await expectNames(...all);
 
-  // Everything also works without a pointer.
-  await designer.getByRole("combobox", { name: "Figure" }).selectOption({
-    value: "Shapes/Cylinder",
-  });
-  await button("Insert").press("Enter");
-  await chosen.getByText("Cylinder · 6 of 6").waitFor();
-  assert.ok(await canvas.evaluate((e) => e === document.activeElement));
-  assert.equal(await ink(528, 400), 255);
-  for (let i = 0; i < 30; i++) await p.keyboard.press("ArrowRight");
-  await p.keyboard.press("+");
-  await p.waitForTimeout(60);
-  assert.equal(await ink(528, 400), 0, "the old place is clean");
-  assert.equal(await ink(828, 400), 255, "each key moved it");
-  await button("Text").click();
-  await designer.getByLabel("Text to place").fill("Orders <db>");
-  await designer.getByLabel("Text to place").press("Enter");
-  await expectNames(
-    ...["Ellipse", "Rectangle", "Arrow", "H", "L", "Cylinder", "Orders <db>"],
-  );
-  await choose("H");
-  await p.keyboard.press("Delete");
-  await expectNames(
-    ...["Ellipse", "Rectangle", "Arrow", "L", "Cylinder", "Orders <db>"],
-  );
-
-  // Dragging moves a shape, here by its light inside.
-  assert.equal(await ink(630, 124), 255);
-  await draw([630, 230], [640, 250], [690, 290]);
-  await p.waitForTimeout(60);
-  assert.ok((await ink(520, 124)) < 60, "the rectangle left");
-  assert.equal(await ink(690, 184), 255, "and arrived");
-
+  // A format shows its boundary, and the picture ends there.
+  const format = designer.getByRole("combobox", { name: "Format" });
+  assert.equal(await format.inputValue(), "");
+  await format.selectOption("Diagram");
+  await shot("designer-format");
   await button("Save illustration").click();
   await designer.getByText("Enter a name to save").waitFor();
   await designer.getByLabel("Name", { exact: true }).fill("Order flow");
@@ -172,26 +231,38 @@ export async function checkDrawing(p, shot) {
   await p.getByText("Saved Order flow.").waitFor();
   const card = p.locator(".asset-card").filter({ hasText: "Order flow" });
   await card.getByText("Own work").waitFor();
-  await card.locator("img").evaluate((img) => img.decode());
+  const natural = await card.locator("img").evaluate(async (img) => {
+    await img.decode();
+    return [img.naturalWidth, img.naturalHeight];
+  });
+  assert.deepEqual(natural, [1600, 900]);
   await card.click();
   await shot("illustration");
 
-  // It opens again with all its shapes.
+  // It opens again, and even now the correction can change.
   const page = p.locator("lit-asset");
   const picture = () => page.locator("lit-preview img").getAttribute("src");
   const old = await picture();
   await button("Edit drawing").click();
-  await expectNames(
-    ...["Ellipse", "Rectangle", "Arrow", "L", "Cylinder", "Orders <db>"],
-  );
-  await button("Eraser").click();
-  await draw([630, 402]);
-  await expectNames("Ellipse", "Rectangle", "Arrow", "L", "Cylinder");
+  await expectNames(...all);
+  assert.equal(await format.inputValue(), "Diagram");
+  await format.selectOption("");
+  await canvas.focus();
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("PageDown");
+  await p.keyboard.press("PageDown");
+  await act("Ellipse").click();
+  await act("Show my drawing").click();
+  await chosen.getByText("Free drawing · 2 of 8").waitFor();
+  await p.keyboard.press("ArrowRight");
+  await p.keyboard.press("Delete");
+  all.splice(1, 1);
+  await expectNames(...all);
   await button("Save illustration").click();
   await button("Edit drawing").waitFor();
   assert.notEqual(await picture(), old);
   await button("Edit drawing").click();
-  await expectNames("Ellipse", "Rectangle", "Arrow", "L", "Cylinder");
+  await expectNames(...all);
   const size = p.viewportSize();
   await p.setViewportSize({ width: 375, height: 700 });
   assert.ok(
@@ -199,9 +270,362 @@ export async function checkDrawing(p, shot) {
   );
   await shot("designer-phone");
   await p.setViewportSize(size);
+  await canvas.focus();
+  await p.keyboard.press("PageDown");
   await p.keyboard.press("Delete");
   await button("Discard").click();
   await button("Discard my changes").click();
   await button("Edit drawing").waitFor();
+  await button("Features").click();
+}
+
+/** Arranges objects by hand. Starts and ends like the check above. */
+export async function checkArranging(p, shot) {
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const designer = p.locator("lit-designer");
+  const canvas = designer.getByRole("application", { name: "Drawing area" });
+  const toolbar = designer.getByRole("toolbar", { name: "Selection" });
+  const tools = designer.getByRole("toolbar", { name: "Tools" });
+  const use = (name) => tools.getByRole("button", { name, exact: true });
+  const act = (name) => toolbar.getByRole("button", { name, exact: true });
+  const chosen = designer.locator(".board-note .chosen");
+  await button("Project Portfolio").click();
+  await p.getByRole("button", { name: /^View assets/ }).click();
+  await button("Add illustration").click();
+  await canvas.waitFor();
+  const { x, y, width, height } = await canvas.boundingBox();
+  /** The kept draft tells exactly where everything is. */
+  const pieces = () =>
+    p.evaluate(() => {
+      const key = Object.keys(sessionStorage).find((x) =>
+        x.startsWith("literalo-drawing-"),
+      );
+      return JSON.parse(sessionStorage.getItem(key) ?? '{"pieces":[]}').pieces;
+    });
+  const until = async (what, check) => {
+    let found;
+    for (let i = 0; i < 40; i++) {
+      found = await pieces();
+      if (check(found)) return found;
+      await p.waitForTimeout(50);
+    }
+    throw Error(what + ": " + JSON.stringify(found));
+  };
+  const drag = async (...points) => {
+    await p.mouse.move(x + points[0][0], y + points[0][1]);
+    await p.mouse.down();
+    for (const point of points.slice(1))
+      await p.mouse.move(x + point[0], y + point[1], { steps: 4 });
+    await p.mouse.up();
+  };
+  const click = (a, b) => p.mouse.click(x + a, y + b);
+  const near = (a, b, by = 1.5) => Math.abs(a - b) <= by;
+  // The middle of the window is zero on an empty board.
+  const [left, top] = [width / 2, height / 2];
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+
+  await use("Shape").click();
+  await button("Rounded rectangle").click();
+  await drag([400, 200], [500, 260]);
+  await chosen.getByText("Rounded rectangle · 1 of 1").waitFor();
+  await until("drawn", ([a]) => a && near(a.width, 100) && near(a.height, 60));
+  // A corner resizes, and the round handle beside a corner turns.
+  await drag([500, 260], [540, 330], [600, 320]);
+  await until("resized", ([a]) => near(a.width, 200) && near(a.height, 120));
+  await drag([386, 334], [370, 240], [426, 146]);
+  let [box] = await until("turned", ([a]) => a.angle === 90);
+  assert.ok(near(box.x + left, 400) && near(box.y + top, 200));
+  await p.keyboard.press(mod + "+z");
+  await until("turned back", ([a]) => !a.angle);
+
+  // Alt pulls a copy out, and Shift keeps the direction.
+  await p.keyboard.down("Alt");
+  await p.mouse.move(x + 500, y + 260);
+  await p.mouse.down();
+  await p.keyboard.down("Shift");
+  await p.mouse.move(x + 790, y + 275, { steps: 5 });
+  await p.mouse.up();
+  await p.keyboard.up("Shift");
+  await p.keyboard.up("Alt");
+  let all = await until("copied", (all) => all.length === 2);
+  assert.equal(all[0].y, all[1].y);
+  assert.ok(near(Math.abs(all[0].x - all[1].x), 290));
+
+  // The dot at a side pulls out a connector.
+  await click(500, 230);
+  await drag([622, 260], [650, 270], [700, 262]);
+  await chosen.getByText("Connector · 3 of 3").waitFor();
+  await until(
+    "connected",
+    (all) => all[2]?.from.side === 1 && all[2].to.piece && all[2].to.side === 3,
+  );
+
+  // A frame takes along what lies in it, and a lock keeps its place.
+  await use("Frame").click();
+  await drag([360, 140], [800, 300], [940, 380]);
+  await chosen.getByText("Frame 1 · 1 of 4").waitFor();
+  const before = await until("framed", (all) => all.length === 4);
+  await drag([500, 140], [520, 200], [560, 240]);
+  all = await until("moved", (all) => near(all[0].y - before[0].y, 100));
+  for (const i of [1, 2]) {
+    assert.ok(near(all[i].x - before[i].x, all[0].x - before[0].x, 0.1));
+    assert.ok(near(all[i].y - before[i].y, all[0].y - before[0].y, 0.1));
+  }
+  await act("Lock").click();
+  await drag([560, 240], [600, 300]);
+  await button("Unlock").waitFor();
+  assert.deepEqual((await pieces())[1], all[1]);
+  await button("Unlock").click();
+  await p.keyboard.press("Escape");
+
+  // Groups are selected as one.
+  await click(560, 350);
+  await p.keyboard.down("Shift");
+  await click(850, 350);
+  await p.keyboard.up("Shift");
+  await chosen.getByText("2 objects selected").waitFor();
+  await act("Group").click();
+  await p.keyboard.press("Escape");
+  await click(560, 350);
+  await chosen.getByText("2 objects selected").waitFor();
+  await act("Ungroup").click();
+  await p.keyboard.press("Escape");
+
+  // The grid pulls what is drawn, once this is switched on.
+  await button("Grid").click();
+  await designer.getByRole("button", { name: "Lines", exact: true }).click();
+  await designer.getByLabel("Snap to the grid").check();
+  await p.keyboard.press("Escape");
+  await use("Shape").click();
+  await drag([407, 511], [460, 560], [493, 588]);
+  all = await until("on the grid", (all) => all.length === 5);
+  box = all[4];
+  for (const value of [box.x, box.y, box.width, box.height])
+    assert.ok(Math.abs(value % 20) < 0.01, "on the grid: " + value);
+  await button("Grid").click();
+  await designer.getByLabel("Snap to the grid").uncheck();
+  await p.keyboard.press("Escape");
+
+  // The highlighter is never corrected.
+  await use("Pen").click();
+  await button("Highlighter").click();
+  await drag([600, 540], [700, 541], [800, 540]);
+  await p.waitForTimeout(800);
+  await until("marked", (all) => all[5]?.soft && !all[5].figure);
+  await shot("designer-arranged");
+  await button("Pen").last().click();
+
+  // Two fingers zoom and do not draw.
+  const cdp = await p.context().newCDPSession(p);
+  const touch = (type, ...points) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: points.map(([a, b], id) => ({ x: x + a, y: y + b, id })),
+    });
+  await touch("touchStart", [600, 300]);
+  await touch("touchStart", [600, 300], [700, 300]);
+  for (let i = 1; i < 6; i++)
+    await touch("touchMove", [600 - i * 10, 300], [700 + i * 10, 300]);
+  await touch("touchEnd");
+  await button("200%").waitFor();
+  assert.equal((await pieces()).length, 6);
+
+  // What is inserted or chosen can be written at once.
+  const writing = designer.locator("textarea:focus");
+  await use("Sticky note").click();
+  await button("Insert in the middle").click();
+  await writing.waitFor();
+  await p.keyboard.type("Ask first");
+  await p.keyboard.press("Escape");
+  await chosen.getByText("Sticky note “Ask first” · 7 of 7").waitFor();
+  await act("Write").click();
+  await writing.waitFor();
+  await p.keyboard.type("Ask later");
+  await p.keyboard.press("Escape");
+  await chosen.getByText("Sticky note “Ask later”").waitFor();
+  await until("written", (all) => all[6]?.text === "Ask later");
+  // The eraser takes whole objects, here the note in the middle.
+  await use("Eraser").click();
+  await click(left, top);
+  await until("erased", (all) => all.length === 6);
+  await p.keyboard.press(mod + "+z");
+  await until("one step back", (all) => all[6]?.text === "Ask later");
+  await p.keyboard.press(mod + "+z");
+  await p.keyboard.press(mod + "+z");
+  await until("the note is gone", (all) => all.length === 6);
+
+  // The board comes back after leaving.
+  await button("Fit everything").click();
+  await use("Select").click();
+  await p.keyboard.press(mod + "+a");
+  await chosen.getByText("6 objects selected").waitFor();
+  await p.keyboard.press("Delete");
+  await until("empty", (all) => !all.length);
+  await p.keyboard.press(mod + "+z");
+  await until("all back", (all) => all.length === 6);
+  await p.locator(".breadcrumbs:visible").getByText("Assets").click();
+  await button("Add illustration").click();
+  await designer.getByText("Your unsaved drawing is back.").waitFor();
+  await button("Discard").click();
+  await button("Discard my changes").click();
+  await button("Add illustration").waitFor();
+  await button("Features").click();
+}
+
+/** Works without a pointer, and corrects several drawings at once. */
+export async function checkKeys(p) {
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const designer = p.locator("lit-designer");
+  const canvas = designer.getByRole("application", { name: "Drawing area" });
+  const toolbar = designer.getByRole("toolbar", { name: "Selection" });
+  const act = (name) => toolbar.getByRole("button", { name, exact: true });
+  const tools = designer.getByRole("toolbar", { name: "Tools" });
+  const chosen = designer.locator(".board-note .chosen");
+  const writing = designer.locator("textarea:focus");
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  const press = async (...keys) => {
+    for (const key of keys) await p.keyboard.press(key);
+  };
+  await button("Project Portfolio").click();
+  await p.getByRole("button", { name: /^View assets/ }).click();
+  await button("Add illustration").click();
+  await canvas.waitFor();
+  const { x, y } = await canvas.boundingBox();
+  const until = async (what, check) => {
+    let found;
+    for (let i = 0; i < 40; i++) {
+      found = await p.evaluate(() => {
+        const key = Object.keys(sessionStorage).find((x) =>
+          x.startsWith("literalo-drawing-"),
+        );
+        return JSON.parse(sessionStorage.getItem(key) ?? '{"pieces":[]}')
+          .pieces;
+      });
+      if (check(found)) return found;
+      await p.waitForTimeout(50);
+    }
+    throw Error(what + ": " + JSON.stringify(found));
+  };
+  const near = (a, b) => Math.abs(a - b) < 1.5;
+
+  // Three shapes, placed, named, turned and spread by keys alone.
+  await canvas.focus();
+  for (const name of ["One", "Two", "Three"]) {
+    await press("s", "Enter", "Enter");
+    await writing.waitFor();
+    await p.keyboard.type(name);
+    await press("Escape");
+    if (name === "One") for (let i = 0; i < 30; i++) await press("ArrowLeft");
+    if (name === "Two") for (let i = 0; i < 10; i++) await press("ArrowLeft");
+  }
+  await press(".", ".");
+  await until("turned", (all) => all[2]?.angle === 30);
+  await press(",", ",");
+  await until("level", (all) => all[2] && !all[2].angle);
+  await press(mod + "+a");
+  await chosen.getByText("3 objects selected").waitFor();
+  await act("Align").press("Enter");
+  await button("Same gaps across").press("Enter");
+  await button("Align middles").press("Enter");
+  let all = await until(
+    "spread",
+    ([a, b, c]) => near(b.x - a.x, c.x - b.x) && near(a.y, c.y),
+  );
+  assert.deepEqual(
+    all.map(({ text }) => text),
+    ["One", "Two", "Three"],
+  );
+  await press("Escape", "Escape");
+
+  // Two chosen objects are connected, and the connector gets a word.
+  await press("PageDown", "Shift+PageDown");
+  await chosen.getByText("2 objects selected").waitFor();
+  await act("Connect").press("Enter");
+  await chosen.getByText("Connector · 4 of 4").waitFor();
+  await act("Curved").press("Enter");
+  await canvas.focus();
+  await press("Enter");
+  await writing.waitFor();
+  await p.keyboard.type("calls");
+  await press("Escape");
+  await until(
+    "connected",
+    ([, , , link]) =>
+      link?.from.piece &&
+      link.to.piece &&
+      link.route === "curved" &&
+      link.text === "calls",
+  );
+  await press("Escape");
+
+  // The view moves by arrows, the space key, the hand and the overview.
+  const picture = () =>
+    canvas.evaluate((c) => c.previousElementSibling.toDataURL());
+  const moved = async (what, run) => {
+    const before = await picture();
+    await run();
+    for (let i = 0; i < 40; i++) {
+      if ((await picture()) !== before) return;
+      await p.waitForTimeout(50);
+    }
+    throw Error("The view stays: " + what);
+  };
+  const pull = async () => {
+    await p.mouse.move(x + 600, y + 620);
+    await p.mouse.down();
+    await p.mouse.move(x + 640, y + 580, { steps: 4 });
+    await p.mouse.up();
+  };
+  await moved("arrows", () => press("ArrowDown", "ArrowDown"));
+  await moved("space", async () => {
+    await p.keyboard.down(" ");
+    await pull();
+    await p.keyboard.up(" ");
+  });
+  await moved("hand", async () => {
+    await press("h");
+    await pull();
+  });
+  await moved("overview", () =>
+    designer.locator(".board-map").click({ position: { x: 20, y: 20 } }),
+  );
+  await until("nothing changed", (all) => all.length === 4);
+
+  // A frame of a usual size is listed, and the list leads back to it.
+  await tools.getByRole("button", { name: "Frame", exact: true }).click();
+  await designer.getByRole("button", { name: /^Icon/ }).click();
+  await until("framed", (all) => all[0].width === 512);
+  await press("Escape");
+  for (let i = 0; i < 9; i++) await press("ArrowRight");
+  await tools.getByRole("button", { name: "Frame", exact: true }).click();
+  await moved("jump", () => button("Frame 1").click());
+  await canvas.focus();
+  await press(mod + "+a", "Delete");
+  await until("empty", (all) => !all.length);
+
+  // Drawn without correction, then corrected together.
+  await press(mod + "+0", "p");
+  await designer.getByLabel("Turn drawings into figures").uncheck();
+  for (const left of [450, 700]) {
+    const at = (i) => [
+      x + left + 60 + 60 * Math.cos(i / 5),
+      y + 350 + 58 * Math.sin(i / 5),
+    ];
+    await p.mouse.move(...at(0));
+    await p.mouse.down();
+    for (let i = 1; i <= 32; i++) await p.mouse.move(...at(i));
+    await p.mouse.up();
+  }
+  all = await until("drawn", (all) => all.length === 2);
+  assert.ok(all.every((x) => x.ink && !x.figure));
+  await press("v", mod + "+a");
+  await act("Correct each").click();
+  all = await until("corrected", (all) => all.every((x) => x.figure));
+  assert.equal(all.length, 2);
+  assert.ok(all.every((x) => x.figure === "Shapes/Ellipse" && x.ink));
+
+  await button("Discard").click();
+  await button("Discard my changes").click();
+  await button("Add illustration").waitFor();
   await button("Features").click();
 }
