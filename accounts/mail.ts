@@ -3,6 +3,7 @@ import { Queue, Worker } from "bunqueue/client";
 import { createTransport } from "nodemailer";
 import { renderMail, type MailKind } from "./templates";
 
+type Job = { id: string; lease: string };
 type Message = {
   id: string;
   kind: MailKind;
@@ -69,15 +70,23 @@ export function mailOutbox(db: Database) {
   }
   if (enabled) {
     // SQLite is authoritative. Bunqueue only wakes workers, so lost jobs are recoverable.
-    const queue = new Queue<string>("email", { embedded: true });
-    const claim = db.query<Message, [string, string]>(
-      "UPDATE email_outbox SET lease=?,due=unixepoch()+120,attempts=attempts+1 WHERE id=? AND due<=unixepoch() RETURNING *",
+    const queue = new Queue<Job>("email", { embedded: true });
+    // Lease before scheduling, bounding pending jobs even during an SMTP outage.
+    // The next process reclaims expired leases after a crash.
+    const claim = db.query<Job, [string]>(`
+      UPDATE email_outbox SET lease=?, due=unixepoch()+120,attempts=attempts+1
+      WHERE id IN (
+        SELECT id FROM email_outbox WHERE due<=unixepoch() ORDER BY due,rowid
+        LIMIT (SELECT max(0,3-count(*)) FROM email_outbox WHERE lease IS NOT NULL AND due>unixepoch())
+      ) RETURNING id,lease
+    `);
+    const read = db.query<Message, [string, string]>(
+      "SELECT * FROM email_outbox WHERE id=? AND lease=?",
     );
-    new Worker<string>(
+    new Worker<Job>(
       "email",
-      async ({ data: id }) => {
-        const lease = crypto.randomUUID();
-        const m = claim.get(lease, id);
+      async ({ data: { id, lease } }) => {
+        const m = read.get(id, lease);
         if (!m) return;
         try {
           const sent = await transport.sendMail({
@@ -103,13 +112,10 @@ export function mailOutbox(db: Database) {
       },
       { embedded: true, concurrency: 3 },
     );
-    const ready = db.query<{ id: string }, []>(
-      "SELECT id FROM email_outbox WHERE due<=unixepoch() ORDER BY due LIMIT 20",
-    );
     setInterval(async () => {
       try {
-        for (const { id } of ready.all())
-          await queue.add("send", id, {
+        for (const job of claim.all(crypto.randomUUID()))
+          await queue.add("send", job, {
             removeOnComplete: true,
             removeOnFail: true,
           });

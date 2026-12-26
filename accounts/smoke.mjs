@@ -16,17 +16,23 @@ const next = randomUUID();
 const origin = "http://localhost:4398";
 const browser = await chromium.launch({ channel: "chrome" });
 let server;
-async function start() {
+async function start(outage = false) {
   server = spawn("bun", ["server.ts"], {
     env: {
       ...process.env,
       LITERALO_HOME: home,
-      LITERALO_MAILPIT: "1",
+      LITERALO_MAILPIT: outage ? "0" : "1",
+      SMTP_HOST: outage ? "127.0.0.1" : "",
+      SMTP_PORT: "1",
+      SMTP_FROM: "dev@literalo.test",
+      SMTP_USER: "test",
+      SMTP_PASSWORD: "test",
       LITERALO_ADMIN_EMAIL: "admin@literalo.invalid",
       PORT: "4398",
       NODE_ENV: "development",
       OIDC_CLIENT_ID: "",
-      GOOGLE_CLIENT_ID: "",
+      GOOGLE_CLIENT_ID: "demo.apps.googleusercontent.com",
+      GOOGLE_CLIENT_SECRET: "test-only",
     },
     stdio: ["ignore", "pipe", "inherit"],
   });
@@ -83,19 +89,17 @@ try {
   const legacy = new DatabaseSync(join(home, "workspace.sqlite"));
   legacy.exec("CREATE TABLE items(id TEXT PRIMARY KEY,body TEXT NOT NULL)");
   const id = randomUUID();
-  legacy
-    .prepare("INSERT INTO items VALUES(?,?)")
-    .run(
+  legacy.prepare("INSERT INTO items VALUES(?,?)").run(
+    id,
+    JSON.stringify({
       id,
-      JSON.stringify({
-        id,
-        kind: "Project",
-        parent: null,
-        title: "Private original",
-        data: {},
-        revision: 1,
-      }),
-    );
+      kind: "Project",
+      parent: null,
+      title: "Private original",
+      data: {},
+      revision: 1,
+    }),
+  );
   legacy.close();
   const url = await start();
   const admin = await browser.newPage();
@@ -122,6 +126,22 @@ try {
     403,
   );
   await admin.close();
+  const google = await p.request.post(origin + "/api/auth/sign-in/social", {
+    headers: { origin },
+    data: {
+      provider: "google",
+      callbackURL: origin + "/",
+      disableRedirect: true,
+    },
+  });
+  const authorize = new URL((await google.json()).url);
+  assert.equal(authorize.hostname, "accounts.google.com");
+  assert.ok(authorize.searchParams.get("state"));
+  assert.equal(authorize.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(
+    authorize.searchParams.get("redirect_uri"),
+    origin + "/api/auth/callback/google",
+  );
   await p.goto(origin);
   await click("Create account");
   await fill("Name *", "Test member");
@@ -202,6 +222,23 @@ try {
   db.prepare(
     "INSERT INTO email_outbox(kind,recipient,name,lease,due) VALUES('created',?,'Recovery','interrupted',unixepoch()-1)",
   ).run(address);
+  await start(true);
+  for (let i = 0; i < 35; i++) {
+    const row = db
+      .prepare(
+        "SELECT attempts,lease FROM email_outbox WHERE recipient=? AND name='Recovery'",
+      )
+      .get(address);
+    if (row.attempts && !row.lease) break;
+    await delay(100);
+  }
+  const retry = db
+    .prepare(
+      "SELECT attempts,lease FROM email_outbox WHERE recipient=? AND name='Recovery'",
+    )
+    .get(address);
+  assert.ok(retry.attempts > 0 && retry.lease === null);
+  await stop();
   db.close();
   await start();
   await message("account was created", 2);
