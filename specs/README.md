@@ -10,4 +10,4 @@
 | [004 Project dashboard filters](004-project-filters.md) | Implemented |
 | [005 Editor controls and project assets](005-editor-controls.md) | Implemented |
 | [006 Project style guide](006-style-guide.md) | Implemented |
-| [007 Accounts and email](007-accounts.md) | In progress |
+| [007 Accounts and email](007-accounts.md) | Implemented |

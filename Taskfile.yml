@@ -31,6 +31,7 @@ tasks:
     deps: [mailpit]
     env:
       LITERALO_MAILPIT: '1'
+      LITERALO_ADMIN_EMAIL: admin@literalo.test
       LITERALO_HOME: '{{.ROOT_DIR}}/.dev-workspace'
       PORT: '4312'
     cmds:

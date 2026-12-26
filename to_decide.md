@@ -1,6 +1,6 @@
 # Literalo decisions to revisit
 
-- Local single-user access uses a private launch URL and one session per server process. Restarting invalidates old links. Decide how to support additional users and automated authors before network deployment.
+- The first-run administrator owns imported records. Workspaces are private per account. The application remains loopback-only. Decide how sharing and deployment should work before exposing it on a network. Keep the same host and port for authentication callbacks and email links.
 - Project selection matches an exact absolute working directory on a separate Locations line. Newest match wins. Decide whether to resolve symlinks or search parent directories.
 - Latest means creation order. Feature versions and ticket references are free text. Short IDs are display hints. Only discussion-to-ticket links use validated IDs.
 - Ticket moves allow any status transition. Undo creates a compensating revision and refuses to overwrite later edits.

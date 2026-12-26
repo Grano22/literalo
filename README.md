@@ -1,6 +1,32 @@
 # Literalo
 
-Run `npm ci` and `npm start` with Node 26 and npm 12. Open the private link printed in the terminal. Keep the link private. The server listens on 127.0.0.1 port 4310 and stores its SQLite database in ~/.literalo. Override with PORT and LITERALO_HOME.
+## Development with email
+
+Run `npm ci` with Node 26 and npm 12, then `task dev` with Docker Compose and Go Task v3. This starts Literalo at [localhost:4312](http://localhost:4312) with a separate `.dev-workspace` directory and [Mailpit](http://127.0.0.1:8125). The development administrator is `admin@literalo.test`. Use the one-time setup link printed in the terminal to set its password. Keep this link private. Restarting before setup generates a fresh link.
+
+Use **Create account** and check Mailpit for the verification link. **Account** lets you enroll or remove passkeys, update a password and sign out. **Forgot password?** sends a single-use link valid for 30 minutes. Use the same computer and port to open links. The inbox accepts SMTP on 127.0.0.1 port 1125. Anyone with local access to Mailpit can read its messages and use its reset links. Use test identities only. Stop Mailpit with `docker compose stop mailpit`.
+
+## Local workspace
+
+Run `npm start` or the standalone executable. The default origin is [localhost:4310](http://localhost:4310) on IPv4 loopback. Keep the hostname for passkeys. Override the port and data directory with `PORT` and `LITERALO_HOME`. On first startup, choose a password through the private administrator link. No shared password is issued. Set `LITERALO_ADMIN_EMAIL` before first startup to use a real mailbox. The offline fallback `admin@literalo.invalid` cannot receive email or reset links. Keep its credentials safe and register a backup passkey.
+
+Before upgrading, stop older processes and back up the data directory (default `~/.literalo`). On first use, existing records in `workspace.sqlite` are copied once to the administrator's workspace. The original database remains unchanged. Later edits in the old application will not sync. Keep `accounts.sqlite` and `workspaces.sqlite` together in backups, including SQLite WAL files if present. Protect access to these files and the terminal. The local service assumes a trusted computer.
+
+### Mail and identity providers
+
+Set server environment variables as shown in [.env.example](.env.example). Registration by email and password reset require configured SMTP or development Mailpit. For real delivery set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM`. SMTP requires TLS, with implicit TLS on port 465 and STARTTLS otherwise. Do not mix test and real credentials or data directories.
+
+- Google requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Register `http://localhost:4310/api/auth/callback/google` with the provider.
+- OpenID Connect SSO requires `OIDC_DISCOVERY_URL` (HTTPS), `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. Register `http://localhost:4310/api/auth/callback/sso`. Use a trusted provider with discovery, signed ID tokens, PKCE and a verified email claim.
+- Match the callback port to the running server. Automatic account linking is disabled. Credentials stay on the server. This build is intended for loopback use.
+
+### Email delivery
+
+[Mustache templates](accounts/templates.ts) render HTML and plain text. SQLite triggers write creation and password notifications in the same transaction as the account change. Verification and reset callbacks also enqueue messages. The embedded worker leases up to three pending messages at a time and retries with backoff and jitter. An expired lease is eligible for recovery after restart. The worker deletes a message only after SMTP accepts it. This provides at-least-once handoff while the service runs and SMTP eventually succeeds. A crash after acceptance can produce a duplicate with the same Message-ID. Recipient inbox delivery depends on the mail provider.
+
+Run `task test:accounts` with Chrome, Docker and free port 4398 for the isolated authentication, email, migration, access-control and retry tests. It uses synthetic addresses and leaves test messages in the development inbox.
+
+## Project selection
 
 Create a project to unlock its dashboards. Enter absolute project paths one per line in Locations. To start from a project directory after building, run the installed node_modules/.bin/bun with the absolute path to server.ts from that directory.
 
