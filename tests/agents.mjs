@@ -340,7 +340,10 @@ try {
   for (const [reply, expected] of [
     [await attempt("Ticket", made.id), /Status is required. Use Draft, /],
     [await attempt("Ticket", made.id, { Status: "Todo" }), /one of Draft, /],
-    [await attempt("Discussion", made.id, { Notes: "" }), /Use Description/],
+    [
+      await attempt("Discussion", made.id, { Notes: "" }),
+      /Use Thread type, Description/,
+    ],
     [await attempt("Comment", made.id), /the ID of its discussion/],
     [await attempt("Project", null, {}, 3), /Use revision 0/],
     [await attempt("Ticket", made.id, { Status: "Draft" }), /"saved"/],
@@ -582,7 +585,37 @@ try {
     await use("save_comment", { requestKey: randomUUID(), record: remark }),
     /no write permission for Comment/,
   );
-  console.log("Agents record changes of features and connect tickets");
+  const thread = (type) => ({
+    ...project("Postgres 19"),
+    kind: "Discussion",
+    parent: home1.id,
+    data: { "Thread type": type },
+  });
+  const scout = await (
+    await boss.post("/service-accounts", {
+      name: "Scout",
+      ...access,
+      scopes: ["Discussion:read", "Discussion:write"],
+    })
+  ).json();
+  const researcher = await connect(origin, {
+    requestInit: { headers: { Authorization: "Bearer " + scout.token } },
+  });
+  const ask = async (name, args) =>
+    (await researcher.client.callTool({ name, arguments: args })).content[0]
+      .text;
+  const startThread = (type) =>
+    ask("save_discussion", { requestKey: randomUUID(), record: thread(type) });
+  assert.match(
+    await startThread("Migration"),
+    /Use one of General, Feature proposal/,
+  );
+  assert.match(await startThread("Migration consideration"), /"saved"/);
+  const found = JSON.parse(
+    await ask("list_discussions", { filters: { "Thread type": "migration" } }),
+  );
+  assert.equal(found.items.length, 1);
+  console.log("Agents record changes, connect tickets and start threads");
 
   // Deleting needs the exact name, and for agents its own permission.
   const doomed = project("Doomed");

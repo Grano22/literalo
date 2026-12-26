@@ -156,7 +156,7 @@ A track of all stages with the next step as a button, the texts of the ticket, i
 
 #### Discussions Dashboard structure
 
-Accessible from the top menu. Looks like a forum, where LLM or user can create **threads**, then comment them and upload even materials and create from it ticket.
+Accessible from the top menu. Looks like a forum, where LLM or user can create **threads**, then comment them and upload even materials and create from it ticket. A thread is a general one, a feature proposal, an issue, a migration consideration, a market analysis or technology research. Each type has its own icon and color.
 
 ### Accounts
 

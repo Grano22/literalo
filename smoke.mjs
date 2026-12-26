@@ -1,5 +1,6 @@
 import { checkEditor, checkStoredAssets } from "./editor-smoke.mjs";
 import { checkBoard } from "./board-smoke.mjs";
+import { checkThreads } from "./thread-smoke.mjs";
 import { checkFeature } from "./feature-smoke.mjs";
 import { checkPortfolio } from "./portfolio-smoke.mjs";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -334,6 +335,7 @@ try {
     await checkFeature(p, shot);
     await click("Discussions");
     await create("+ New Discussion", "Ideas");
+    await checkThreads(p, shot);
     await click("Reply");
     assert.ok(await title.evaluate((e) => e.required));
     await p.locator("[name=title]").fill("Consider this");

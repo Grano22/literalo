@@ -192,6 +192,31 @@
           }
         </div>
       }
+      @if (page === 4 && (threads.types.length > 1 || thread)) {
+        <div
+          class="thread-filter"
+          role="group"
+          aria-label="Filter by thread type"
+          i18n-aria-label
+        >
+          <button
+            type="button"
+            [attr.aria-pressed]="!thread"
+            (click)="thread = ''"
+          >
+            <ng-container i18n>All</ng-container> {{ threads.all }}
+          </button>
+          @for (x of threads.types; track x.type) {
+            <button
+              type="button"
+              [attr.aria-pressed]="thread === x.type"
+              (click)="thread = x.type"
+            >
+              <lit-thread-type [value]="x.type" /> {{ x.count }}
+            </button>
+          }
+        </div>
+      }
       @if (!editor.open) {
         <p role="alert">{{ problem() }}</p>
       }
@@ -218,7 +243,7 @@
       } @else if (!rows.length) {
         <section class="empty">
           <h2>
-            @if (query) {
+            @if (query || thread) {
               <ng-container i18n>No matches</ng-container>
             } @else {
               {{ emptyPages[page] }}
@@ -303,6 +328,9 @@
       } @else if (page !== 0) {
         <button class="edit" (click)="edit(x)" i18n>Edit</button>
       }
+      @if (page === 4) {
+        <lit-thread-type [value]="x.data['Thread type']" />
+      }
       @if (page === 0) {
         <h2>
           <button class="link" (click)="select(x.id)">{{ x.title }} →</button>
@@ -364,6 +392,7 @@
           x.data[f] &&
           f !== "Status" &&
           f !== "Feature" &&
+          f !== "Thread type" &&
           (page !== 0 || f === "Description" || f === "Tags")
         ) {
           @if (page === 3) {
@@ -544,6 +573,23 @@
                 [value]="draft.data[f]"
                 (changed)="setOwner($event)"
               />
+            } @else if (f === "Thread type") {
+              <fieldset class="col-span-full">
+                <legend>{{ label(f) }}</legend>
+                <div class="thread-choice">
+                  @for (type of threadTypes; track type) {
+                    <label
+                      ><input
+                        type="radio"
+                        [name]="f"
+                        [value]="type"
+                        [checked]="threadType(draft.data[f]) === type"
+                        (change)="draft.data[f] = type" /><lit-thread-type
+                        [value]="type"
+                    /></label>
+                  }
+                </div>
+              </fieldset>
             } @else if (f === "Feature") {
               <label
                 >{{ label(f) }}
@@ -614,7 +660,9 @@
                     [name]="f"
                     [rows]="longFields.has(f) ? 3 : 1"
                     maxlength="12000"
-                    [placeholder]="examples[f]"
+                    [placeholder]="
+                      draft.kind === 'Discussion' ? topicHint : examples[f]
+                    "
                     [(ngModel)]="draft.data[f]"
                   ></textarea>
                 }

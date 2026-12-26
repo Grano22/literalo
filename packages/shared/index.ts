@@ -57,12 +57,22 @@ export const fields = {
     "Platform/Compatibility",
     "Tradeoffs",
   ],
-  Discussion: ["Description"],
+  Discussion: ["Thread type", "Description"],
   Comment: [],
 };
 export type Kind = keyof typeof fields;
+/** The first one is the default, also for records without a type. */
+export const threadTypes = [
+  "General",
+  "Feature proposal",
+  "Issue",
+  "Migration consideration",
+  "Market analysis",
+  "Technology research",
+] as const;
 export const choices: Record<string, readonly string[]> = {
   Status: statuses,
+  "Thread type": threadTypes,
   State: ["Stable", "Experimental"],
   Type: ["Open source", "Proprietary internal tool", "SaaS", "Paid app"],
   Readiness: [

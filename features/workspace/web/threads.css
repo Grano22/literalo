@@ -1,0 +1,94 @@
+.thread {
+  --ink: #46545a;
+  --tint: #eceff0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  padding: 3px 10px 3px 8px;
+}
+.thread svg {
+  flex: none;
+}
+.thread-1 {
+  --ink: #7a4a00;
+  --tint: #fdf0cf;
+}
+.thread-2 {
+  --ink: #9b1c36;
+  --tint: #fde4e6;
+}
+.thread-3 {
+  --ink: #1f4f91;
+  --tint: #e2ecfd;
+}
+.thread-4 {
+  --ink: #075b50;
+  --tint: #dcf3e8;
+}
+.thread-5 {
+  --ink: #54399c;
+  --tint: #ede6fd;
+}
+article > .thread {
+  margin-bottom: 10px;
+}
+.thread-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.thread-choice label {
+  position: relative;
+  border: 2px solid transparent;
+  border-radius: 11px;
+  padding: 1px;
+  cursor: pointer;
+}
+.thread-choice label:hover {
+  border-color: #aebfbd;
+}
+.thread-choice label:has(:checked) {
+  border-color: #086658;
+}
+.thread-choice label:has(:focus-visible) {
+  outline: 3px solid #0f968b;
+  outline-offset: 2px;
+}
+.thread-choice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.thread-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -12px 0 24px;
+}
+.thread-filter button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-color: #d5e0db;
+  border-radius: 11px;
+  font-size: 13px;
+  padding: 4px 10px 4px 5px;
+}
+.thread-filter button:first-child {
+  padding-left: 12px;
+}
+.thread-filter button[aria-pressed="true"] {
+  border-color: #086658;
+  background: #eff9f6;
+}
+article > button + button {
+  margin-left: 8px;
+}

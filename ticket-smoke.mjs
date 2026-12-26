@@ -56,7 +56,11 @@ export async function checkTicket(p, shot) {
   await p.unroute("**/rpc/save");
   await click("Comment");
   await page.getByRole("button", { name: "Download trace.txt" }).waitFor();
-  assert.equal(await comment.inputValue(), "");
+  // Live updates may show the comment before the answer arrives.
+  for (let i = 0; await comment.inputValue(); i++) {
+    assert.ok(i < 60, "a sent comment empties the field");
+    await p.waitForTimeout(50);
+  }
   assert.equal(await page.locator(".comments li").count(), 1);
   await page.locator(".comments").getByText("Administrator").waitFor();
   await shot("ticket");

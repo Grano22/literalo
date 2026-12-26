@@ -24,3 +24,5 @@
 - Deleted records stay as empty entries with `deleted: true`, and clients never receive them. Every reader of the external log must respect that mark. Files of deleted projects remain in S3 and in the local cache. Decide when to clean up both.
 - The history of a feature is stored in its record, and every refresh loads all of it. The server alone adds points. Sync joins the points of both sides by ID and orders them by the clock of the installation that made them. Decide on a limit and on adding past changes.
 - A ticket names one feature by ID in its field Feature. A ticket counts as done when its status is Merged or Released.
+- Discussions without a thread type count as General. The names of the types are stored as they are, so renaming one needs a migration.
+- Comments belong to a discussion or a ticket. They store no time, so their order is the order of creation on this installation.

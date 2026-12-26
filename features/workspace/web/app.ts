@@ -33,10 +33,11 @@ import {
   type AssetKey,
 } from "../../../packages/shared";
 import { Copy } from "./copy";
+import { defaultThread, ThreadType, threadType } from "./thread-type";
 import { readAttachment } from "./read-file";
 import { TicketPage } from "./tickets/ticket";
 import { Tags, splitTags } from "./tags";
-import { examples, optionIcon } from "./editor";
+import { examples, optionIcon, topicHint } from "./editor";
 import { NgTemplateOutlet } from "@angular/common";
 import {
   Component,
@@ -52,6 +53,7 @@ import {
   availability,
   choices,
   statuses,
+  threadTypes,
   type Item,
   type Kind,
 } from "../../../packages/shared";
@@ -74,6 +76,7 @@ import {
     StyleGuideFields,
     Assets,
     Copy,
+    ThreadType,
     TicketPage,
     Tags,
     FormsModule,
@@ -115,6 +118,7 @@ export class App {
   choices = choices;
   splitTags = splitTags;
   examples = examples;
+  topicHint = topicHint;
   optionIcon = optionIcon;
   availability = availability;
   statuses = statuses;
@@ -210,10 +214,28 @@ export class App {
         (x) =>
           x.kind === this.kind &&
           (this.page === 0 || x.parent === (this.selected || null)) &&
+          (!this.thread || threadType(x.data["Thread type"]) === this.thread) &&
           this.searchText(x)
             .toLowerCase()
             .includes(this.query.trim().toLowerCase()),
       );
+  }
+  /** The thread type the discussions are narrowed to. */
+  thread = "";
+  threadTypes = threadTypes;
+  threadType = threadType;
+  get threads() {
+    const all = this.store
+      .items()
+      .filter((x) => x.kind === "Discussion" && x.parent === this.selected);
+    const types = threadTypes
+      .map((type) => ({
+        type,
+        count: all.filter((x) => threadType(x.data["Thread type"]) === type)
+          .length,
+      }))
+      .filter(({ type, count }) => count || type === this.thread);
+    return { all: all.length, types };
   }
   group(items: Item[], status: string) {
     return items.filter((x) => x.data.Status === status);
@@ -237,7 +259,7 @@ export class App {
   go(i: number) {
     this.notice.set("");
     this.page = i;
-    this.opened = "";
+    this.opened = this.thread = "";
     this.query = this.filter = "";
   }
   longFields = new Set([
@@ -261,7 +283,12 @@ export class App {
           kind,
           title: source?.title || "",
           revision: 0,
-          data: kind === "Ticket" ? { Status: "Draft" } : {},
+          data:
+            kind === "Ticket"
+              ? { Status: "Draft" }
+              : kind === "Discussion"
+                ? { "Thread type": this.thread || defaultThread }
+                : {},
         };
     if (source) {
       this.draft.source = source.id;

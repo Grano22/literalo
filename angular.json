@@ -21,7 +21,8 @@
               "features/workspace/web/projects/portfolio.css",
               "features/workspace/web/features/feature.css",
               "features/workspace/web/board.css",
-              "features/workspace/web/tickets/ticket.css"
+              "features/workspace/web/tickets/ticket.css",
+              "features/workspace/web/threads.css"
             ],
             "optimization": {
               "styles": { "inlineCritical": false },
