@@ -97,6 +97,12 @@ tasks:
       - mv "{{.SHARED}}/literalo.new" "{{.SHARED}}/literalo"
       - cd "{{.SHARED}}" && LITERALO_HOME="$PWD/workspace" LITERALO_SYNC_FILE="$PWD/sync.settings.json" ./literalo
 
+  skills:
+    desc: Install the skills for your agents, for the Literalo in ../literalo-shared. Options go after --
+    deps: [compile]
+    cmds:
+      - bin/literalo skills install --url "http://localhost:{{.PORT | default "4311"}}/mcp" {{.CLI_ARGS}}
+
   shared:configure:
     desc: Create the sibling Compose stack and private configuration files
     cmds:

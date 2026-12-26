@@ -32,6 +32,8 @@ Agents read what a board means, not how it looks: its texts, frames, cards, tabl
 
 Agents register through MCP after a person approves them, or with a registration token. They keep one account across sessions and harnesses, even when a harness has no memory. Records always show which person or agent created and last changed them. Access can end, authorship does not.
 
+The executable also teaches agents. One command installs skills for all common agents, which explain how to find and record work, and how to turn the specification files of a repository into a product with features, tickets and discussions.
+
 ### Resilience
 
 Literalo stays available when a client floods it, and a crash loses no saved change. After an unexpected end it offers to recover unsynced changes, or everything when no external database is set up.

@@ -54,3 +54,4 @@
 | [049 Text settings in tables](049-table-text.md) | Implemented |
 | [050 3D models](050-3d-models.md) | Implemented |
 | [051 Photo viewer](051-photo-viewer.md) | Implemented |
+| [052 Skills for agents](052-agent-skills.md) | Implemented |

@@ -1,0 +1,14 @@
+interface:
+  display_name: "Literalo"
+  short_description: "Read and record product work"
+  brand_color: "#086658"
+  default_prompt: "Use $literalo to show the open tickets of this product."
+policy:
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "literalo"
+      description: "Projects, features, tickets, discussions and assets"
+      transport: "streamable_http"
+      url: "{{MCP_URL}}"

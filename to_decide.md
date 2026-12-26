@@ -66,3 +66,7 @@
 - Changes in the photo viewer are lost when the page is left. "Save as it is seen" writes a new file without metadata, and in JPEG transparent parts become white. "Download" still hands out the stored file with all of its metadata, also the place.
 - The quality of a JPEG file is an estimate from its brightness table. Programs with tables of their own, such as Photoshop, get a number that differs from theirs.
 - An SVG without a width is shown twice as wide as high, or as its `viewBox` says. Sizes in percent count as missing.
+- `literalo` with a word after it runs a subcommand and refuses unknown ones. Before, everything after the name was ignored and Literalo started. Executables from before 052 still do that, so `literalo skills install` starts them.
+- Skills are named `literalo` and `literalo-import-specs`, and expect that the MCP server is named `literalo` in the agent. With another name, agents ask before they read.
+- `.literalo.json` in the folder of a skill decides what an update may replace. Without it, the skill counts as somebody else's.
+- Imported records are found again by the path of their file: features in `Mentioned in`, tickets and discussions in the line `Source: <path>#<heading>`. When the file is renamed or the line is removed, the next import offers them as new.

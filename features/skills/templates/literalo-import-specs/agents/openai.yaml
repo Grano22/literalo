@@ -1,0 +1,14 @@
+interface:
+  display_name: "Import specs into Literalo"
+  short_description: "Create features and tickets from spec files"
+  brand_color: "#086658"
+  default_prompt: "Use $literalo-import-specs to bring the specs of this repository into Literalo."
+policy:
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "literalo"
+      description: "Projects, features, tickets, discussions and assets"
+      transport: "streamable_http"
+      url: "{{MCP_URL}}"

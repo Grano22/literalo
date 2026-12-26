@@ -86,6 +86,25 @@ The ID is not a secret and opens nothing without a valid sign-in. Harnesses that
 
 Run `npm run test:agents` to verify this on port 4379.
 
+### Skills for agents
+
+The executable holds skills that teach agents to work with Literalo. Install them once, and again after an update:
+
+```sh
+literalo skills install                 # all agents, in your home folder
+literalo skills install claude codex    # only these
+literalo skills install --project       # in the current folder, to share them with a repository
+literalo skills list
+literalo skills remove
+```
+
+Claude Code, Codex, OpenCode, Gemini CLI, GitHub Copilot and Cursor are supported. Pass `--url` when your Literalo does not run on port 4310. `task skills` installs them for the Literalo in `../literalo-shared`.
+
+- `literalo` finds, reads and records work.
+- `literalo-import-specs` creates the project, features, tickets and discussions from specification files, such as those of Spec Kit, OpenSpec, Kiro or a folder with numbered specs. Ask your agent: "Import the specs of this repository into Literalo."
+
+Skills are in [features/skills/templates](features/skills/templates) and have the MIT license. Files that you changed are kept unless you pass `--force`. Raise `version` in the metadata when you change a skill.
+
 ## External workspace sync
 
 Use [sync.settings.example.json](sync.settings.example.json) as the template for a private settings file. Start Literalo with `LITERALO_SYNC_FILE=/absolute/path/to/sync.settings.json`. You can also supply the JSON directly in `LITERALO_SYNC`. These settings are read at startup.
