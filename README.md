@@ -60,3 +60,15 @@ Connect your MCP client using Streamable HTTP at `http://localhost:4310/mcp` and
 Use `tools/list` and its cursor to discover allowed tools. `find_tool` supports exact and partial names. `create_ticket` defaults to Draft. Use `list_tickets` with `projectId`, `status`, `query`, `filters`, `sort`, `limit` and the returned cursor. The other kinds have equivalent list and get tools, plus save tools for creation and updates. Preserve the same record ID and request key across write retries. An update requires the current revision. Get tools include file bytes only when requested.
 
 Run `npm run test:mcp` against an isolated workspace on port 4396.
+
+## External workspace sync
+
+Use [sync.settings.example.json](sync.settings.example.json) as the template for a private settings file. Start Literalo with `LITERALO_SYNC_FILE=/absolute/path/to/sync.settings.json`. You can also supply the JSON directly in `LITERALO_SYNC`. These settings are read at startup.
+
+- `global` is the default PostgreSQL and S3 target. Put a project's UUID in `projects` and give that entry its own target to override the default. Omit `global` to sync only explicitly configured projects.
+- Configure the same namespace, database and bucket on each replica. Use a distinct namespace for each workspace or project target. Imported and pulled records belong to the initial administrator on that installation.
+- Use an existing bucket. With an S3 target, records and attachment metadata travel through PostgreSQL and attachment bytes travel through the bucket. Without an S3 target, PostgreSQL carries inline attachments.
+- Records pull in the background. Opening a remote-only attachment fetches and caches its bytes. The labels show whether the current version is internal, external, or both. Local writes remain available while services are offline.
+- The latest remote commit wins concurrent edits of one record. Prior publications remain in PostgreSQL. Account IDs and credentials are installation-local, and target changes do not migrate an existing journal or bucket.
+
+For local integration testing, run `task test:sync` with Docker Compose and AWS CLI installed. It provisions the test bucket, runs two replicas, briefly stops the Compose PostgreSQL service, restarts a replica, then brings PostgreSQL back and checks that queued changes arrive. RustFS uses port 9100, its console uses 9101 and PostgreSQL uses 5544. The example credentials are for those loopback development services.

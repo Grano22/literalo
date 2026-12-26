@@ -42,3 +42,20 @@ tasks:
     deps: [mailpit]
     cmds:
       - npm run test:accounts
+
+  sync:services:
+    desc: Start the PostgreSQL and RustFS integration services
+    cmds:
+      - docker compose --profile sync up -d --wait sync-db rustfs
+
+  test:sync:
+    desc: Verify two replicas, lazy RustFS access and PostgreSQL outage recovery
+    deps: [sync:services]
+    env:
+      AWS_ACCESS_KEY_ID: literalo-dev
+      AWS_SECRET_ACCESS_KEY: literalo-dev-secret
+      AWS_DEFAULT_REGION: us-east-1
+      LITERALO_SYNC_OUTAGE: '1'
+    cmds:
+      - aws --endpoint-url http://127.0.0.1:9100 s3api head-bucket --bucket literalo-sync || aws --endpoint-url http://127.0.0.1:9100 s3api create-bucket --bucket literalo-sync
+      - npm run test:sync

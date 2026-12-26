@@ -1,3 +1,4 @@
+import { workspaceSync } from "./sync";
 import { Database } from "bun:sqlite";
 import { Kysely, sql } from "kysely";
 import { BunSqliteDialect } from "kysely-bun-sqlite";
@@ -67,6 +68,9 @@ export async function workspace(
     dialect: new BunSqliteDialect({ database }),
   });
   const events = new EventTarget();
+  const sync = workspaceSync(database, adminId, () =>
+    events.dispatchEvent(new Event(adminId)),
+  );
   const queue = new Queue<string>("inbox", { embedded: true });
   const lookup = (id: string) =>
     db
@@ -146,7 +150,10 @@ export async function workspace(
       .where("owner", "=", owner)
       .orderBy(sql`rowid`, "desc")
       .execute();
-    return rows.map((r): Item => JSON.parse(r.body));
+    return rows.map((r): Item => {
+      const record = JSON.parse(r.body);
+      return owner === adminId && sync ? sync.listed(record) : record;
+    });
   }
   async function save(
     owner: string,
@@ -160,7 +167,8 @@ export async function workspace(
     )
       return "conflict";
     const key = owner + ":" + requestKey;
-    const body = JSON.stringify(item);
+    const { storage, ...record } = item;
+    const body = JSON.stringify(record);
     await db
       .insertInto("inbox")
       .values({ id: key, body, owner, result: "pending" })
@@ -196,5 +204,27 @@ export async function workspace(
       ),
     }),
   );
-  return { handler, events, list, save };
+  return {
+    handler,
+    events,
+    list,
+    save,
+    async attachment(owner: string, id: string, hash: string) {
+      if (owner !== adminId || !sync)
+        return new Response(null, { status: 404 });
+      try {
+        const bytes = await sync.download(id, hash);
+        return bytes
+          ? new Response(Buffer.from(bytes), {
+              headers: {
+                "Content-Type": "application/octet-stream",
+                "Content-Disposition": "attachment",
+              },
+            })
+          : new Response(null, { status: 404 });
+      } catch {
+        return new Response(null, { status: 503 });
+      }
+    },
+  };
 }

@@ -9,7 +9,8 @@
     "test": "npm run build && node smoke.mjs",
     "test:accounts": "npm run build && bun test features/accounts/server/mail.test.ts && node tests/accounts.mjs",
     "test:architecture": "node tests/architecture.mjs",
-    "test:mcp": "node tests/mcp.mjs"
+    "test:mcp": "node tests/mcp.mjs",
+    "test:sync": "node tests/sync.mjs"
   },
   "dependencies": {
     "@angular/common": "^22.3.4",

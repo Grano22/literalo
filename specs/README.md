@@ -14,3 +14,4 @@
 | [008 Project owner](008-project-owner.md) | Implemented |
 | [009 Vertical slices](009-architecture.md) | Implemented |
 | [010 Workspace MCP](010-mcp.md) | Implemented |
+| [011 External workspace sync](011-external-sync.md) | Implemented |

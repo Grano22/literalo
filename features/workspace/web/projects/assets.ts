@@ -66,13 +66,15 @@ import {
     <ul aria-live="polite">
       @for (file of files(); track $index) {
         <li class="asset-row">
-          @if (file.type.startsWith("image/")) {
+          @if (file.content && file.type.startsWith("image/")) {
             <img
               alt=""
               [src]="'data:' + file.type + ';base64,' + file.content"
             />
           } @else {
-            <small>PDF</small>
+            <small>{{
+              file.blob && !file.content ? "○ External" : "File"
+            }}</small>
           }
           <span class="min-w-0 flex-1 wrap-anywhere">{{ file.name }}</span>
           <button

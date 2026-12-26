@@ -55,6 +55,15 @@ async function serve(req: Request) {
       return new Response(null, { status: 413 });
     return identity.handle(req, path);
   }
+  const attachment = /^\/attachments\/([a-f0-9-]{36})\/([a-f0-9]{64})$/.exec(
+    path,
+  );
+  if (attachment && req.method === "GET") {
+    const user = await identity.session(req);
+    return user
+      ? workspaces.attachment(user.id, attachment[1], attachment[2])
+      : new Response(null, { status: 401 });
+  }
   if (path.startsWith("/rpc") || path === "/events") {
     const user = await identity.session(req);
     if (!user) return new Response(null, { status: 401 });

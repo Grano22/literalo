@@ -1,0 +1,14 @@
+{
+  "global": {
+    "database": "postgres://literalo:literalo-dev@127.0.0.1:5544/literalo",
+    "namespace": "replace-with-your-workspace-key",
+    "s3": {
+      "endpoint": "http://127.0.0.1:9100",
+      "bucket": "literalo-sync",
+      "region": "us-east-1",
+      "accessKeyId": "literalo-dev",
+      "secretAccessKey": "literalo-dev-secret"
+    }
+  },
+  "projects": {}
+}

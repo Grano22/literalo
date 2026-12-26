@@ -1,7 +1,9 @@
 @if (!account.info()?.user || account.screen() !== "login") {
   <lit-account />
   @if (account.info()?.user && account.screen() === "settings") {
-    <section class="account-page account-panel"><lit-service-accounts /></section>
+    <section class="account-page account-panel">
+      <lit-service-accounts />
+    </section>
   }
 } @else {
   <header>
@@ -147,6 +149,11 @@
   </main>
   <ng-template #card let-x>
     <article>
+      @if (x.storage) {
+        <small class="storage-label">{{
+          x.storage === "both" ? "◉ Internal and external" : "● Internal"
+        }}</small>
+      }
       <button class="edit" (click)="edit(x)" i18n>Edit</button>
       @if (page === 0) {
         <h2>
@@ -241,27 +248,47 @@
           <small>{{ key }}</small>
           @for (file of x.assets[key]; track $index) {
             <div class="asset-row">
-              @if (file.type.startsWith("image/")) {
+              @if (file.content && file.type.startsWith("image/")) {
                 <img
                   [src]="'data:' + file.type + ';base64,' + file.content"
                   [alt]="file.name"
                 />
               }
-              <button type="button" (click)="download(file)">
+              <button type="button" (click)="download(file, x.id)">
                 Download {{ file.name }}
+                @if (x.storage || file.blob) {
+                  <span class="storage-label">{{
+                    file.blob
+                      ? file.content
+                        ? "◉ Both"
+                        : "○ External"
+                      : "● Internal"
+                  }}</span>
+                }
               </button>
             </div>
           }
         }
       }
       @if (x.file) {
-        @if (x.file.type.startsWith("image/")) {
+        @if (x.file.content && x.file.type.startsWith("image/")) {
           <img
             [src]="'data:' + x.file.type + ';base64,' + x.file.content"
             [alt]="x.file.name"
           />
         }
-        <button (click)="download(x.file)">Download {{ x.file.name }}</button>
+        <button (click)="download(x.file, x.id)">
+          Download {{ x.file.name }}
+          @if (x.storage || x.file.blob) {
+            <span class="storage-label">{{
+              x.file.blob
+                ? x.file.content
+                  ? "◉ Both"
+                  : "○ External"
+                : "● Internal"
+            }}</span>
+          }
+        </button>
       }
       @if (page === 4) {
         <small>Thread · {{ x.id.slice(0, 8) }}</small>
@@ -269,8 +296,17 @@
           <blockquote>
             {{ c.title }}
             @if (c.file) {
-              <button (click)="download(c.file)">
+              <button (click)="download(c.file, c.id)">
                 Download {{ c.file.name }}
+                @if (c.storage || c.file.blob) {
+                  <span class="storage-label">{{
+                    c.file.blob
+                      ? c.file.content
+                        ? "◉ Both"
+                        : "○ External"
+                      : "● Internal"
+                  }}</span>
+                }
               </button>
             }
           </blockquote>

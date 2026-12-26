@@ -10,5 +10,31 @@ services:
       MP_MAX_MESSAGES: 500
     volumes:
       - mailpit:/data
+  sync-db:
+    image: postgres:17-alpine
+    profiles: [sync]
+    environment:
+      POSTGRES_DB: literalo
+      POSTGRES_USER: literalo
+      POSTGRES_PASSWORD: literalo-dev
+    ports:
+      - "127.0.0.1:5544:5432"
+    volumes:
+      - sync-db:/var/lib/postgresql/data
+  rustfs:
+    image: rustfs/rustfs@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+    profiles: [sync]
+    environment:
+      RUSTFS_ACCESS_KEY: literalo-dev
+      RUSTFS_SECRET_KEY: literalo-dev-secret
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "127.0.0.1:9100:9000"
+      - "127.0.0.1:9101:9001"
+    volumes:
+      - rustfs:/data
+
 volumes:
+  sync-db:
+  rustfs:
   mailpit:

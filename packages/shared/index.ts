@@ -97,6 +97,10 @@ const attachment = z.object({
   name: z.string().min(1).max(255),
   type: z.enum(formats),
   content: z.string().max(700000).base64(),
+  blob: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
 });
 export type Attachment = z.infer<typeof attachment>;
 function assetList(key: AssetKey) {
@@ -105,7 +109,7 @@ function assetList(key: AssetKey) {
       attachment.refine(
         (file) =>
           acceptsAsset(key, file.type) &&
-          file.content.length > 0 &&
+          (file.content.length > 0 || !!file.blob) &&
           (file.content.length * 3) / 4 -
             (file.content.endsWith("==")
               ? 2
@@ -149,6 +153,7 @@ export const item = z
         ),
       )
       .optional(),
+    storage: z.enum(["internal", "both"]).optional(),
     file: attachment.optional(),
     assets: z
       .strictObject({

@@ -356,13 +356,29 @@ export class App {
     reader.onloadend = () => this.saving.set(false);
     reader.readAsDataURL(file);
   }
-  download(file: NonNullable<Item["file"]>) {
+  async download(file: NonNullable<Item["file"]>, id: string) {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0))], {
-        type: "application/octet-stream",
-      }),
-    );
+    let blob: Blob;
+    if (file.content) {
+      blob = new Blob(
+        [Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0))],
+        { type: "application/octet-stream" },
+      );
+    } else if (file.blob) {
+      try {
+        const res = await fetch(
+          "/attachments/" + encodeURIComponent(id) + "/" + file.blob,
+        );
+        if (!res.ok) throw Error();
+        blob = await res.blob();
+      } catch {
+        this.store.error.set(
+          "The external attachment is unavailable. Try again when storage is online.",
+        );
+        return;
+      }
+    } else return;
+    a.href = URL.createObjectURL(blob);
     a.download = file.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
