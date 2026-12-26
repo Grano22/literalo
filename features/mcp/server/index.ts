@@ -103,7 +103,7 @@ type Workspace = {
     owner: string,
     id: string,
     hash: string,
-  ): Promise<{ bytes: Uint8Array } | undefined>;
+  ): Promise<{ bytes?: Uint8Array } | undefined>;
 };
 const listInput = z.object({
   projectId: z.uuid().optional(),
@@ -374,7 +374,8 @@ export function workspaceMcp(
                 row.id,
                 file.blob,
               );
-              if (found)
+              // Large files would not fit into an answer. Their size tells why.
+              if (found?.bytes)
                 file.content = Buffer.from(found.bytes).toString("base64");
             }
             return {
@@ -396,7 +397,7 @@ export function workspaceMcp(
             ". Create new UUIDs for id and requestKey, and keep them when retrying. Use revision 0 for creation and the current revision for updates. An update replaces the whole record. parent is " +
             parentHelp(kind) +
             (kind === "Asset"
-              ? ". file holds name, type and base64 content of up to 2 MiB. To change only the details, send file as you received it, with its blob and empty content. Never guess a license: leave it out when you do not know it"
+              ? ". file holds name, type and base64 content of up to 2 MiB. 3D models such as GLB, OBJ or STL are files too, and larger ones are added by the user in the app. To change only the details, send file as you received it, with its blob and empty content. Never guess a license: leave it out when you do not know it"
               : "") +
             ". Fields in data: " +
             fieldHelp(kind),
@@ -446,7 +447,7 @@ export function workspaceMcp(
         hash && row.file?.type === "image/svg+xml"
           ? await workspace.content(principal.owner, id, hash)
           : undefined;
-      const pieces = found && piecesOf(hash!, found.bytes);
+      const pieces = found?.bytes && piecesOf(hash!, found.bytes);
       return pieces
         ? { row, pieces }
         : {

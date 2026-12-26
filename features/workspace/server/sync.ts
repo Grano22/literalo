@@ -1,10 +1,12 @@
 import { SQL, S3Client } from "bun";
 import type { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
+import type { LargeFiles } from "./large-files";
 import type { SyncConfig, SyncTarget } from "./sync-settings";
 import {
   item,
   maxAssetSize,
+  partsOf,
   type HistoryPoint,
   type Item,
 } from "../../../packages/shared";
@@ -71,6 +73,11 @@ function connect(config: SyncTarget, project?: string, members = false) {
       record_id TEXT NOT NULL, body TEXT NOT NULL, UNIQUE(namespace,op)
     )`;
     await sql`ALTER TABLE literalo_sync_log ADD COLUMN IF NOT EXISTS owner TEXT`;
+    // Only for large files, and only when there is no storage for objects.
+    await sql`CREATE TABLE IF NOT EXISTS literalo_sync_files (
+      namespace TEXT NOT NULL, hash TEXT NOT NULL, part INTEGER NOT NULL,
+      bytes BYTEA NOT NULL, PRIMARY KEY(namespace,hash,part)
+    )`;
     await sql`CREATE INDEX IF NOT EXISTS literalo_sync_stream ON literalo_sync_log(namespace,seq)`;
     await sql`CREATE INDEX IF NOT EXISTS literalo_sync_record ON literalo_sync_log(namespace,record_id,seq DESC)`;
     ready = true;
@@ -106,6 +113,36 @@ function connect(config: SyncTarget, project?: string, members = false) {
     storage,
     init: () => database(init),
     publish: (op: Pending, record: Item) => database(() => publish(op, record)),
+    async hasPart(key: string, part: number) {
+      const file = object(key + "." + part);
+      if (file) return storage(() => file.exists());
+      const rows = await database(
+        async () =>
+          await sql`SELECT 1 FROM literalo_sync_files WHERE namespace=${namespace} AND hash=${key} AND part=${part}`,
+      );
+      return rows.length > 0;
+    },
+    async putPart(key: string, part: number, bytes: Uint8Array) {
+      const file = object(key + "." + part);
+      const type = "application/octet-stream";
+      if (file) return void (await storage(() => file.write(bytes, { type })));
+      await database(
+        async () =>
+          await sql`INSERT INTO literalo_sync_files VALUES(${namespace},${key},${part},${Buffer.from(bytes)}) ON CONFLICT DO NOTHING`,
+      );
+    },
+    async getPart(key: string, part: number): Promise<Uint8Array> {
+      const file = object(key + "." + part);
+      if (file) return storage(() => file.bytes());
+      const [row] = await database(
+        async () =>
+          await sql<
+            { bytes: Uint8Array }[]
+          >`SELECT bytes FROM literalo_sync_files WHERE namespace=${namespace} AND hash=${key} AND part=${part}`,
+      );
+      if (!row) throw Error("Missing part");
+      return row.bytes;
+    },
     changes: (cursor: string) =>
       database(
         async () =>
@@ -127,6 +164,7 @@ export function workspaceSync(
   changed: (owner: string) => void,
   config: SyncConfig,
   sharesAccounts: () => boolean,
+  large: LargeFiles,
 ) {
   const targets = new Map(
     Object.entries(config.projects).map(([id, value]) => [
@@ -227,15 +265,13 @@ export function workspaceSync(
     return record;
   }
   const downloads = pool(4, 16, 10_000);
-  async function download(owner: string, id: string, key: string) {
+  /** Where the files of a record are kept outside, if it has this one. */
+  function placeOf(owner: string, id: string, key: string) {
     if (!covers(owner)) return;
     const row = current.get(owner, id);
     if (!row) return;
     const record = item.parse(JSON.parse(row.body));
-    const file = files(record).find((file) => file.blob === key);
-    if (!file) return;
-    const local = localBlob.get(key);
-    if (local) return local.bytes;
+    if (!files(record).some((file) => file.blob === key)) return;
     const parent = record.parent
       ? current.get(owner, record.parent)
       : undefined;
@@ -245,10 +281,22 @@ export function workspaceSync(
         : record.kind === "Comment" && parent
           ? item.parse(JSON.parse(parent.body)).parent
           : record.parent;
-    if (!project) return;
-    const target = targetFor(owner, project);
-    const object = target?.object(key);
-    if (!target || !object) return;
+    return project ? targetFor(owner, project) : undefined;
+  }
+  function partOf(owner: string, id: string, key: string) {
+    const target = placeOf(owner, id, key);
+    return (
+      target &&
+      ((part: number) => downloads.run(() => target.getPart(key, part)))
+    );
+  }
+  async function download(owner: string, id: string, key: string) {
+    const target = placeOf(owner, id, key);
+    if (!target) return;
+    const local = localBlob.get(key);
+    if (local) return local.bytes;
+    const object = target.object(key);
+    if (!object) return;
     const bytes = await downloads.run(() =>
       target.storage(async () => {
         const size = await object.size;
@@ -263,8 +311,15 @@ export function workspaceSync(
     changed(owner);
     return bytes;
   }
-  async function upload(target: Target, record: Item) {
+  async function upload(target: Target, owner: string, record: Item) {
     for (const file of files(record)) {
+      if (file.size && file.blob)
+        // Parts that arrived before an interruption are not sent again.
+        for (let i = 0; i < partsOf(file.size); i++) {
+          const bytes = large.part(owner, file.blob, i);
+          if (bytes && !(await target.hasPart(file.blob, i)))
+            await target.putPart(file.blob, i, bytes);
+        }
       if (!file.content) continue;
       const bytes = Buffer.from(file.content, "base64");
       const key = hash(bytes);
@@ -334,7 +389,7 @@ export function workspaceSync(
         for (const op of waiting(target)) {
           await target.publish(
             op,
-            await upload(target, item.parse(JSON.parse(op.body))),
+            await upload(target, op.owner, item.parse(JSON.parse(op.body))),
           );
           db.query("DELETE FROM sync_outbox WHERE key=?").run(op.key);
         }
@@ -365,6 +420,7 @@ export function workspaceSync(
   return {
     listed,
     download,
+    partOf,
     cycle,
     start() {
       setInterval(() => void cycle(), 2000).unref();

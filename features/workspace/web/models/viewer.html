@@ -1,0 +1,503 @@
+<div #frame class="model-viewer" [class.walking]="look().walking">
+  <div class="model-bar">
+    <div class="model-choice" role="group" aria-label="View" i18n-aria-label>
+      @for (x of views; track x.value) {
+        <button
+          type="button"
+          [attr.aria-pressed]="look().view === x.value"
+          (click)="set({ view: x.value })"
+        >
+          {{ x.name }}
+        </button>
+      }
+    </div>
+    <div
+      class="model-choice"
+      role="group"
+      aria-label="Navigation"
+      i18n-aria-label
+    >
+      <button
+        type="button"
+        [attr.aria-pressed]="!look().walking"
+        (click)="set({ walking: false })"
+        i18n
+      >
+        Orbit
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="look().walking"
+        (click)="walk()"
+        i18n
+      >
+        First person
+      </button>
+    </div>
+    <div class="model-choice" role="group" aria-label="Camera" i18n-aria-label>
+      <button
+        type="button"
+        [attr.aria-pressed]="!look().flat || look().walking"
+        (click)="set({ flat: false })"
+        i18n
+      >
+        Perspective
+      </button>
+      <button
+        type="button"
+        [disabled]="look().walking"
+        [attr.aria-pressed]="look().flat && !look().walking"
+        (click)="set({ flat: true })"
+        i18n
+      >
+        Orthographic
+      </button>
+    </div>
+    <span class="model-gap"></span>
+    <button type="button" (click)="engine?.fit()" i18n>Show all</button>
+    <button
+      type="button"
+      [attr.aria-pressed]="look().turning"
+      (click)="set({ turning: !look().turning })"
+      i18n
+    >
+      Turn
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="look().grid"
+      (click)="set({ grid: !look().grid })"
+      i18n
+    >
+      Grid
+    </button>
+    <button type="button" (click)="takePicture()" i18n>Save picture</button>
+    <button
+      type="button"
+      [attr.aria-pressed]="full()"
+      (click)="toggleFull()"
+      i18n
+    >
+      Full screen
+    </button>
+    <button
+      type="button"
+      [attr.aria-expanded]="panel()"
+      (click)="panel.set(!panel())"
+      i18n
+    >
+      Inspector
+    </button>
+  </div>
+  <div class="model-body">
+    <div
+      #stage
+      class="model-stage"
+      [class.both]="look().view === 'both'"
+      (pointerdown)="known.set(true)"
+      (keydown)="known.set(true)"
+    >
+      <canvas #canvas aria-hidden="true"></canvas>
+      <div
+        #solid
+        class="model-solid"
+        role="application"
+        tabindex="0"
+        [hidden]="look().view === '2d'"
+        [attr.aria-label]="spoken()"
+        aria-describedby="model-keys"
+        (keydown)="key($event)"
+        (keyup)="engine?.key($event, false)"
+        (blur)="engine?.rest()"
+      ></div>
+      <div
+        #flat
+        class="model-flat"
+        role="img"
+        aria-label="UV layout"
+        i18n-aria-label
+        [hidden]="look().view === '3d'"
+      ></div>
+      <p id="model-keys" class="sr-only">{{ hint() }}</p>
+      @if (state() === "loading") {
+        <p class="model-note" role="status" i18n>Loading the model…</p>
+      } @else if (state() === "failed") {
+        <p class="model-note" role="alert">{{ problem() }}</p>
+      } @else {
+        @if (busy()) {
+          <p class="model-hint" role="status">{{ working }}</p>
+        } @else if (!known()) {
+          <p class="model-hint">{{ hint() }}</p>
+        }
+        @if (look().view !== "3d" && !facts()?.uvs) {
+          <p class="model-note flat-note" role="status" i18n>
+            This model has no UVs.
+          </p>
+        }
+        <div
+          class="model-ball"
+          role="group"
+          aria-label="Sides of the model"
+          i18n-aria-label
+          [hidden]="look().view === '2d'"
+          (pointerdown)="grab($event)"
+          (pointermove)="roll($event)"
+        >
+          <svg aria-hidden="true" viewBox="-50 -50 100 100">
+            @for (x of axes(); track x.side) {
+              @if (x.letter) {
+                <line
+                  x1="0"
+                  y1="0"
+                  [attr.x2]="x.x"
+                  [attr.y2]="x.y"
+                  [attr.stroke]="x.color"
+                  stroke-width="2.5"
+                />
+              }
+            }
+          </svg>
+          @for (x of axes(); track x.side) {
+            <button
+              type="button"
+              [class.back]="!x.letter"
+              [style.left.%]="50 + x.x"
+              [style.top.%]="50 + x.y"
+              [style.z-index]="x.depth"
+              [style.background]="x.letter ? x.color : null"
+              [style.border-color]="x.color"
+              [disabled]="look().walking"
+              [title]="sideNames[x.side]"
+              [attr.aria-label]="sideNames[x.side]"
+              (click)="face(x.side)"
+            >
+              {{ x.letter }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    @if (panel()) {
+      <div
+        class="model-panel"
+        role="region"
+        aria-label="Inspector"
+        i18n-aria-label
+      >
+        @for (group of surfaceGroups; track group.name) {
+          <h3 [id]="'model-' + $index">{{ group.name }}</h3>
+          <div
+            class="model-chips"
+            role="group"
+            [attr.aria-labelledby]="'model-' + $index"
+          >
+            @for (x of group.all; track x.value) {
+              <button
+                type="button"
+                [attr.aria-pressed]="look().surface === x.value"
+                (click)="set({ surface: x.value })"
+              >
+                {{ x.name }}
+              </button>
+            }
+          </div>
+        }
+        @if (look().surface === "matcap") {
+          <div class="model-line">
+            <select
+              #matcap
+              class="form-select"
+              aria-label="MatCap style"
+              i18n-aria-label
+              (change)="set({ matcap: asMatcap(matcap.value) })"
+            >
+              @for (x of matcaps; track x.value) {
+                <option
+                  [value]="x.value"
+                  [selected]="look().matcap === x.value"
+                >
+                  {{ x.name }}
+                </option>
+              }
+            </select>
+            <input
+              #matcapColor
+              type="color"
+              aria-label="MatCap color"
+              i18n-aria-label
+              [value]="look().matcapColor"
+              (input)="set({ matcapColor: matcapColor.value })"
+            />
+          </div>
+        }
+        @if (repeating()) {
+          <label class="model-range">
+            <span i18n>Repeat the checker</span>
+            <input
+              #repeats
+              type="range"
+              min="1"
+              max="16"
+              [value]="look().repeats"
+              (input)="set({ repeats: repeats.valueAsNumber })"
+            />
+          </label>
+        }
+        @if (look().surface === "uv" && !facts()?.uvs) {
+          <p class="hint" i18n>This model has no UVs.</p>
+        }
+
+        <h3 i18n>Lines</h3>
+        @for (x of lines; track x.on) {
+          <div class="model-line">
+            <label>
+              <input
+                type="checkbox"
+                class="form-checkbox"
+                [checked]="look()[x.on]"
+                (change)="put(x.on, !look()[x.on])"
+              />
+              {{ x.name }}
+            </label>
+            <input
+              #lineColor
+              type="color"
+              [attr.aria-label]="x.colorName"
+              [title]="x.colorName"
+              [value]="look()[x.color]"
+              (input)="put(x.color, lineColor.value)"
+            />
+          </div>
+        }
+        @if (look().edges) {
+          <label class="model-range">
+            <span i18n>Edges from {{ look().edgeAngle }}°</span>
+            <input
+              #angle
+              type="range"
+              min="1"
+              max="90"
+              [value]="look().edgeAngle"
+              (change)="set({ edgeAngle: angle.valueAsNumber })"
+            />
+          </label>
+        }
+        @if (look().needles) {
+          <label class="model-range">
+            <span i18n>Length of the normals</span>
+            <input
+              #needleSize
+              type="range"
+              min="0.5"
+              max="10"
+              step="0.5"
+              [value]="look().needleSize"
+              (input)="set({ needleSize: needleSize.valueAsNumber })"
+            />
+          </label>
+        }
+
+        <h3 id="model-explode" i18n>Explode</h3>
+        <label class="model-range">
+          <span i18n>Distance of the parts · {{ parts() }}</span>
+          <input
+            #explode
+            type="range"
+            min="0"
+            max="3"
+            step="0.01"
+            [value]="look().explode"
+            (input)="set({ explode: explode.valueAsNumber })"
+          />
+        </label>
+        <div
+          class="model-chips"
+          role="group"
+          aria-label="Direction"
+          i18n-aria-label
+        >
+          @for (x of directions; track x.value) {
+            <button
+              type="button"
+              [attr.aria-pressed]="look().direction === x.value"
+              (click)="set({ direction: x.value })"
+            >
+              {{ x.name }}
+            </button>
+          }
+        </div>
+        <label class="model-check">
+          <input
+            type="checkbox"
+            class="form-checkbox"
+            [checked]="look().loose"
+            (change)="set({ loose: !look().loose })"
+          />
+          <ng-container i18n>Also separate loose parts of a mesh</ng-container>
+        </label>
+
+        @if (look().view !== "3d") {
+          <h3 i18n>2D</h3>
+          <label class="model-field">
+            <ng-container i18n>Material</ng-container>
+            <select
+              #material
+              class="form-select"
+              (change)="set({ material: +material.value })"
+            >
+              @for (x of facts()?.materials; track $index) {
+                <option
+                  [value]="$index"
+                  [selected]="look().material === $index"
+                >
+                  {{ x || unnamed($index) }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="model-field">
+            <ng-container i18n>Texture</ng-container>
+            <select
+              #map
+              class="form-select"
+              (change)="set({ map: asMap(map.value) })"
+            >
+              @for (x of maps(); track x.value) {
+                <option [value]="x.value" [selected]="look().map === x.value">
+                  {{ x.name }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+
+        @if (facts()?.clips?.length) {
+          <h3 i18n>Animation</h3>
+          <div class="model-line">
+            <select
+              #clip
+              class="form-select"
+              aria-label="Animation"
+              i18n-aria-label
+              (change)="set({ clip: +clip.value })"
+            >
+              @for (x of facts()?.clips; track $index) {
+                <option [value]="$index" [selected]="look().clip === $index">
+                  {{ x || $index + 1 }}
+                </option>
+              }
+            </select>
+            <button
+              type="button"
+              [attr.aria-pressed]="look().playing"
+              (click)="set({ playing: !look().playing })"
+              i18n
+            >
+              Play
+            </button>
+          </div>
+          @if (look().playing && (look().edges || look().needles)) {
+            <p class="hint" role="status" i18n>
+              Edges and normals of moving meshes show when you stop.
+            </p>
+          }
+        }
+
+        <h3 i18n>Scene</h3>
+        <div class="model-line">
+          <span i18n>Background</span>
+          <input
+            #background
+            type="color"
+            aria-label="Background"
+            i18n-aria-label
+            [value]="look().background"
+            (input)="set({ background: background.value })"
+          />
+        </div>
+        <label class="model-range">
+          <span i18n>Light</span>
+          <input
+            #light
+            type="range"
+            min="0"
+            max="3"
+            step="0.05"
+            [value]="look().light"
+            (input)="set({ light: light.valueAsNumber })"
+          />
+        </label>
+        <label class="model-range">
+          <span i18n>Direction of the light</span>
+          <input
+            #lightTurn
+            type="range"
+            min="0"
+            max="360"
+            [value]="look().lightTurn"
+            (input)="set({ lightTurn: lightTurn.valueAsNumber })"
+          />
+        </label>
+        @if (look().turning) {
+          <label class="model-range">
+            <span i18n>Speed of turning</span>
+            <input
+              #turnSpeed
+              type="range"
+              min="-5"
+              max="5"
+              step="0.5"
+              [value]="look().turnSpeed"
+              (input)="set({ turnSpeed: turnSpeed.valueAsNumber })"
+            />
+          </label>
+        }
+        @if (look().walking) {
+          <label class="model-range">
+            <span i18n>Walking speed</span>
+            <input
+              #pace
+              type="range"
+              min="0.1"
+              max="4"
+              step="0.1"
+              [value]="look().pace"
+              (input)="set({ pace: pace.valueAsNumber })"
+            />
+          </label>
+        }
+        <label class="model-check">
+          <input
+            type="checkbox"
+            class="form-checkbox"
+            [checked]="look().zUp"
+            (change)="set({ zUp: !look().zUp })"
+          />
+          <ng-container i18n>Z points up in the file</ng-container>
+        </label>
+
+        @if (facts(); as x) {
+          <h3 i18n>About the model</h3>
+          <dl class="model-facts">
+            <dt i18n>Triangles</dt>
+            <dd>{{ number(x.triangles) }}</dd>
+            <dt i18n>Vertices</dt>
+            <dd>{{ number(x.corners) }}</dd>
+            <dt i18n>Materials</dt>
+            <dd>{{ number(x.materials.length) }}</dd>
+            <dt i18n>Textures</dt>
+            <dd>{{ number(x.textures) }}</dd>
+            <dt i18n>Size</dt>
+            <dd>{{ x.size.map(short).join(" × ") }}</dd>
+          </dl>
+          @if (missing().length) {
+            <p class="asset-gap" i18n>
+              ! Missing or unreadable files: {{ missing().join(", ") }}. Add the
+              model again as a ZIP file with all of them.
+            </p>
+          }
+        }
+      </div>
+    }
+  </div>
+</div>

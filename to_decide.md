@@ -56,3 +56,9 @@
 - How trimmed text ends depends on the fonts of the computer, so a line can break at another letter elsewhere. Only the whole text is saved.
 - A strong line of a table is kept with the row or column before it. Moving or sorting that one leaves the line where it is.
 - Copied text with the same number of tabs in every line, or a Markdown table, becomes a table on the board. Before, it became sticky notes or a text.
+- Large files are named by their SHA-256 and are kept once for each person, in parts of 4 MiB. A record only holds the name and the size. A file that no record uses is removed with the last record, or a day after an upload that was never finished.
+- Older versions of Literalo refuse assets that are 3D models, also when they arrive by sync. Update all installations before models are added.
+- A ZIP file with one model and only files that belong to it stays one asset. With anything else in it, or with two models, its files become assets of their own.
+- Loose parts are found by corners at exactly the same place. Meshes that move with bones stay whole, and at most about 300 parts are moved apart.
+- `scripts/library.mjs` takes the Draco and Basis decoders out of three.js and replaces code that would need `unsafe-eval`. The build stops when a new version of three.js changed these places. `features/workspace/web/models/decoders.ts` also relies on inner names of its loaders, which the browser test checks.
+- The security policy allows WebAssembly, `blob:` for files inside of models, and one inline list with the checksums of scripts that are loaded later.

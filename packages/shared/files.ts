@@ -11,11 +11,80 @@ export const assetFormats = [
   "font/woff2",
   "font/ttf",
   "font/otf",
+  "model/gltf-binary",
+  "model/gltf+json",
+  "model/obj",
+  "model/vnd.fbx",
+  "model/stl",
+  "model/ply",
+  "model/3mf",
+  "model/vnd.collada+xml",
+  "model/vnd.usdz+zip",
+  "model/x-3ds",
+  /** A model together with the files it needs. */
+  "model/x-zip",
 ] as const;
+export const isModel = (type = "") => type.startsWith("model/");
 export type AssetFormat = (typeof assetFormats)[number];
 export const maxAssetSize = 2 * 1024 * 1024;
 export const maxArchiveSize = 20 * 1024 * 1024;
 export const maxArchiveFiles = 100;
+export const maxModelSize = 100 * 1024 * 1024;
+/** Large files travel and are stored in parts of this size. */
+export const partSize = 4 * 1024 * 1024;
+export const partsOf = (size: number) => Math.ceil(size / partSize);
+export const isArchive = (bytes: Uint8Array) =>
+  bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4;
+
+/** The endings of 3D files, and what they are. */
+export const modelEndings: Record<string, AssetFormat> = {
+  glb: "model/gltf-binary",
+  gltf: "model/gltf+json",
+  obj: "model/obj",
+  fbx: "model/vnd.fbx",
+  stl: "model/stl",
+  ply: "model/ply",
+  "3mf": "model/3mf",
+  dae: "model/vnd.collada+xml",
+  usdz: "model/vnd.usdz+zip",
+  "3ds": "model/x-3ds",
+};
+export const endingOf = (name: string) =>
+  name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
+/** Whether the content can be what the ending of a 3D file promises. */
+export function modelType(
+  name: string,
+  bytes: Uint8Array,
+): AssetFormat | undefined {
+  const start = String.fromCharCode(...bytes.subarray(0, 1024));
+  if (start.startsWith("glTF")) return "model/gltf-binary";
+  const ending = endingOf(name);
+  const type = Object.hasOwn(modelEndings, ending)
+    ? modelEndings[ending]
+    : undefined;
+  if (!type) return;
+  const fits = {
+    glb: false,
+    gltf: /^\s*\{/.test(start),
+    obj:
+      !start.includes("\0") &&
+      /^\s*(#|v|vn|vt|o|g|s|f|mtllib|usemtl)\b/m.test(start),
+    fbx: start.startsWith("Kaydara FBX") || /^\s*;\s*FBX/.test(start),
+    // A binary one has 80 free bytes, a count and 50 bytes for each triangle.
+    stl:
+      /^\s*solid\b/.test(start) ||
+      (bytes.length >= 84 &&
+        new DataView(bytes.buffer, bytes.byteOffset).getUint32(80, true) * 50 +
+          84 <=
+          bytes.length),
+    ply: /^ply\r?\n/.test(start),
+    "3mf": isArchive(bytes),
+    dae: start.includes("<COLLADA"),
+    usdz: isArchive(bytes),
+    "3ds": start.startsWith("MM"),
+  }[ending];
+  return fits ? type : undefined;
+}
 
 const signatures: [AssetFormat, number, string][] = [
   ["image/png", 0, "\x89PNG\r\n\x1a\n"],
@@ -46,14 +115,13 @@ export function textEnding(name: string) {
   const ending = name.split(".").pop()!.toLowerCase();
   return textEndings.includes(ending) ? ending : undefined;
 }
-export const isArchive = (bytes: Uint8Array) =>
-  bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4;
-
 /** Reads the type from the content, because names and headers may lie. */
 export function assetType(
   name: string,
   bytes: Uint8Array,
 ): AssetFormat | undefined {
+  const model = modelType(name, bytes);
+  if (model) return model;
   const start = String.fromCharCode(...bytes.subarray(0, 32));
   for (const [type, at, text] of signatures)
     if (start.startsWith(text, at)) return type;

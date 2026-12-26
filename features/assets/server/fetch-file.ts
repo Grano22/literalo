@@ -6,6 +6,7 @@ import {
   isArchive,
   maxArchiveSize,
   maxAssetSize,
+  modelType,
 } from "../../../packages/shared/files";
 
 type Problem = "address" | "blocked" | "missing" | "large" | "page" | "failed";
@@ -128,7 +129,10 @@ export async function fetchFile(address: string, options = {}) {
     for await (const chunk of response) {
       chunks.push(chunk);
       size += chunk.length;
-      const limit = isArchive(chunks[0]) ? maxArchiveSize : maxAssetSize;
+      const limit =
+        isArchive(chunks[0]) || modelType(url.pathname, chunks[0])
+          ? maxArchiveSize
+          : maxAssetSize;
       if (size > limit) {
         response.destroy();
         throw new Refused("large");

@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
 const dir = mkdtempSync(join(tmpdir(), "lit-sync-"));
@@ -20,6 +20,9 @@ const global = {
   },
 };
 const project = randomUUID();
+/** This project has no S3. */
+const plain = randomUUID();
+const noS3 = { database: global.database, namespace: namespace + "-plain" };
 const target = { ...global, namespace: namespace + "-project" };
 const children = [];
 const container = (action) =>
@@ -48,7 +51,7 @@ async function replica(port, name, existingCookie, file = "") {
       LITERALO_SYNC_FILE: file,
       LITERALO_SYNC: JSON.stringify({
         global,
-        projects: { [project]: target },
+        projects: { [project]: target, [plain]: noS3 },
       }),
     },
     stdio: ["ignore", "pipe", "inherit"],
@@ -99,6 +102,19 @@ async function replica(port, name, existingCookie, file = "") {
           await post("/rpc/save", { json: { key: randomUUID(), item } })
         ).json()
       ).json,
+    send: async (hash, part, size, body) =>
+      (
+        await (
+          await fetch(`${origin}/files/${hash}/${part}?size=${size}`, {
+            method: "PUT",
+            headers: {
+              ...{ origin, cookie: cookies },
+              "Content-Type": "application/octet-stream",
+            },
+            body,
+          })
+        ).json()
+      ).state,
     attachment: (id, hash) =>
       fetch(origin + "/attachments/" + id + "/" + hash, {
         headers: { cookie: cookies },
@@ -143,6 +159,13 @@ try {
         type: "text/plain",
         content: bytes.toString("base64"),
       },
+    }),
+    "saved",
+  );
+  assert.equal(
+    await west.save({
+      ...{ id: plain, kind: "Project", parent: null, revision: 0 },
+      ...{ title: "Without S3", data: {} },
     }),
     "saved",
   );
@@ -210,6 +233,38 @@ try {
     ),
     drawing,
   );
+  // Large files travel in parts, to S3 or else to PostgreSQL.
+  const part = 4 * 1024 * 1024;
+  for (const parent of [project, plain]) {
+    const model = Buffer.concat([Buffer.from("glTF"), randomBytes(part + 9)]);
+    const blob = createHash("sha256").update(model).digest("hex");
+    for (const i of [0, 1])
+      assert.equal(
+        await west.send(
+          ...[blob, i, model.length],
+          model.subarray(i * part, (i + 1) * part),
+        ),
+        i ? "ready" : "more",
+      );
+    const id = randomUUID();
+    assert.equal(
+      await west.save({
+        ...{ id, kind: "Asset", parent, revision: 0 },
+        ...{ title: "Model", data: {} },
+        file: { name: "a.glb", type: "model/gltf-binary", content: "", blob },
+      }),
+      "saved",
+    );
+    const { file } = await waitFor(east, (x) => x.id === id);
+    assert.equal(file.size, model.length);
+    // The second time it comes from this installation.
+    for (let i = 0; i < 2; i++)
+      assert.deepEqual(
+        Buffer.from(await (await east.attachment(id, blob)).arrayBuffer()),
+        model,
+      );
+  }
+  console.log("Large files are synced through S3 and PostgreSQL");
   assert.equal((await east.anonymousSettings()).status, 401);
   const scope = project;
   const draft = {

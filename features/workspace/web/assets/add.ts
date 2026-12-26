@@ -1,6 +1,7 @@
 import { Component, inject, input, output, signal } from "@angular/core";
 import {
   assetFormats,
+  modelEndings,
   textEndings,
   type Item,
 } from "../../../../packages/shared";
@@ -24,9 +25,12 @@ export class AddAssets {
   label = label;
   spoken = spoken;
   kindOfFile = kindOfFile;
-  accept = [...assetFormats, ".zip", ...textEndings.map((x) => "." + x)].join(
-    ",",
-  );
+  accept = [
+    ...assetFormats,
+    ...["zip", ...textEndings, ...Object.keys(modelEndings)].map(
+      (x) => "." + x,
+    ),
+  ].join(",");
   staging = new Staging(inject(Workspace));
   license = signal("");
   author = signal("");

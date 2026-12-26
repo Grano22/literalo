@@ -25,6 +25,7 @@
               "features/workspace/web/tickets/ticket.css",
               "features/workspace/web/threads.css",
               "features/workspace/web/assets/assets.css",
+              "features/workspace/web/models/models.css",
               "features/workspace/web/drawing/designer.css"
             ],
             "optimization": {

@@ -1,5 +1,6 @@
 // Prepares the fonts and icons that the board offers, so browsers get them from Literalo
 // and never from another site. Runs before every build.
+import { withoutEval } from "./basis.mjs";
 import {
   copyFileSync,
   mkdirSync,
@@ -110,4 +111,46 @@ for (const { id } of iconSets) {
     );
   notice(name);
 }
+
+// Decoders of 3D files start as workers. three.js puts their scripts together in
+// the page, which the security policy forbids, so they become files here.
+const jsm = "node_modules/three/examples/jsm/";
+mkdirSync(target + "decoders", { recursive: true });
+const bodyOf = (code) =>
+  code.slice(code.indexOf("{") + 1, code.lastIndexOf("}"));
+const dracoLoader = readFileSync(jsm + "loaders/DRACOLoader.js", "utf8");
+const from = dracoLoader.indexOf("function DRACOWorker()");
+const to = dracoLoader.indexOf("\nexport {", from);
+if (from < 0 || to < 0) throw Error("The Draco worker was not found");
+writeFileSync(
+  target + "decoders/draco.js",
+  readFileSync(jsm + "libs/draco/gltf/draco_wasm_wrapper.js", "utf8") +
+    "\n" +
+    bodyOf(dracoLoader.slice(from, to)),
+);
+const { KTX2Loader } = await import("three/examples/jsm/loaders/KTX2Loader.js");
+const names = ["EngineFormat", "EngineType", "TranscoderFormat", "BasisFormat"];
+writeFileSync(
+  target + "decoders/basis.js",
+  names.map((x) => `let _${x} = ${JSON.stringify(KTX2Loader[x])};\n`).join("") +
+    withoutEval(readFileSync(jsm + "libs/basis/basis_transcoder.js", "utf8")) +
+    "\n" +
+    bodyOf(KTX2Loader.BasisWorker.toString()),
+);
+copyFileSync(
+  jsm + "libs/draco/gltf/draco_decoder.wasm",
+  target + "decoders/draco.wasm",
+);
+copyFileSync(
+  jsm + "libs/basis/basis_transcoder.wasm",
+  target + "decoders/basis.wasm",
+);
+notice("three");
+// TypeScript has the same license and brings its text.
+const apache = readFileSync("node_modules/typescript/LICENSE.txt", "utf8");
+for (const [name, address] of [
+  ["Draco", "https://github.com/google/draco"],
+  ["Basis Universal", "https://github.com/BinomialLLC/basis_universal"],
+])
+  notices.push([name, address, "Apache-2.0", "", apache.trim()].join("\n"));
 writeFileSync(target + "licenses.txt", notices.join("\n\n---\n\n") + "\n");

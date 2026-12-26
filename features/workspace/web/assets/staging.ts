@@ -2,14 +2,20 @@ import { signal } from "@angular/core";
 import {
   assetType,
   isArchive,
+  isModel,
+  maxArchiveFiles,
   maxArchiveSize,
   maxAssetSize,
+  maxModelSize,
+  modelType,
   textEnding,
   type AssetFormat,
   type Item,
   type origins,
 } from "../../../../packages/shared";
 import type { Workspace } from "../workspace";
+import { isOneModel, openArchive } from "../models/files";
+import { sendFile } from "./send";
 import { unzip } from "./unzip";
 
 type Origin = (typeof origins)[number];
@@ -20,6 +26,8 @@ export type Staged = {
   type: AssetFormat;
   content: string;
   size: number;
+  /** Large files are sent in parts, and their record only names them. */
+  bytes?: Uint8Array<ArrayBuffer>;
   origin: Origin;
   source: string;
   problem?: string;
@@ -36,12 +44,23 @@ const endings: Record<AssetFormat, string> = {
   "font/woff2": "woff2",
   "font/ttf": "ttf",
   "font/otf": "otf",
+  "model/gltf-binary": "glb",
+  "model/gltf+json": "gltf",
+  "model/obj": "obj",
+  "model/vnd.fbx": "fbx",
+  "model/stl": "stl",
+  "model/ply": "ply",
+  "model/3mf": "3mf",
+  "model/vnd.collada+xml": "dae",
+  "model/vnd.usdz+zip": "usdz",
+  "model/x-3ds": "3ds",
+  "model/x-zip": "zip",
 };
 const reasons: Record<string, string> = {
   address: $localize`Enter a full address that starts with https://`,
   blocked: $localize`This address is not on the public internet, so it cannot be fetched.`,
   missing: $localize`There is no file at this address.`,
-  large: $localize`The file is larger than 2 MiB, or 20 MiB for a ZIP file.`,
+  large: $localize`The file is larger than 2 MiB, or 20 MiB for a ZIP file. 3D models have up to 100 MiB.`,
   page: $localize`This address leads to a web page. Copy the address of the file itself.`,
   failed: $localize`The file could not be fetched. Check the address, or download it and upload it here.`,
 };
@@ -59,13 +78,15 @@ export class Staging {
   files = signal<Staged[]>([]);
   problems = signal<string[]>([]);
   busy = signal(false);
+  /** How much of the files is sent, from 0 to 1. */
+  sent = signal<number | undefined>(undefined);
   private next = 0;
   constructor(private store: Workspace) {}
 
   async add(files: File[]) {
     await this.work(async () => {
       for (const file of files) {
-        if (file.size > maxArchiveSize) this.report(file.name, reasons.large);
+        if (file.size > maxModelSize) this.report(file.name, reasons.large);
         else
           await this.read(
             file.name,
@@ -126,16 +147,21 @@ export class Staging {
     origin: Origin,
     source = "",
   ) {
-    if (isArchive(bytes)) {
+    if (isArchive(bytes) && !modelType(name, bytes)) {
       try {
-        const { entries, skipped, left } = await unzip(bytes.buffer);
+        const model = await openArchive(bytes.buffer);
+        if (model && isOneModel(model))
+          return this.stage(name, bytes, origin, source, "model/x-zip");
+        if (bytes.length > maxArchiveSize)
+          return this.report(name, reasons.large);
+        const { entries, skipped, left } = await unzip(bytes.buffer, {
+          ...{ files: maxArchiveFiles, all: 2 * maxModelSize },
+          size: maxModelSize,
+        });
         for (const entry of entries)
           await this.stage(entry.name, entry.bytes, "ZIP archive", source);
         for (const entry of skipped)
-          this.report(
-            entry,
-            $localize`Encrypted, damaged or larger than 2 MiB.`,
-          );
+          this.report(entry, $localize`Encrypted, damaged or too large.`);
         if (left)
           this.report(
             name,
@@ -153,17 +179,19 @@ export class Staging {
     bytes: Uint8Array<ArrayBuffer>,
     origin: Origin,
     source: string,
+    type = assetType(name, bytes),
   ) {
     if (!bytes.length) return this.report(name, $localize`This file is empty.`);
-    if (bytes.length > maxAssetSize) return this.report(name, reasons.large);
-    const type = assetType(name, bytes);
+    const large = isModel(type);
+    if (bytes.length > (large ? maxModelSize : maxAssetSize))
+      return this.report(name, reasons.large);
     if (!type)
       return this.report(
         name,
-        $localize`Not supported. Use a picture, SVG, PDF, font, text or diagram source.`,
+        $localize`Not supported. Use a picture, 3D model, SVG, PDF, font, text or diagram source.`,
       );
     const title = name.replace(/\.[^.]*$/, "").slice(0, 200) || name;
-    const content = await toBase64(bytes);
+    const content = large ? "" : await toBase64(bytes);
     this.files.update((all) => [
       ...all,
       {
@@ -176,6 +204,7 @@ export class Staging {
           (type === "text/plain" ? textEnding(name) : endings[type]),
         type,
         content,
+        ...(large && { bytes }),
         size: bytes.length,
         origin,
         source,
@@ -199,16 +228,21 @@ export class Staging {
     if (this.busy()) return saved;
     this.busy.set(true);
     for (const staged of this.files()) {
-      const { title, name, type, content, origin, source, key } = staged;
+      const { title, name, type, content, bytes, origin, source, key } = staged;
       const data: Item["data"] = { ...shared, Origin: origin };
       if (!data.Source && source) data.Source = source;
-      const problem = await this.store.create({
-        kind: "Asset",
-        parent,
-        title: title.trim() || name,
-        data,
-        file: { name, type, content },
-      });
+      const blob = bytes && (await sendFile(bytes, (x) => this.sent.set(x)));
+      this.sent.set(undefined);
+      const problem =
+        bytes && !blob
+          ? $localize`The file could not be sent. Check the connection, then try again.`
+          : await this.store.create({
+              kind: "Asset",
+              parent,
+              title: title.trim() || name,
+              data,
+              file: { name, type, content, ...(blob && { blob }) },
+            });
       if (problem)
         this.files.update((all) =>
           all.map((file) => (file.key === key ? { ...file, problem } : file)),

@@ -1,4 +1,5 @@
 import type { SyncSettings } from "./sync-settings";
+import { filesOf, largeFiles } from "./large-files";
 import { workspaceSync, type Pending } from "./sync";
 import { Busy } from "../../../packages/shared/resilience";
 import { Database } from "bun:sqlite";
@@ -9,6 +10,8 @@ import { implement, ORPCError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import {
   contract,
+  isModel,
+  maxAssetSize,
   type Author,
   type FeaturePatch,
   type HistoryPoint,
@@ -106,12 +109,14 @@ export async function workspace(
     dialect: new BunSqliteDialect({ database }),
   });
   const events = new EventTarget();
+  const files = largeFiles(database);
   const sync = workspaceSync(
     database,
     adminId,
     (owner) => events.dispatchEvent(new Event(owner)),
     settings.active,
     sharesAccounts,
+    files,
   );
   const queue = new Queue<string>("inbox", { embedded: true });
   const lookup = (id: string) =>
@@ -125,7 +130,7 @@ export async function workspace(
     tx: Transaction<Tables>,
     owner: string,
     { remove, name, changedBy }: Removal & { changedBy: Author },
-  ) {
+  ): Promise<string[] | false> {
     const rows = (
       await tx
         .selectFrom("items")
@@ -141,6 +146,7 @@ export async function workspace(
     )
       return false;
     const inside = new Set([remove]);
+    const released: string[] = [];
     // Twice, because comments are inside discussions and tickets.
     for (let depth = 0; depth < 2; depth++)
       for (const row of rows)
@@ -148,6 +154,7 @@ export async function workspace(
     for (const row of rows) {
       if (!inside.has(row.id) || row.deleted) continue;
       const { id, kind, parent, revision, createdBy } = row;
+      if (row.file?.blob) released.push(row.file.blob);
       const body: Item = {
         id,
         kind,
@@ -173,7 +180,7 @@ export async function workspace(
         .where(sql`json_extract(body,'$.id')`, "=", id)
         .execute();
     }
-    return true;
+    return released;
   }
   /** Returns the feature in its new state, or nothing when nothing is new. */
   function patched(
@@ -242,6 +249,7 @@ export async function workspace(
     changes: [],
   });
   async function processMessage(id: string) {
+    let released: string[] = [];
     const changed = await db.transaction().execute(async (tx) => {
       const msg = await tx
         .selectFrom("inbox")
@@ -256,6 +264,7 @@ export async function workspace(
       );
       if ("remove" in request) {
         const removed = await removeRecord(tx, owner, request);
+        if (removed) released = removed;
         await tx
           .updateTable("inbox")
           .set({ result: removed ? "saved" : "conflict" })
@@ -300,11 +309,14 @@ export async function workspace(
         feature = await get(x.data.Feature ?? null);
       if (x.kind === "Asset" && x.file) {
         // Lists leave the content out, so it returns only when it is new.
+        const large = files.ready(owner, x.file.blob ?? "");
+        delete x.file.size;
         if (x.file.content)
           x.file.blob = createHash("sha256")
             .update(Buffer.from(x.file.content, "base64"))
             .digest("hex");
         else if (x.file.blob === old?.file?.blob) x.file = old?.file;
+        else if (large && isModel(x.file.type)) x.file.size = large.size;
         else delete x.file;
       }
       const valid =
@@ -357,6 +369,7 @@ export async function workspace(
         .execute();
       return valid ? owner : null;
     });
+    if (changed) files.release(changed, released);
     if (changed) events.dispatchEvent(new Event(changed));
   }
   async function recover() {
@@ -382,6 +395,7 @@ export async function workspace(
     setInterval(async () => {
       try {
         forget.run();
+        files.sweep();
         await recover();
       } catch (error) {
         console.error(error);
@@ -404,6 +418,7 @@ export async function workspace(
     for (const row of read(file, "items") as Iterable<Row>)
       merged += put.run(row.owner, row.id, row.body).changes ? 1 : 0;
     const changes = read(file, "sync_outbox") as Iterable<Pending>;
+    files.restore(read(file, "files"), read(file, "file_parts"));
     if (sync) merged += sync.restore(changes);
     else
       for (const row of changes)
@@ -497,10 +512,16 @@ export async function workspace(
       .executeTakeFirst();
     const { file }: Partial<Item> = row ? JSON.parse(row.body) : {};
     const own = file?.blob === hash ? file : undefined;
+    if (own?.size) {
+      const { size, type } = own;
+      const fetch = sync?.partOf(owner, id, hash);
+      const stream = () => files.stream(owner, hash, size, fetch);
+      return { type, size, stream };
+    }
     const bytes = own?.content
       ? Buffer.from(own.content, "base64")
       : await sync?.download(owner, id, hash);
-    return bytes && { bytes, type: own?.type };
+    return bytes && { bytes, type: own?.type, size: bytes.length };
   }
   /** Deletes an asset, or a project with all in it, when the name matches. */
   const remove = (
@@ -577,6 +598,11 @@ export async function workspace(
     /** What a recovery file must hold. `members` sync only with accounts. */
     snapshot(members: boolean) {
       const own = "owner=(SELECT owner FROM sync_installation)";
+      const unsaved = [
+        "items WHERE " + (members ? "0" : "NOT items." + own),
+        "inbox WHERE result='pending'",
+        "sync_outbox WHERE 1",
+      ];
       return settings.active.global
         ? {
             file: "workspaces.sqlite",
@@ -585,6 +611,8 @@ export async function workspace(
               items: members ? "WHERE 0" : `WHERE NOT ${own}`,
               inbox: "WHERE result='pending'",
               sync_outbox: "",
+              files: filesOf("files", unsaved),
+              file_parts: filesOf("file_parts", unsaved),
               sync_settings: "",
             },
             pending: `SELECT (SELECT count(*) FROM sync_outbox${members ? "" : " WHERE " + own})+(SELECT count(*) FROM inbox WHERE result='pending') AS n`,
@@ -598,19 +626,33 @@ export async function workspace(
         .map(({ id, title }) => ({ id, title }));
       return settings.handle(request, projects);
     },
+    /** Takes a part of a large file. A record names the file afterwards. */
+    async upload(request: Request, owner: string, hash: string, part: number) {
+      if (request.method !== "PUT") return new Response(null, { status: 405 });
+      const size = Number(new URL(request.url).searchParams.get("size"));
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      const state = Number.isInteger(size)
+        ? await files.add(owner, hash, size, part, bytes)
+        : "refused";
+      const status = { more: 200, ready: 200, refused: 422, full: 507 }[state];
+      return Response.json({ state }, { status });
+    },
     async attachment(owner: string, id: string, hash: string) {
       try {
         const found = await content(owner, id, hash);
         return found
-          ? new Response(Buffer.from(found.bytes), {
-              headers: {
-                // Pictures need their type. As an attachment none is opened.
-                "Content-Type": found.type?.startsWith("image/")
-                  ? found.type
-                  : "application/octet-stream",
-                "Content-Disposition": "attachment",
+          ? new Response(
+              found.stream ? found.stream() : Buffer.from(found.bytes),
+              {
+                headers: {
+                  // Pictures need their type. As an attachment none is opened.
+                  "Content-Type": found.type?.startsWith("image/")
+                    ? found.type
+                    : "application/octet-stream",
+                  "Content-Disposition": "attachment",
+                },
               },
-            })
+            )
           : new Response(null, { status: 404 });
       } catch {
         return new Response(null, { status: 503 });

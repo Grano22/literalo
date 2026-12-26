@@ -1898,7 +1898,7 @@
     <unit id="1506743949465247466">
       <notes>
         <note category="location">features/workspace/web/app.html:332,334</note>
-        <note category="location">features/workspace/web/assets/asset.html:114,116</note>
+        <note category="location">features/workspace/web/assets/asset.html:126,128</note>
         <note category="location">features/workspace/web/features/feature.html:388,390</note>
         <note category="location">features/workspace/web/projects/portfolio.html:203,205</note>
         <note category="location">features/workspace/web/tickets/ticket.html:225,227</note>
@@ -1910,7 +1910,7 @@
     <unit id="2210560895720839215">
       <notes>
         <note category="location">features/workspace/web/app.html:334,338</note>
-        <note category="location">features/workspace/web/assets/asset.html:116,120</note>
+        <note category="location">features/workspace/web/assets/asset.html:128,132</note>
         <note category="location">features/workspace/web/features/feature.html:390,395</note>
         <note category="location">features/workspace/web/labels.ts:362</note>
         <note category="location">features/workspace/web/projects/portfolio.html:205,210</note>
@@ -1966,7 +1966,7 @@
     <unit id="9131836378905533756">
       <notes>
         <note category="location">features/workspace/web/app.html:448,450</note>
-        <note category="location">features/workspace/web/assets/asset.html:106,108</note>
+        <note category="location">features/workspace/web/assets/asset.html:118,120</note>
         <note category="location">features/workspace/web/features/feature.html:380,382</note>
         <note category="location">features/workspace/web/projects/portfolio.html:194,196</note>
         <note category="location">features/workspace/web/tickets/ticket.html:217,219</note>
@@ -1978,7 +1978,7 @@
     <unit id="7622755352545533392">
       <notes>
         <note category="location">features/workspace/web/app.html:451,453</note>
-        <note category="location">features/workspace/web/assets/asset.html:109,111</note>
+        <note category="location">features/workspace/web/assets/asset.html:121,123</note>
         <note category="location">features/workspace/web/features/feature.html:383,385</note>
         <note category="location">features/workspace/web/projects/portfolio.html:197,199</note>
         <note category="location">features/workspace/web/tickets/ticket.html:220,222</note>
@@ -2237,15 +2237,23 @@
     </unit>
     <unit id="2548803077145147138">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:13,19</note>
+        <note category="location">features/workspace/web/assets/add.html:13,17</note>
       </notes>
       <segment>
         <source> Drop pictures, SVG, PDF, fonts, text, diagram sources or a ZIP file here. Up to 2 MiB each, 20 MiB for a ZIP file. </source>
       </segment>
     </unit>
+    <unit id="1514665132520314706">
+      <notes>
+        <note category="location">features/workspace/web/assets/add.html:17,23</note>
+      </notes>
+      <segment>
+        <source> 3D models up to 100 MiB: GLB, glTF, OBJ, FBX, STL, PLY, 3MF, DAE, USDZ and 3DS. Add a model with pictures as one ZIP file. </source>
+      </segment>
+    </unit>
     <unit id="4116911651502837995">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:22,24</note>
+        <note category="location">features/workspace/web/assets/add.html:26,28</note>
         <note category="location">features/workspace/web/drawing/image-panel.ts:69,72</note>
       </notes>
       <segment>
@@ -2254,7 +2262,7 @@
     </unit>
     <unit id="5973718738996433339">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:33,37</note>
+        <note category="location">features/workspace/web/assets/add.html:37,41</note>
         <note category="location">features/workspace/web/drawing/image-panel.ts:79,81</note>
       </notes>
       <segment>
@@ -2263,7 +2271,7 @@
     </unit>
     <unit id="8150660682445983296">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:37,39</note>
+        <note category="location">features/workspace/web/assets/add.html:41,43</note>
       </notes>
       <segment>
         <source>Draw it yourself</source>
@@ -2271,7 +2279,7 @@
     </unit>
     <unit id="7289424444744734162">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:39,41</note>
+        <note category="location">features/workspace/web/assets/add.html:43,45</note>
       </notes>
       <segment>
         <source> Sketch freely. Your drawing can turn into clean figures and letters. </source>
@@ -2279,7 +2287,7 @@
     </unit>
     <unit id="283064955498838552">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:42,45</note>
+        <note category="location">features/workspace/web/assets/add.html:46,49</note>
       </notes>
       <segment>
         <source> Add illustration </source>
@@ -2287,7 +2295,7 @@
     </unit>
     <unit id="7110571626549112030">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:46,49</note>
+        <note category="location">features/workspace/web/assets/add.html:50,53</note>
       </notes>
       <segment>
         <source>From the web</source>
@@ -2295,7 +2303,7 @@
     </unit>
     <unit id="3980774386993615206">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:48,52</note>
+        <note category="location">features/workspace/web/assets/add.html:52,56</note>
       </notes>
       <segment>
         <source>Address of the file</source>
@@ -2303,16 +2311,24 @@
     </unit>
     <unit id="1828289069499836477">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:58,62</note>
+        <note category="location">features/workspace/web/assets/add.html:62,66</note>
         <note category="location">features/workspace/web/drawing/image-panel.ts:92,96</note>
       </notes>
       <segment>
         <source>Fetch</source>
       </segment>
     </unit>
+    <unit id="8657122344168182626">
+      <notes>
+        <note category="location">features/workspace/web/assets/add.html:67,68</note>
+      </notes>
+      <segment>
+        <source>Sending… <ph id="0" equiv="INTERPOLATION" disp="{{ (part * 100).toFixed(0) }}"/> %</source>
+      </segment>
+    </unit>
     <unit id="1188193109474903303">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:63,68</note>
+        <note category="location">features/workspace/web/assets/add.html:69,74</note>
       </notes>
       <segment>
         <source>Working…</source>
@@ -2320,7 +2336,7 @@
     </unit>
     <unit id="5283452056968140776">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:79,81</note>
+        <note category="location">features/workspace/web/assets/add.html:85,87</note>
       </notes>
       <segment>
         <source>Ready to add · <ph id="0" equiv="INTERPOLATION" disp="{{ staging.files().length }}"/></source>
@@ -2328,7 +2344,7 @@
     </unit>
     <unit id="4158206425492059509">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:113,114</note>
+        <note category="location">features/workspace/web/assets/add.html:119,120</note>
       </notes>
       <segment>
         <source>Rights for all of them</source>
@@ -2336,7 +2352,7 @@
     </unit>
     <unit id="1954496281298133053">
       <notes>
-        <note category="location">features/workspace/web/assets/add.html:140,145</note>
+        <note category="location">features/workspace/web/assets/add.html:146,151</note>
       </notes>
       <segment>
         <source> Add to assets </source>
@@ -2344,15 +2360,23 @@
     </unit>
     <unit id="5225691306889915464">
       <notes>
-        <note category="location">features/workspace/web/assets/add.ts:63</note>
+        <note category="location">features/workspace/web/assets/add.ts:67</note>
       </notes>
       <segment>
         <source>Added to assets: <ph id="0" equiv="count" disp="saved.length"/></source>
       </segment>
     </unit>
+    <unit id="7265363447123266952">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:35,39</note>
+      </notes>
+      <segment>
+        <source> The 3D view could not be loaded. Reload the page to try again. </source>
+      </segment>
+    </unit>
     <unit id="1129104670463941490">
       <notes>
-        <note category="location">features/workspace/web/assets/asset.html:36,40</note>
+        <note category="location">features/workspace/web/assets/asset.html:48,52</note>
       </notes>
       <segment>
         <source> Edit drawing </source>
@@ -2360,7 +2384,7 @@
     </unit>
     <unit id="2256581797902573217">
       <notes>
-        <note category="location">features/workspace/web/assets/asset.html:44,48</note>
+        <note category="location">features/workspace/web/assets/asset.html:56,60</note>
       </notes>
       <segment>
         <source> Download </source>
@@ -2368,7 +2392,7 @@
     </unit>
     <unit id="1726363342938046830">
       <notes>
-        <note category="location">features/workspace/web/assets/asset.html:49,52</note>
+        <note category="location">features/workspace/web/assets/asset.html:61,64</note>
       </notes>
       <segment>
         <source>About</source>
@@ -2376,7 +2400,7 @@
     </unit>
     <unit id="5956916174145614969">
       <notes>
-        <note category="location">features/workspace/web/assets/asset.html:68,70</note>
+        <note category="location">features/workspace/web/assets/asset.html:80,82</note>
       </notes>
       <segment>
         <source>Asset details</source>
@@ -2384,7 +2408,7 @@
     </unit>
     <unit id="7773254636625730688">
       <notes>
-        <note category="location">features/workspace/web/assets/asset.html:70,73</note>
+        <note category="location">features/workspace/web/assets/asset.html:82,85</note>
       </notes>
       <segment>
         <source>Rights</source>
@@ -2392,7 +2416,7 @@
     </unit>
     <unit id="6900835490168366919">
       <notes>
-        <note category="location">features/workspace/web/assets/asset.html:75,79</note>
+        <note category="location">features/workspace/web/assets/asset.html:87,91</note>
       </notes>
       <segment>
         <source>! License missing. Check it before you use this asset.</source>
@@ -2400,7 +2424,7 @@
     </unit>
     <unit id="1287899896998690709">
       <notes>
-        <note category="location">features/workspace/web/assets/asset.html:80,85</note>
+        <note category="location">features/workspace/web/assets/asset.html:92,97</note>
       </notes>
       <segment>
         <source>! This license asks you to name the author.</source>
@@ -2408,7 +2432,7 @@
     </unit>
     <unit id="2476759347815593255">
       <notes>
-        <note category="location">features/workspace/web/assets/asset.html:125,127</note>
+        <note category="location">features/workspace/web/assets/asset.html:137,139</note>
       </notes>
       <segment>
         <source>Delete this asset? This cannot be undone.</source>
@@ -2416,7 +2440,7 @@
     </unit>
     <unit id="450473439186395141">
       <notes>
-        <note category="location">features/workspace/web/assets/asset.html:128,131</note>
+        <note category="location">features/workspace/web/assets/asset.html:140,143</note>
       </notes>
       <segment>
         <source> Keep </source>
@@ -2424,7 +2448,7 @@
     </unit>
     <unit id="2550994881903170709">
       <notes>
-        <note category="location">features/workspace/web/assets/asset.html:137,141</note>
+        <note category="location">features/workspace/web/assets/asset.html:149,153</note>
       </notes>
       <segment>
         <source> Delete asset </source>
@@ -2432,7 +2456,7 @@
     </unit>
     <unit id="7214723752028801322">
       <notes>
-        <note category="location">features/workspace/web/assets/asset.html:147,152</note>
+        <note category="location">features/workspace/web/assets/asset.html:159,164</note>
       </notes>
       <segment>
         <source> Delete asset… </source>
@@ -2543,9 +2567,17 @@
         <source>Picture</source>
       </segment>
     </unit>
-    <unit id="4249324484211564661">
+    <unit id="1354892669590821402">
       <notes>
         <note category="location">features/workspace/web/assets/preview.ts:13</note>
+      </notes>
+      <segment>
+        <source>3D model</source>
+      </segment>
+    </unit>
+    <unit id="4249324484211564661">
+      <notes>
+        <note category="location">features/workspace/web/assets/preview.ts:15</note>
         <note category="location">features/workspace/web/drawing/cluster-fields.ts:49</note>
         <note category="location">features/workspace/web/drawing/designer.html:1007,1009</note>
         <note category="location">features/workspace/web/drawing/designer.html:1009,1010</note>
@@ -2559,7 +2591,7 @@
     </unit>
     <unit id="6437441283465569103">
       <notes>
-        <note category="location">features/workspace/web/assets/preview.ts:15</note>
+        <note category="location">features/workspace/web/assets/preview.ts:17</note>
       </notes>
       <segment>
         <source>PDF</source>
@@ -2567,7 +2599,7 @@
     </unit>
     <unit id="6162693758764653365">
       <notes>
-        <note category="location">features/workspace/web/assets/preview.ts:16</note>
+        <note category="location">features/workspace/web/assets/preview.ts:18</note>
         <note category="location">features/workspace/web/drawing/card-form.html:94,97</note>
         <note category="location">features/workspace/web/drawing/designer.html:364,366</note>
         <note category="location">features/workspace/web/drawing/designer.ts:212</note>
@@ -2583,7 +2615,7 @@
     </unit>
     <unit id="7621889353901063120">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:41</note>
+        <note category="location">features/workspace/web/assets/staging.ts:60</note>
       </notes>
       <segment>
         <source>Enter a full address that starts with https://</source>
@@ -2591,7 +2623,7 @@
     </unit>
     <unit id="1560674203930323606">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:42</note>
+        <note category="location">features/workspace/web/assets/staging.ts:61</note>
       </notes>
       <segment>
         <source>This address is not on the public internet, so it cannot be fetched.</source>
@@ -2599,23 +2631,23 @@
     </unit>
     <unit id="4969072299072097963">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:43</note>
+        <note category="location">features/workspace/web/assets/staging.ts:62</note>
       </notes>
       <segment>
         <source>There is no file at this address.</source>
       </segment>
     </unit>
-    <unit id="5381211983052162376">
+    <unit id="1048443147364865269">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:44</note>
+        <note category="location">features/workspace/web/assets/staging.ts:63</note>
       </notes>
       <segment>
-        <source>The file is larger than 2 MiB, or 20 MiB for a ZIP file.</source>
+        <source>The file is larger than 2 MiB, or 20 MiB for a ZIP file. 3D models have up to 100 MiB.</source>
       </segment>
     </unit>
     <unit id="5044414384900612118">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:45</note>
+        <note category="location">features/workspace/web/assets/staging.ts:64</note>
       </notes>
       <segment>
         <source>This address leads to a web page. Copy the address of the file itself.</source>
@@ -2623,7 +2655,7 @@
     </unit>
     <unit id="8734464704270078626">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:46</note>
+        <note category="location">features/workspace/web/assets/staging.ts:65</note>
       </notes>
       <segment>
         <source>The file could not be fetched. Check the address, or download it and upload it here.</source>
@@ -2631,23 +2663,23 @@
     </unit>
     <unit id="6236480912274799692">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:91</note>
+        <note category="location">features/workspace/web/assets/staging.ts:112</note>
       </notes>
       <segment>
         <source>Too many downloads. Try again in a moment.</source>
       </segment>
     </unit>
-    <unit id="2591541403678935050">
+    <unit id="8089707537172853766">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:137</note>
+        <note category="location">features/workspace/web/assets/staging.ts:164</note>
       </notes>
       <segment>
-        <source>Encrypted, damaged or larger than 2 MiB.</source>
+        <source>Encrypted, damaged or too large.</source>
       </segment>
     </unit>
     <unit id="5646761888069790833">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:142</note>
+        <note category="location">features/workspace/web/assets/staging.ts:168</note>
       </notes>
       <segment>
         <source>Only the first 100 files were read. Left out: <ph id="0" equiv="count" disp="left"/>.</source>
@@ -2655,7 +2687,7 @@
     </unit>
     <unit id="3815127318911513837">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:145</note>
+        <note category="location">features/workspace/web/assets/staging.ts:171</note>
       </notes>
       <segment>
         <source>This archive holds no files.</source>
@@ -2663,7 +2695,7 @@
     </unit>
     <unit id="9203704225781903088">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:147</note>
+        <note category="location">features/workspace/web/assets/staging.ts:173</note>
       </notes>
       <segment>
         <source>This archive is damaged.</source>
@@ -2671,18 +2703,26 @@
     </unit>
     <unit id="2187705464527657002">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:157</note>
+        <note category="location">features/workspace/web/assets/staging.ts:184</note>
       </notes>
       <segment>
         <source>This file is empty.</source>
       </segment>
     </unit>
-    <unit id="615094336488322462">
+    <unit id="6294897860265343158">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:163</note>
+        <note category="location">features/workspace/web/assets/staging.ts:191</note>
       </notes>
       <segment>
-        <source>Not supported. Use a picture, SVG, PDF, font, text or diagram source.</source>
+        <source>Not supported. Use a picture, 3D model, SVG, PDF, font, text or diagram source.</source>
+      </segment>
+    </unit>
+    <unit id="3453531545935647594">
+      <notes>
+        <note category="location">features/workspace/web/assets/staging.ts:238</note>
+      </notes>
+      <segment>
+        <source>The file could not be sent. Check the connection, then try again.</source>
       </segment>
     </unit>
     <unit id="7172610509240246759">
@@ -4423,6 +4463,7 @@
         <note category="location">features/workspace/web/drawing/mind/panel.html:438,439</note>
         <note category="location">features/workspace/web/drawing/mind/panel.html:439,442</note>
         <note category="location">features/workspace/web/drawing/table/panel.ts:106,107</note>
+        <note category="location">features/workspace/web/models/viewer.html:250,252</note>
       </notes>
       <segment>
         <source>Lines</source>
@@ -7055,6 +7096,8 @@
       <notes>
         <note category="location">features/workspace/web/drawing/table/panel.ts:141,144</note>
         <note category="location">features/workspace/web/drawing/table/panel.ts:143,147</note>
+        <note category="location">features/workspace/web/models/viewer.html:408,412</note>
+        <note category="location">features/workspace/web/models/viewer.html:412,415</note>
       </notes>
       <segment>
         <source>Background</source>
@@ -7087,6 +7130,7 @@
     <unit id="413116577994876478">
       <notes>
         <note category="location">features/workspace/web/drawing/table/panel.ts:177</note>
+        <note category="location">features/workspace/web/models/viewer.html:419,423</note>
       </notes>
       <segment>
         <source>Light</source>
@@ -7152,6 +7196,7 @@
     <unit id="45739481977493163">
       <notes>
         <note category="location">features/workspace/web/drawing/table/text-fields.ts:42,45</note>
+        <note category="location">features/workspace/web/models/viewer.html:490,492</note>
       </notes>
       <segment>
         <source>Size</source>
@@ -8016,6 +8061,7 @@ Undo</source>
     <unit id="1348774649041038169">
       <notes>
         <note category="location">features/workspace/web/drawing/ui-panel.ts:97</note>
+        <note category="location">features/workspace/web/models/viewer.html:17,22</note>
       </notes>
       <segment>
         <source>Navigation</source>
@@ -10641,6 +10687,7 @@ Undo</source>
     <unit id="5087678602655068553">
       <notes>
         <note category="location">features/workspace/web/labels.ts:291</note>
+        <note category="location">features/workspace/web/models/viewer.html:37,40</note>
       </notes>
       <segment>
         <source>Camera</source>
@@ -11101,6 +11148,736 @@ Undo</source>
       </notes>
       <segment>
         <source><ph id="0" equiv="color" disp="color"/> hex</source>
+      </segment>
+    </unit>
+    <unit id="2509141182388535183">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:3,5</note>
+      </notes>
+      <segment>
+        <source>View</source>
+      </segment>
+    </unit>
+    <unit id="9115161898425151902">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:26,30</note>
+      </notes>
+      <segment>
+        <source> Orbit </source>
+      </segment>
+    </unit>
+    <unit id="5471004932853790496">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:34,37</note>
+      </notes>
+      <segment>
+        <source> First person </source>
+      </segment>
+    </unit>
+    <unit id="346316279841650026">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:44,48</note>
+      </notes>
+      <segment>
+        <source> Perspective </source>
+      </segment>
+    </unit>
+    <unit id="6563072971047627749">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:53,57</note>
+      </notes>
+      <segment>
+        <source> Orthographic </source>
+      </segment>
+    </unit>
+    <unit id="2946624699882754313">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:57,60</note>
+      </notes>
+      <segment>
+        <source>Show all</source>
+      </segment>
+    </unit>
+    <unit id="5864651797934190149">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:64,68</note>
+      </notes>
+      <segment>
+        <source> Turn </source>
+      </segment>
+    </unit>
+    <unit id="1131681450519237437">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:72,74</note>
+      </notes>
+      <segment>
+        <source> Grid </source>
+      </segment>
+    </unit>
+    <unit id="139387769047398857">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:74,77</note>
+      </notes>
+      <segment>
+        <source>Save picture</source>
+      </segment>
+    </unit>
+    <unit id="35339975203845512">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:81,85</note>
+      </notes>
+      <segment>
+        <source> Full screen </source>
+      </segment>
+    </unit>
+    <unit id="6210250392460846738">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:89,94</note>
+      </notes>
+      <segment>
+        <source> Inspector </source>
+      </segment>
+    </unit>
+    <unit id="7898480150280927451">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:117,120</note>
+      </notes>
+      <segment>
+        <source>UV layout</source>
+      </segment>
+    </unit>
+    <unit id="6808070755928281569">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:123,125</note>
+      </notes>
+      <segment>
+        <source>Loading the model…</source>
+      </segment>
+    </unit>
+    <unit id="632199743887884106">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:134,138</note>
+      </notes>
+      <segment>
+        <source> This model has no UVs. </source>
+      </segment>
+    </unit>
+    <unit id="5800539407895923525">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:140,143</note>
+      </notes>
+      <segment>
+        <source>Sides of the model</source>
+      </segment>
+    </unit>
+    <unit id="393529569968916764">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:184,187</note>
+      </notes>
+      <segment>
+        <source>Inspector</source>
+      </segment>
+    </unit>
+    <unit id="4240005707370551505">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:210,212</note>
+      </notes>
+      <segment>
+        <source>MatCap style</source>
+      </segment>
+    </unit>
+    <unit id="1020836747420234124">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:226,228</note>
+      </notes>
+      <segment>
+        <source>MatCap color</source>
+      </segment>
+    </unit>
+    <unit id="5179991872397585804">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:235,238</note>
+      </notes>
+      <segment>
+        <source>Repeat the checker</source>
+      </segment>
+    </unit>
+    <unit id="6309227797200181072">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:247,251</note>
+      </notes>
+      <segment>
+        <source>This model has no UVs.</source>
+      </segment>
+    </unit>
+    <unit id="9122243815604845522">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:274,275</note>
+      </notes>
+      <segment>
+        <source>Edges from <ph id="0" equiv="INTERPOLATION" disp="{{ look().edgeAngle }}"/>°</source>
+      </segment>
+    </unit>
+    <unit id="1544888366802119977">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:287,290</note>
+      </notes>
+      <segment>
+        <source>Length of the normals</source>
+      </segment>
+    </unit>
+    <unit id="989655376237747043">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:300,302</note>
+      </notes>
+      <segment>
+        <source>Explode</source>
+      </segment>
+    </unit>
+    <unit id="4295991376561309131">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:302,303</note>
+      </notes>
+      <segment>
+        <source>Distance of the parts · <ph id="0" equiv="INTERPOLATION" disp="{{ parts() }}"/></source>
+      </segment>
+    </unit>
+    <unit id="4328738626502194147">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:316,319</note>
+      </notes>
+      <segment>
+        <source>Direction</source>
+      </segment>
+    </unit>
+    <unit id="2891564246960800216">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:336,340</note>
+      </notes>
+      <segment>
+        <source>Also separate loose parts of a mesh</source>
+      </segment>
+    </unit>
+    <unit id="1833630007429241056">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:341,342</note>
+        <note category="location">features/workspace/web/models/viewer.ts:89</note>
+      </notes>
+      <segment>
+        <source>2D</source>
+      </segment>
+    </unit>
+    <unit id="4158424023747658445">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:342,345</note>
+        <note category="location">features/workspace/web/models/viewer.ts:93</note>
+      </notes>
+      <segment>
+        <source>Material</source>
+      </segment>
+    </unit>
+    <unit id="8803750796988304789">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:359,362</note>
+      </notes>
+      <segment>
+        <source>Texture</source>
+      </segment>
+    </unit>
+    <unit id="7885570895165894241">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:375,378</note>
+        <note category="location">features/workspace/web/models/viewer.html:380,382</note>
+      </notes>
+      <segment>
+        <source>Animation</source>
+      </segment>
+    </unit>
+    <unit id="4002348975328837413">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:396,399</note>
+      </notes>
+      <segment>
+        <source> Play </source>
+      </segment>
+    </unit>
+    <unit id="3983647212063180522">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:401,406</note>
+      </notes>
+      <segment>
+        <source> Edges and normals of moving meshes show when you stop. </source>
+      </segment>
+    </unit>
+    <unit id="4001602712794311610">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:406,408</note>
+      </notes>
+      <segment>
+        <source>Scene</source>
+      </segment>
+    </unit>
+    <unit id="7949412952376142348">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:431,435</note>
+      </notes>
+      <segment>
+        <source>Direction of the light</source>
+      </segment>
+    </unit>
+    <unit id="2961197569912178501">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:443,446</note>
+      </notes>
+      <segment>
+        <source>Speed of turning</source>
+      </segment>
+    </unit>
+    <unit id="8783462657105057694">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:457,461</note>
+      </notes>
+      <segment>
+        <source>Walking speed</source>
+      </segment>
+    </unit>
+    <unit id="6833305546076373000">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:476,480</note>
+      </notes>
+      <segment>
+        <source>Z points up in the file</source>
+      </segment>
+    </unit>
+    <unit id="5557395847658022445">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:480,482</note>
+      </notes>
+      <segment>
+        <source>About the model</source>
+      </segment>
+    </unit>
+    <unit id="9209486901358773857">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:482,484</note>
+      </notes>
+      <segment>
+        <source>Triangles</source>
+      </segment>
+    </unit>
+    <unit id="313525071182193423">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:484,486</note>
+      </notes>
+      <segment>
+        <source>Vertices</source>
+      </segment>
+    </unit>
+    <unit id="8202823632549406810">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:486,488</note>
+      </notes>
+      <segment>
+        <source>Materials</source>
+      </segment>
+    </unit>
+    <unit id="2428334929189002750">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:488,490</note>
+      </notes>
+      <segment>
+        <source>Textures</source>
+      </segment>
+    </unit>
+    <unit id="1160087535658914658">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.html:495,497</note>
+      </notes>
+      <segment>
+        <source> ! Missing or unreadable files: <ph id="0" equiv="INTERPOLATION" disp="{{ missing().join(&quot;, &quot;) }}"/>. Add the model again as a ZIP file with all of them. </source>
+      </segment>
+    </unit>
+    <unit id="2644649475982854469">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:77</note>
+      </notes>
+      <segment>
+        <source>Computing…</source>
+      </segment>
+    </unit>
+    <unit id="3362285666366026019">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:78</note>
+      </notes>
+      <segment>
+        <source>3D model <ph id="0" equiv="name" disp="this.name()"/></source>
+      </segment>
+    </unit>
+    <unit id="5567322971885764333">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:81</note>
+      </notes>
+      <segment>
+        <source>Drag to move, scroll to zoom.</source>
+      </segment>
+    </unit>
+    <unit id="1360539604359558896">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:83</note>
+      </notes>
+      <segment>
+        <source>W A S D to walk, E and Q for up and down, Shift to run, drag to look around.</source>
+      </segment>
+    </unit>
+    <unit id="19923545654995232">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:84</note>
+      </notes>
+      <segment>
+        <source>Drag to turn, right button to move, scroll to zoom. Arrow keys, + and − work too.</source>
+      </segment>
+    </unit>
+    <unit id="9093351263643113653">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:87</note>
+      </notes>
+      <segment>
+        <source>3D</source>
+      </segment>
+    </unit>
+    <unit id="3838804662173336391">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:88</note>
+      </notes>
+      <segment>
+        <source>3D + 2D</source>
+      </segment>
+    </unit>
+    <unit id="6639470757343530209">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:95</note>
+      </notes>
+      <segment>
+        <source>Final picture</source>
+      </segment>
+    </unit>
+    <unit id="6005801673471853815">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:96</note>
+        <note category="location">features/workspace/web/models/viewer.ts:153</note>
+      </notes>
+      <segment>
+        <source>Base color</source>
+      </segment>
+    </unit>
+    <unit id="9185419915016021600">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:97</note>
+        <note category="location">features/workspace/web/models/viewer.ts:154</note>
+      </notes>
+      <segment>
+        <source>Metalness</source>
+      </segment>
+    </unit>
+    <unit id="5650254120867290127">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:98</note>
+        <note category="location">features/workspace/web/models/viewer.ts:155</note>
+      </notes>
+      <segment>
+        <source>Roughness</source>
+      </segment>
+    </unit>
+    <unit id="4349737021326270665">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:99</note>
+      </notes>
+      <segment>
+        <source>Specular</source>
+      </segment>
+    </unit>
+    <unit id="8278647841488449583">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:100</note>
+        <note category="location">features/workspace/web/models/viewer.ts:156</note>
+      </notes>
+      <segment>
+        <source>Normal map</source>
+      </segment>
+    </unit>
+    <unit id="1159077493254666784">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:101</note>
+        <note category="location">features/workspace/web/models/viewer.ts:157</note>
+      </notes>
+      <segment>
+        <source>Occlusion</source>
+      </segment>
+    </unit>
+    <unit id="5899617043529485200">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:102</note>
+        <note category="location">features/workspace/web/models/viewer.ts:158</note>
+      </notes>
+      <segment>
+        <source>Emission</source>
+      </segment>
+    </unit>
+    <unit id="495186909732639397">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:106</note>
+      </notes>
+      <segment>
+        <source>Geometry</source>
+      </segment>
+    </unit>
+    <unit id="2195502234363394388">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:108</note>
+      </notes>
+      <segment>
+        <source>MatCap</source>
+      </segment>
+    </unit>
+    <unit id="1066322027802834233">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:109</note>
+      </notes>
+      <segment>
+        <source>Vertex normals</source>
+      </segment>
+    </unit>
+    <unit id="7018186083874040675">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:110</note>
+        <note category="location">features/workspace/web/models/viewer.ts:160</note>
+      </notes>
+      <segment>
+        <source>UV checker</source>
+      </segment>
+    </unit>
+    <unit id="530403272106520659">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:111</note>
+      </notes>
+      <segment>
+        <source>X-ray</source>
+      </segment>
+    </unit>
+    <unit id="39208518608270943">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:112</note>
+      </notes>
+      <segment>
+        <source>Only lines</source>
+      </segment>
+    </unit>
+    <unit id="8485735470344692914">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:117</note>
+      </notes>
+      <segment>
+        <source>Clay</source>
+      </segment>
+    </unit>
+    <unit id="5516501200207901234">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:118</note>
+      </notes>
+      <segment>
+        <source>Metal</source>
+      </segment>
+    </unit>
+    <unit id="5817837875629091365">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:119</note>
+      </notes>
+      <segment>
+        <source>Pearl</source>
+      </segment>
+    </unit>
+    <unit id="4904383661739668991">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:124</note>
+      </notes>
+      <segment>
+        <source>Wireframe</source>
+      </segment>
+    </unit>
+    <unit id="4318094351687244024">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:125</note>
+      </notes>
+      <segment>
+        <source>Color of the wireframe</source>
+      </segment>
+    </unit>
+    <unit id="3034056878950804613">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:129</note>
+      </notes>
+      <segment>
+        <source>Edges</source>
+      </segment>
+    </unit>
+    <unit id="7076228982146089903">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:130</note>
+      </notes>
+      <segment>
+        <source>Color of the edges</source>
+      </segment>
+    </unit>
+    <unit id="8109148714812674560">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:134</note>
+      </notes>
+      <segment>
+        <source>Normals as lines</source>
+      </segment>
+    </unit>
+    <unit id="1732752588260377612">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:135</note>
+      </notes>
+      <segment>
+        <source>Color of the normals</source>
+      </segment>
+    </unit>
+    <unit id="8496540693764177700">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:139</note>
+      </notes>
+      <segment>
+        <source>All sides</source>
+      </segment>
+    </unit>
+    <unit id="8736976507972199776">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:140</note>
+      </notes>
+      <segment>
+        <source>Left and right</source>
+      </segment>
+    </unit>
+    <unit id="8851211057470434606">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:141</note>
+      </notes>
+      <segment>
+        <source>Up and down</source>
+      </segment>
+    </unit>
+    <unit id="7901863111537328311">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:142</note>
+      </notes>
+      <segment>
+        <source>Front and back</source>
+      </segment>
+    </unit>
+    <unit id="7797124640676348856">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:145</note>
+      </notes>
+      <segment>
+        <source>From the right</source>
+      </segment>
+    </unit>
+    <unit id="8839024584065099601">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:146</note>
+      </notes>
+      <segment>
+        <source>From the left</source>
+      </segment>
+    </unit>
+    <unit id="3107128582668842508">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:147</note>
+      </notes>
+      <segment>
+        <source>From above</source>
+      </segment>
+    </unit>
+    <unit id="1648922199311208269">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:148</note>
+      </notes>
+      <segment>
+        <source>From below</source>
+      </segment>
+    </unit>
+    <unit id="8807154393974894202">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:149</note>
+      </notes>
+      <segment>
+        <source>From the front</source>
+      </segment>
+    </unit>
+    <unit id="1031641945667081116">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:150</note>
+      </notes>
+      <segment>
+        <source>From behind</source>
+      </segment>
+    </unit>
+    <unit id="8036200981586016464">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:159</note>
+      </notes>
+      <segment>
+        <source>Opacity</source>
+      </segment>
+    </unit>
+    <unit id="4382444050200426607">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:161</note>
+      </notes>
+      <segment>
+        <source>Only the layout</source>
+      </segment>
+    </unit>
+    <unit id="4263276439966193186">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:175</note>
+      </notes>
+      <segment>
+        <source>Material <ph id="0" equiv="number" disp="i + 1"/></source>
+      </segment>
+    </unit>
+    <unit id="1402343537661886120">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:218</note>
+      </notes>
+      <segment>
+        <source>This browser cannot draw in 3D. Turn on hardware acceleration, or use another browser.</source>
+      </segment>
+    </unit>
+    <unit id="4092740730314245075">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:247</note>
+      </notes>
+      <segment>
+        <source>The model needs these files: <ph id="0" equiv="names" disp="error.names.join(&quot;, &quot;)"/>. Add it again as a ZIP file with all of them.</source>
+      </segment>
+    </unit>
+    <unit id="414611634231639271">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:249</note>
+      </notes>
+      <segment>
+        <source>The model could not be loaded. Check the connection.</source>
+      </segment>
+    </unit>
+    <unit id="4308833091196533416">
+      <notes>
+        <note category="location">features/workspace/web/models/viewer.ts:250</note>
+      </notes>
+      <segment>
+        <source>The model could not be read. The file may be damaged or of a kind that is not supported.</source>
       </segment>
     </unit>
     <unit id="4764104020334215003">

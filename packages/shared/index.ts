@@ -1,6 +1,11 @@
 import { oc } from "@orpc/contract";
 import { z } from "zod";
-import { assetFormats, diagramGroups, maxAssetSize } from "./files.ts";
+import {
+  assetFormats,
+  diagramGroups,
+  maxAssetSize,
+  maxModelSize,
+} from "./files.ts";
 export * from "./files.ts";
 
 /** Addresses of the browser application. The server answers with its page. */
@@ -150,6 +155,8 @@ const attachment = z.object({
     .string()
     .regex(/^[a-f0-9]{64}$/)
     .optional(),
+  /** The bytes of a large file, which is stored in parts and not in content. */
+  size: z.number().int().positive().max(maxModelSize).optional(),
 });
 export type Attachment = z.infer<typeof attachment>;
 const byteSize = ({ content }: Attachment) =>

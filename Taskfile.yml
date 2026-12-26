@@ -43,6 +43,7 @@ tasks:
       - node_modules/.bin/bun test packages/shared
       - node tests/stress.mjs bin/literalo
       - node tests/recovery.mjs bin/literalo
+      - node tests/models.mjs bin/literalo
 
   mailpit:
     desc: Start the local development inbox at http://127.0.0.1:8125

@@ -41,6 +41,18 @@ const gate = traffic(() => {
 const browserDir = Bun.embeddedFiles.length
   ? join(import.meta.dir, "browser")
   : join(import.meta.dir, "dist/browser");
+// The page lists the checksums of parts that are loaded later. This allows
+// that list and no other script in the page.
+const lazyParts = [
+  ...(await Bun.file(join(browserDir, "index.html")).text()).matchAll(
+    /<script type="importmap"[^>]*>([^]*?)<\/script>/g,
+  ),
+]
+  .map(([, list]) => {
+    const sum = new Bun.CryptoHasher("sha256").update(list).digest("base64");
+    return ` 'sha256-${sum}'`;
+  })
+  .join("");
 const authorize = "/api/auth/oauth2/authorize";
 const agentPages = ["/agent-sign-in", "/agent-approve", "/agent-closed"];
 // Harnesses call these without a browser, so they send no Origin.
@@ -95,7 +107,7 @@ async function serve(req: Request) {
       ? "index.html"
       : path.slice(1);
   if (
-    /^(library\/([\w-]+\/){0,2})?[\w.-]+\.(js|css|html|txt|md|json|woff2)$/.test(
+    /^(library\/([\w-]+\/){0,2})?[\w.-]+\.(js|css|html|txt|md|json|woff2|wasm)$/.test(
       name,
     )
   ) {
@@ -155,6 +167,11 @@ async function route(req: Request, path: string, user: User | null) {
   }
   if (path === "/assets/fetch")
     return owner ? fetchAsset(req, owner) : new Response(null, { status: 401 });
+  const part = /^\/files\/([a-f0-9]{64})\/(\d{1,3})$/.exec(path);
+  if (part)
+    return owner
+      ? workspaces.upload(req, owner, part[1], Number(part[2]))
+      : new Response(null, { status: 401 });
   const attachment = /^\/attachments\/([a-f0-9-]{36})\/([a-f0-9]{64})$/.exec(
     path,
   );
@@ -239,7 +256,8 @@ const server = Bun.serve({
       });
     for (const [k, v] of Object.entries({
       "Content-Security-Policy":
-        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        // Blobs are pictures inside of 3D files. Decoders are WebAssembly.
+        `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'${lazyParts}; worker-src 'self'; style-src 'self'; connect-src 'self' blob:; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",

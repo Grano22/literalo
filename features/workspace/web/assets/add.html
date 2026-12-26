@@ -13,6 +13,10 @@
         Drop pictures, SVG, PDF, fonts, text, diagram sources or a ZIP file
         here. Up to 2 MiB each, 20 MiB for a ZIP file.
       </p>
+      <p class="hint" i18n>
+        3D models up to 100 MiB: GLB, glTF, OBJ, FBX, STL, PLY, 3MF, DAE, USDZ
+        and 3DS. Add a model with pictures as one ZIP file.
+      </p>
       <input
         hidden
         #picker
@@ -59,7 +63,9 @@
     </form>
   </div>
   <p role="status">
-    @if (staging.busy()) {
+    @if (staging.sent(); as part) {
+      <ng-container i18n>Sending… {{ (part * 100).toFixed(0) }} %</ng-container>
+    } @else if (staging.busy()) {
       <ng-container i18n>Working…</ng-container>
     } @else {
       {{ message() }}

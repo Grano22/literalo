@@ -23,6 +23,18 @@
         />
         @if (text()) {
           <pre class="asset-text" tabindex="0">{{ text() }}</pre>
+        } @else if (isModel(item.file?.type)) {
+          @defer {
+            <lit-model
+              [name]="item.file!.name"
+              [type]="item.file!.type"
+              [address]="fileAddress(item)"
+            />
+          } @error {
+            <p role="alert" i18n>
+              The 3D view could not be loaded. Reload the page to try again.
+            </p>
+          }
         } @else {
           <lit-preview
             [type]="item.file?.type ?? ''"

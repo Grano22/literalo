@@ -1,5 +1,6 @@
 // Fails when the work behind a board becomes slower than allowed. The page
 // itself is measured by speed.mjs.
+import { edges, looseParts } from "../features/workspace/web/models/geometry";
 import { expect, test } from "bun:test";
 import {
   layoutOf,
@@ -240,3 +241,18 @@ within("4000 notes: a reaction more", 6, (i) => {
   ]);
   editor.scene.react(new Map(all));
 });
+
+// Nearly a million triangles, which a worker takes apart for the 3D view.
+const wide = 700;
+const field = new Float32Array(wide * wide * 3);
+const faces = new Uint32Array((wide - 1) ** 2 * 6);
+for (let i = 0, at = 0; i < wide * wide; i++) {
+  const [x, y] = [i % wide, Math.floor(i / wide)];
+  field.set([x, y, Math.sin(x / 9) * Math.cos(y / 7) * 5], i * 3);
+  if (x === wide - 1 || y === wide - 1) continue;
+  faces.set([i, i + 1, i + wide, i + 1, i + wide + 1, i + wide], at);
+  at += 6;
+}
+const model = { position: field, index: faces };
+within("977,000 triangles: loose parts", 200, () => looseParts(model, 400), 3);
+within("977,000 triangles: edges", 500, () => edges(model, 25), 3);

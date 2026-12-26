@@ -3,7 +3,19 @@ import {
   maxAssetSize,
 } from "../../../../packages/shared/files";
 
-export type Entry = { name: string; bytes: Uint8Array<ArrayBuffer> };
+export type Entry = {
+  name: string;
+  /** The name with its folders. */
+  path: string;
+  bytes: Uint8Array<ArrayBuffer>;
+};
+/** How many files, and how many bytes each and all of them may have. */
+export type Limits = { files: number; size: number; all: number };
+const usual: Limits = {
+  files: maxArchiveFiles,
+  size: maxAssetSize,
+  all: Infinity,
+};
 const hidden = /(^|\/)(__MACOSX\/|\.[^./]|Thumbs\.db$)/;
 
 /** Unpacks at most `limit` bytes, whatever size the archive claims. */
@@ -27,7 +39,8 @@ async function inflate(data: Uint8Array<ArrayBuffer>, limit: number) {
   return new Uint8Array(await new Blob(chunks).arrayBuffer());
 }
 /** Reads the files of a ZIP archive. Names lose their folders. */
-export async function unzip(archive: ArrayBuffer) {
+export async function unzip(archive: ArrayBuffer, limits = usual) {
+  let room = limits.all;
   const view = new DataView(archive);
   let end = archive.byteLength - 22;
   const first = Math.max(0, end - 65535);
@@ -55,7 +68,7 @@ export async function unzip(archive: ArrayBuffer) {
       view.getUint16(at + 32, true);
     if (path.endsWith("/") || hidden.test(path)) continue;
     const name = path.split("/").pop()!;
-    if (entries.length >= maxArchiveFiles) {
+    if (entries.length >= limits.files) {
       left++;
       continue;
     }
@@ -67,14 +80,17 @@ export async function unzip(archive: ArrayBuffer) {
         view.getUint16(local + 26, true) +
         view.getUint16(local + 28, true);
       const data = new Uint8Array(archive, start, packed);
+      const most = Math.min(limits.size, room);
       const bytes =
         method === 8
-          ? await inflate(data, maxAssetSize)
-          : packed <= maxAssetSize
+          ? await inflate(data, most)
+          : packed <= most
             ? data.slice()
             : undefined;
-      if (bytes) entries.push({ name, bytes });
-      else skipped.push(name);
+      if (bytes) {
+        room -= bytes.length;
+        entries.push({ name, path, bytes });
+      } else skipped.push(name);
     } catch {
       skipped.push(name);
     }
