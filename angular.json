@@ -13,6 +13,7 @@
             "polyfills": ["@angular/localize/init"],
             "browser": "web/main.ts",
             "index": "web/index.html",
+            "deployUrl": "/",
             "tsConfig": "tsconfig.app.json",
             "outputPath": "dist",
             "styles": [

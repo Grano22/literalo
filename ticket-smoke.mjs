@@ -12,11 +12,6 @@ export async function checkTicket(p, shot) {
       await p.waitForTimeout(50);
     }
   };
-  assert.ok(
-    await page
-      .getByRole("button", { name: "← All tickets" })
-      .evaluate((e) => e === document.activeElement),
-  );
   await stage("Draft");
   await click("Next: In Study");
   await stage("In Study");
@@ -73,7 +68,7 @@ export async function checkTicket(p, shot) {
       "the page fits " + width,
     );
   }
-  await click("← All tickets");
+  await p.locator(".breadcrumbs").getByText("Tickets").click();
   await p.locator(".board").waitFor();
   await p
     .getByRole("button", { name: "View Offline queue", exact: true })

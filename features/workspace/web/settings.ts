@@ -48,8 +48,8 @@ const tabs = [
     <main>
       <div class="heading">
         <div>
-          <small i18n>WORKSPACE</small>
-          <h1 i18n>Settings</h1>
+          <ng-content select="[crumbs]" />
+          <h1 tabindex="-1" i18n>Settings</h1>
         </div>
       </div>
       <div class="settings-layout">

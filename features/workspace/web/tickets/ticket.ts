@@ -1,13 +1,4 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  ElementRef,
-  inject,
-  input,
-  output,
-  viewChild,
-} from "@angular/core";
+import { Component, computed, inject, input, output } from "@angular/core";
 import { choices, statuses, type Item } from "../../../../packages/shared";
 import { Comments } from "../comments";
 import { Copy } from "../copy";
@@ -26,7 +17,6 @@ import { Workspace } from "../workspace";
 export class TicketPage {
   store = inject(Workspace);
   ticket = input.required<Item>();
-  back = output();
   openFeature = output<string>();
   openDiscussion = output<string>();
   edits = new RecordEdits(this.store, () => this.ticket());
@@ -56,12 +46,4 @@ export class TicketPage {
           kind === "Feature" && parent === this.ticket().parent,
       ),
   );
-  private top = viewChild.required<ElementRef<HTMLElement>>("top");
-  constructor() {
-    // The entry that had the focus is gone.
-    afterNextRender(() => {
-      scrollTo(0, 0);
-      this.top().nativeElement.focus({ preventScroll: true });
-    });
-  }
 }

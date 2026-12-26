@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { checkRoutes } from "./route-smoke.mjs";
 import { checkTicket } from "./ticket-smoke.mjs";
 /** A feature is read, edited, changed and connected on its own page. */
 export async function checkFeature(p, shot) {
@@ -27,8 +28,8 @@ export async function checkFeature(p, shot) {
   await entry.getByRole("button", { name: "View Sync", exact: true }).click();
   await page.getByText("Feature added").waitFor();
   assert.ok(
-    await page
-      .getByRole("button", { name: "← All features" })
+    await p
+      .getByRole("heading", { level: 1 })
       .evaluate((e) => e === document.activeElement),
     "the focus follows to the page",
   );
@@ -147,7 +148,7 @@ export async function checkFeature(p, shot) {
     }),
     [],
   );
-  await click("← All features");
+  await checkRoutes(p);
   await entry.getByText("0 of 1 tickets done").waitFor();
   await entry.getByText("3f2a9c1", { exact: true }).waitFor();
   await shot("features");

@@ -12,6 +12,8 @@ Literalo guides an idea to a shipped feature. Each stage has a gate and always s
 
 ## Features
 
+Every page has its own address and shows its place as breadcrumbs: Projects, the project, the section and the record.
+
 ### Projects
 
 Each project may have an Owner selected from verified workspace accounts. The project stores the account's stable ID, not user-entered text.

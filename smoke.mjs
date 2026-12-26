@@ -280,7 +280,7 @@ try {
     await click("Save");
     await p.locator("dialog").waitFor({ state: "hidden" });
     const borealis = p.locator("lit-portfolio");
-    await p.locator("main small").getByText("Borealis").waitFor();
+    await p.locator(".breadcrumbs").getByText("Borealis").waitFor();
     assert.equal(
       await borealis
         .getByText("Administrator · admin@literalo.invalid", { exact: true })

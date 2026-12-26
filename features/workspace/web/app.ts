@@ -32,6 +32,8 @@ import {
   type Attachment,
   type AssetKey,
 } from "../../../packages/shared";
+import { Breadcrumbs, type Crumb } from "./breadcrumbs";
+import { fromPath, settingsPath, toPath } from "./route";
 import { Copy } from "./copy";
 import { defaultThread, ThreadType, threadType } from "./thread-type";
 import { readAttachment } from "./read-file";
@@ -40,8 +42,11 @@ import { Tags, splitTags } from "./tags";
 import { examples, optionIcon, topicHint } from "./editor";
 import { NgTemplateOutlet } from "@angular/common";
 import {
+  afterNextRender,
   Component,
+  effect,
   inject,
+  Injector,
   signal,
   ElementRef,
   viewChild,
@@ -75,6 +80,7 @@ import {
     Portfolio,
     StyleGuideFields,
     Assets,
+    Breadcrumbs,
     Copy,
     ThreadType,
     TicketPage,
@@ -83,6 +89,7 @@ import {
     NgTemplateOutlet,
   ],
   templateUrl: "./app.html",
+  host: { "(window:popstate)": "arrive()" },
 })
 export class App {
   store = inject(Workspace);
@@ -130,14 +137,30 @@ export class App {
   key = "";
   previous = "";
   account = inject(Account);
+  settingsPath = settingsPath;
+  private injector = inject(Injector);
+  private element = inject<ElementRef<HTMLElement>>(ElementRef);
   constructor() {
+    const { pathname } = location;
+    // The way back from the own account leads to where it was opened.
+    effect(() => {
+      if (
+        this.ready() &&
+        this.account.screen() === "login" &&
+        this.path === settingsPath
+      )
+        this.account.screen.set("preferences");
+    });
     this.account
       .init()
       .then(async (user) => {
         if (!user) return;
         return this.store.open().then((id) => {
-          if (id) this.select(id);
           this.ready.set(true);
+          if (pathname !== "/") this.show(pathname);
+          else if (id) this.show(toPath({ page: 1, project: id, record: "" }));
+          else this.show("/projects");
+          history.replaceState(null, "", this.path);
         });
       })
       .catch(() =>
@@ -164,12 +187,10 @@ export class App {
     return id && this.store.items().find((x) => x.id === id);
   }
   openFeature(id: string) {
-    this.go(2);
-    this.opened = id;
+    this.go(2, id);
   }
   openTicket(id: string) {
-    this.go(3);
-    this.opened = id;
+    this.go(3, id);
   }
   openDiscussion(id: string) {
     this.go(4);
@@ -247,20 +268,82 @@ export class App {
       .reverse();
   }
   select(id: string) {
-    this.selected = id;
-    this.go(1);
+    this.visit(toPath({ page: 1, project: id, record: "" }));
   }
   notice = signal("");
   removed(title: string) {
     this.go(0);
     this.selected = "";
+    // Going back would lead to the deleted project.
+    history.replaceState(null, "", this.path);
     this.notice.set($localize`Deleted ${title}:name:.`);
   }
-  go(i: number) {
+  go(page: number, record = "") {
+    this.visit(toPath({ page, project: this.selected, record }));
+  }
+  /** The address of what is shown. */
+  path = "/projects";
+  /** Shows an address as a new step in the history of the browser. */
+  visit(path: string) {
+    this.show(path);
+    if (this.path !== location.pathname) history.pushState(null, "", this.path);
+    afterNextRender(
+      () => {
+        scrollTo(0, 0);
+        this.element.nativeElement
+          .querySelector<HTMLElement>("main:not([hidden]) h1")
+          ?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+  /** The person went back or forward. */
+  arrive() {
+    if (this.ready()) this.show(location.pathname);
+  }
+  private show(path: string) {
     this.notice.set("");
-    this.page = i;
-    this.opened = this.thread = "";
-    this.query = this.filter = "";
+    this.query = this.filter = this.thread = "";
+    const settings = path === settingsPath;
+    this.account.screen.set(settings ? "preferences" : "login");
+    if (!settings) {
+      let route = fromPath(path);
+      const find = (id: string) =>
+        this.store.items().find((item) => item.id === id);
+      if (
+        !route ||
+        (route.page && find(route.project)?.kind !== "Project") ||
+        (route.record &&
+          (find(route.record)?.parent !== route.project ||
+            find(route.record)?.kind !== this.kinds[route.page]))
+      ) {
+        route = { page: 0, project: "", record: "" };
+        this.notice.set($localize`This page does not exist anymore.`);
+      }
+      this.page = route.page;
+      this.opened = route.record;
+      // The list of projects keeps the last one at hand.
+      if (route.page) this.selected = route.project;
+      path = toPath(route);
+    }
+    this.path = path;
+    document.title = [
+      ...this.crumbs.map(({ label }) => label).reverse(),
+      "Literalo",
+    ].join(" · ");
+  }
+  get crumbs(): Crumb[] {
+    const crumbs = [{ label: pages[0], path: "/projects" }];
+    if (this.path === settingsPath)
+      return [...crumbs, { label: $localize`Settings`, path: settingsPath }];
+    const { page, selected: project, project: current, openRecord } = this;
+    if (!page || !current) return crumbs;
+    const at = (page: number, record = "") => toPath({ page, project, record });
+    crumbs.push({ label: current.title, path: at(1) });
+    if (page > 1) crumbs.push({ label: pages[page], path: at(page) });
+    if (openRecord)
+      crumbs.push({ label: openRecord.title, path: at(page, openRecord.id) });
+    return crumbs;
   }
   longFields = new Set([
     "Description",

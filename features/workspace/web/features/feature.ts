@@ -1,15 +1,12 @@
 import { DatePipe } from "@angular/common";
 import {
-  afterNextRender,
   Component,
   computed,
-  ElementRef,
   inject,
   input,
   LOCALE_ID,
   output,
   signal,
-  viewChild,
 } from "@angular/core";
 import {
   availability,
@@ -36,7 +33,6 @@ export class FeaturePage {
   store = inject(Workspace);
   locale = inject(LOCALE_ID);
   feature = input.required<Item>();
-  back = output();
   openTicket = output<string>();
   newTicket = output();
   edits = new RecordEdits(this.store, () => this.feature());
@@ -62,14 +58,6 @@ export class FeaturePage {
     !value || commitPattern.test(value)
       ? ""
       : $localize`Enter a git commit hash of at least 7 characters.`;
-  private top = viewChild.required<ElementRef<HTMLElement>>("top");
-  constructor() {
-    // The list entry that had the focus is gone.
-    afterNextRender(() => {
-      scrollTo(0, 0);
-      this.top().nativeElement.focus({ preventScroll: true });
-    });
-  }
   available = computed(
     () => this.feature().data["Availability"]?.split(", ") ?? [],
   );

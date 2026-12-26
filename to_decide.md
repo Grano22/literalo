@@ -26,3 +26,4 @@
 - A ticket names one feature by ID in its field Feature. A ticket counts as done when its status is Merged or Released.
 - Discussions without a thread type count as General. The names of the types are stored as they are, so renaming one needs a migration.
 - Comments belong to a discussion or a ticket. They store no time, so their order is the order of creation on this installation.
+- Addresses like `/projects/<id>/tickets/<id>` are public promises now: people and agents save them. Keep old ones working when pages move.

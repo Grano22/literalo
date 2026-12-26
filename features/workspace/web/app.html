@@ -26,7 +26,7 @@
           [attr.aria-current]="
             page === i && account.screen() !== 'preferences' ? 'page' : null
           "
-          (click)="account.screen.set('login'); go(i)"
+          (click)="go(i)"
         >
           {{ p }}
         </button>
@@ -37,7 +37,7 @@
         type="button"
         [attr.aria-current]="account.screen() === 'preferences' ? 'page' : null"
         class="user-button"
-        (click)="account.screen.set('preferences')"
+        (click)="visit(settingsPath)"
       >
         <svg
           aria-hidden="true"
@@ -89,6 +89,7 @@
   </header>
   @if (account.screen() === "preferences") {
     <lit-settings [admin]="!!account.info()?.user?.admin">
+      <lit-breadcrumbs crumbs [items]="crumbs" (go)="visit($event)" />
       <lit-accounts accounts />
       <lit-self-registration
         registration
@@ -111,14 +112,8 @@
       @let open = openRecord;
       <div class="heading">
         <div>
-          <small>
-            @if (page) {
-              {{ project?.title }}
-            } @else {
-              <ng-container i18n>WORKSPACE</ng-container>
-            }
-          </small>
-          <h1>{{ pages[page] }}</h1>
+          <lit-breadcrumbs [items]="crumbs" (go)="visit($event)" />
+          <h1 tabindex="-1">{{ pages[page] }}</h1>
         </div>
         @if (page !== 1 && !open) {
           <button class="primary create-button" (click)="edit()">
@@ -229,14 +224,12 @@
       } @else if (open?.kind === "Ticket") {
         <lit-ticket
           [ticket]="open"
-          (back)="go(3)"
           (openFeature)="openFeature($event)"
           (openDiscussion)="openDiscussion($event)"
         />
       } @else if (open) {
         <lit-feature
           [feature]="open"
-          (back)="go(2)"
           (openTicket)="openTicket($event)"
           (newTicket)="newTicket(open.id)"
         />

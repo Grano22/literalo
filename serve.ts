@@ -3,6 +3,7 @@ import { syncSettings, workspace } from "./features/workspace/server";
 import { accounts } from "./features/accounts/server";
 import { guarded, offerRecovery } from "./features/recovery/server";
 import { maxBody, preferSurvival, traffic } from "./features/traffic/server";
+import { appPath } from "./packages/shared";
 import { join } from "node:path";
 import { homedir } from "node:os";
 import { mkdirSync } from "node:fs";
@@ -52,6 +53,7 @@ async function serve(req: Request) {
   const navigation =
     req.method === "GET" &&
     (path === "/" ||
+      appPath.test(path) ||
       agentPages.includes(path) ||
       path === authorize ||
       path === "/api/auth/callback/google" ||
@@ -87,7 +89,9 @@ async function serve(req: Request) {
     return gate.perClient("mcp:" + found.id, () => mcp.fetch(req, found));
   }
   const name =
-    path === "/" || agentPages.includes(path) ? "index.html" : path.slice(1);
+    path === "/" || appPath.test(path) || agentPages.includes(path)
+      ? "index.html"
+      : path.slice(1);
   if (/^[\w.-]+\.(js|css|html|txt|md)$/.test(name)) {
     const file = Bun.file(join(browserDir, name));
     if (await file.exists())

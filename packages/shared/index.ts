@@ -1,6 +1,9 @@
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
+/** Addresses of the browser application. The server answers with its page. */
+export const appPath =
+  /^\/(settings|projects(\/[a-f0-9-]{36}(\/[a-z]+(\/[a-f0-9-]{36}|\/new)?)?)?)$/;
 export const statuses = [
   "Draft",
   "In Study",

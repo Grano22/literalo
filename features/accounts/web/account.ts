@@ -1,3 +1,4 @@
+import { appPath } from "../../../packages/shared";
 import { Component, Injectable, signal, inject } from "@angular/core";
 import {
   form,
@@ -129,7 +130,9 @@ export class Account {
     const params = new URLSearchParams(location.hash.slice(1));
     const { pathname: page, search } = location;
     const failed = new URLSearchParams(location.search).has("error");
-    history.replaceState(null, "", "/");
+    // Links to a page survive the sign-in. Everything else is used once.
+    if (appPath.test(page)) this.next = page;
+    history.replaceState(null, "", this.next);
     const info: Info = await request("/account");
     if (page === "/agent-closed") this.approving.set("");
     if (page === "/agent-sign-in" || page === "/agent-approve") {
