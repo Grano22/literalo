@@ -23,3 +23,4 @@
 | [017 Account sync and avatars](017-account-sync.md) | Implemented |
 | [018 Member project sync](018-member-sync.md) | Implemented |
 | [019 Overload protection and recovery files](019-overload-and-recovery.md) | Implemented |
+| [020 Agent self-registration](020-agent-registration.md) | Proposed |

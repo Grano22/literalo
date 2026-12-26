@@ -1,5 +1,15 @@
 # Literalo "your product management helper" - Design
 
+## Vision
+
+Literalo guides an idea to a shipped feature. Each stage has a gate and always shows the next step:
+
+- **Idea** — the agent asks the missing questions: who it is for, why, and what is out of scope.
+- **Spec** — it moves on only with acceptance criteria that the user approved.
+- **Tickets** — the agent splits the feature, and each ticket says how it will be checked.
+- **Review** — the user sees evidence such as test results, screenshots and the commit, not just "done".
+- **Shipped** — what was learned goes back into the project's guidelines for the next feature.
+
 ## Features
 
 ### Projects
