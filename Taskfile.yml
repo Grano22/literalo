@@ -20,3 +20,18 @@ tasks:
     cmds:
       - task: create:binary
       - node smoke.mjs bin/literalo
+
+  mailpit:
+    desc: Start the local development inbox at http://127.0.0.1:8125
+    cmds:
+      - docker compose up -d mailpit
+
+  dev:
+    desc: Run an isolated development workspace with local email delivery
+    deps: [mailpit]
+    env:
+      LITERALO_MAILPIT: '1'
+      LITERALO_HOME: '{{.ROOT_DIR}}/.dev-workspace'
+      PORT: '4312'
+    cmds:
+      - npm start

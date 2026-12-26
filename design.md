@@ -118,3 +118,7 @@ Accessible from the top menu. It's a dashboards of boards, can be Kanban board w
 #### Discussions Dashboard structure
 
 Accessible from the top menu. Looks like a forum, where LLM or user can create **threads**, then comment them and upload even materials and create from it ticket.
+
+### Accounts
+
+The local administrator owns the original workspace. Registered members have private workspaces. Support email verification, password recovery, passkeys, Google sign-in and configured OpenID Connect SSO. See [account spec](specs/007-accounts.md).

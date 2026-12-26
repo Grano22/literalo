@@ -4,3 +4,8 @@ dist/
 *.sqlite*
 .DS_Store
 /bin/literalo
+
+.dev-workspace/
+.env
+.env.*
+!.env.example
