@@ -1855,7 +1855,7 @@
     <unit id="1616102757855967475">
       <notes>
         <note category="location">features/workspace/web/app.html:204,206</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:467,469</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:495,497</note>
       </notes>
       <segment>
         <source>All</source>
@@ -2468,7 +2468,7 @@
         <note category="location">features/workspace/web/drawing/icon-panel.ts:49,51</note>
         <note category="location">features/workspace/web/drawing/image-panel.ts:21,23</note>
         <note category="location">features/workspace/web/drawing/mind/outline.ts:34,36</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:208,210</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:219,221</note>
         <note category="location">features/workspace/web/drawing/ui-panel.ts:25</note>
         <note category="location">features/workspace/web/drawing/ui-panel.ts:132,134</note>
       </notes>
@@ -2536,7 +2536,7 @@
     <unit id="3392209594183402175">
       <notes>
         <note category="location">features/workspace/web/assets/preview.ts:11</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:243,246</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:265,267</note>
       </notes>
       <segment>
         <source>Picture</source>
@@ -2548,7 +2548,7 @@
         <note category="location">features/workspace/web/drawing/designer.html:957,959</note>
         <note category="location">features/workspace/web/drawing/designer.html:959,960</note>
         <note category="location">features/workspace/web/drawing/letters.ts:12,15</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:448,452</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:476,480</note>
       </notes>
       <segment>
         <source>Font</source>
@@ -2569,7 +2569,7 @@
         <note category="location">features/workspace/web/drawing/designer.html:362,364</note>
         <note category="location">features/workspace/web/drawing/designer.ts:166</note>
         <note category="location">features/workspace/web/drawing/designer.ts:787</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:321,323</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:345,347</note>
         <note category="location">features/workspace/web/drawing/mind/panel.ts:110</note>
       </notes>
       <segment>
@@ -2964,7 +2964,7 @@
     <unit id="3437327417799019578">
       <notes>
         <note category="location">features/workspace/web/drawing/card-form.html:63,68</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:188,191</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:199,202</note>
       </notes>
       <segment>
         <source> Detach </source>
@@ -3006,7 +3006,7 @@
     <unit id="5203279511751768967">
       <notes>
         <note category="location">features/workspace/web/drawing/card-form.html:119,120</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:147,150</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:152,155</note>
         <note category="location">features/workspace/web/labels.ts:7</note>
       </notes>
       <segment>
@@ -3016,7 +3016,7 @@
     <unit id="1640609344969975994">
       <notes>
         <note category="location">features/workspace/web/drawing/card-form.html:123,126</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:157,160</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:162,165</note>
         <note category="location">features/workspace/web/labels.ts:8</note>
       </notes>
       <segment>
@@ -3027,7 +3027,7 @@
       <notes>
         <note category="location">features/workspace/web/drawing/card-form.html:141,142</note>
         <note category="location">features/workspace/web/drawing/designer.ts:330</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:167,170</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:172,175</note>
         <note category="location">features/workspace/web/labels.ts:6</note>
       </notes>
       <segment>
@@ -3175,7 +3175,7 @@
       <notes>
         <note category="location">features/workspace/web/drawing/card-form.ts:103</note>
         <note category="location">features/workspace/web/drawing/designer.ts:1042</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.ts:159</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.ts:169</note>
       </notes>
       <segment>
         <source>Enter a web address such as https://example.com.</source>
@@ -3220,7 +3220,7 @@
     <unit id="4257639581105280001">
       <notes>
         <note category="location">features/workspace/web/drawing/card-panel.ts:55,58</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:205,208</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:216,219</note>
       </notes>
       <segment>
         <source>Search tickets and features</source>
@@ -3464,7 +3464,7 @@
       <notes>
         <note category="location">features/workspace/web/drawing/designer.html:304,306</note>
         <note category="location">features/workspace/web/drawing/designer.ts:148</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:273,275</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:297,299</note>
       </notes>
       <segment>
         <source>Shape</source>
@@ -3782,8 +3782,8 @@
         <note category="location">features/workspace/web/drawing/designer.html:746,747</note>
         <note category="location">features/workspace/web/drawing/designer.html:773,775</note>
         <note category="location">features/workspace/web/drawing/designer.html:781,782</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:303,307</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:306,308</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:327,331</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:330,332</note>
       </notes>
       <segment>
         <source>Fill</source>
@@ -4253,8 +4253,8 @@
     <unit id="3845152859531369645">
       <notes>
         <note category="location">features/workspace/web/drawing/designer.ts:188</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:408,409</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:409,412</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:436,437</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:437,440</note>
       </notes>
       <segment>
         <source>Lines</source>
@@ -4551,7 +4551,7 @@
     <unit id="4578192247039196794">
       <notes>
         <note category="location">features/workspace/web/drawing/designer.ts:327</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:125,126</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:129,130</note>
       </notes>
       <segment>
         <source>Task</source>
@@ -4967,8 +4967,8 @@
       <notes>
         <note category="location">features/workspace/web/drawing/letters.ts:58,61</note>
         <note category="location">features/workspace/web/drawing/letters.ts:60,62</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:335,337</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:337,338</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:359,361</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:361,362</note>
       </notes>
       <segment>
         <source>Bold</source>
@@ -4978,8 +4978,8 @@
       <notes>
         <note category="location">features/workspace/web/drawing/letters.ts:70,73</note>
         <note category="location">features/workspace/web/drawing/letters.ts:72,74</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:347,349</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:349,350</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:371,373</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:373,374</note>
       </notes>
       <segment>
         <source>Italic</source>
@@ -5119,7 +5119,7 @@
     <unit id="1587095926438012870">
       <notes>
         <note category="location">features/workspace/web/drawing/mind/create.ts:90,94</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:378,381</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:407,410</note>
       </notes>
       <segment>
         <source>Arrangement</source>
@@ -5934,7 +5934,7 @@
     </unit>
     <unit id="397098723873502323">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:126,129</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:131,134</note>
       </notes>
       <segment>
         <source>Done</source>
@@ -5942,7 +5942,7 @@
     </unit>
     <unit id="2135613623576451879">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:133,135</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:138,140</note>
       </notes>
       <segment>
         <source> No task </source>
@@ -5950,7 +5950,7 @@
     </unit>
     <unit id="342097379675863121">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:175,177</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:185,187</note>
       </notes>
       <segment>
         <source>Ticket or feature</source>
@@ -5958,7 +5958,7 @@
     </unit>
     <unit id="5745000894015875057">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:199,202</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:210,213</note>
       </notes>
       <segment>
         <source> Create a ticket </source>
@@ -5966,7 +5966,7 @@
     </unit>
     <unit id="3074987902485823708">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:225,228</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:241,243</note>
         <note category="location">features/workspace/web/labels.ts:129</note>
       </notes>
       <segment>
@@ -5975,7 +5975,7 @@
     </unit>
     <unit id="7408349324352826676">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:233,237</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:250,253</note>
       </notes>
       <segment>
         <source> Remove the icon </source>
@@ -5983,7 +5983,7 @@
     </unit>
     <unit id="9086340782159104103">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:251,254</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:274,277</note>
       </notes>
       <segment>
         <source> Remove the picture </source>
@@ -5991,7 +5991,7 @@
     </unit>
     <unit id="2189245015001524307">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:262,267</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:285,290</note>
       </notes>
       <segment>
         <source>This project has no pictures yet.</source>
@@ -5999,7 +5999,7 @@
     </unit>
     <unit id="7906371446157841588">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:268,271</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:292,295</note>
       </notes>
       <segment>
         <source>Look</source>
@@ -6007,8 +6007,8 @@
     </unit>
     <unit id="8387651464002742246">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:312,316</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:315,317</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:336,340</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:339,341</note>
       </notes>
       <segment>
         <source>Branch</source>
@@ -6016,7 +6016,7 @@
     </unit>
     <unit id="4543981052106952111">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:358,361</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:386,388</note>
       </notes>
       <segment>
         <source>Arrangement of this branch</source>
@@ -6024,7 +6024,7 @@
     </unit>
     <unit id="5171491042560926386">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:366,370</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:395,399</note>
       </notes>
       <segment>
         <source> Like the map </source>
@@ -6032,7 +6032,7 @@
     </unit>
     <unit id="5884317963173061866">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:386,391</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:414,419</note>
       </notes>
       <segment>
         <source> Balance both sides </source>
@@ -6040,8 +6040,8 @@
     </unit>
     <unit id="7103588127254721505">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:389,393</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:394,397</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:417,421</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:422,425</note>
       </notes>
       <segment>
         <source>Theme</source>
@@ -6049,7 +6049,7 @@
     </unit>
     <unit id="3966099669293220064">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:427,431</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:455,459</note>
       </notes>
       <segment>
         <source>A color for each branch</source>
@@ -6057,7 +6057,7 @@
     </unit>
     <unit id="4046649033157042513">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:436,440</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:464,468</note>
       </notes>
       <segment>
         <source>Compact</source>
@@ -6065,7 +6065,7 @@
     </unit>
     <unit id="1340933180982853982">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:445,448</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:473,476</note>
       </notes>
       <segment>
         <source>Number the topics</source>
@@ -6073,7 +6073,7 @@
     </unit>
     <unit id="5441842287901204838">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:454,456</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:482,484</note>
         <note category="location">features/workspace/web/drawing/mind/panel.ts:99</note>
       </notes>
       <segment>
@@ -6082,8 +6082,8 @@
     </unit>
     <unit id="5006434895665328502">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:462,463</note>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:463,465</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:490,491</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:491,493</note>
       </notes>
       <segment>
         <source>Show levels</source>
@@ -6091,7 +6091,7 @@
     </unit>
     <unit id="2990281661569398950">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:470,473</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:498,501</note>
       </notes>
       <segment>
         <source> Present </source>
@@ -6099,7 +6099,7 @@
     </unit>
     <unit id="5728544918458135970">
       <notes>
-        <note category="location">features/workspace/web/drawing/mind/panel.html:472,475</note>
+        <note category="location">features/workspace/web/drawing/mind/panel.html:500,503</note>
       </notes>
       <segment>
         <source>Take it elsewhere</source>

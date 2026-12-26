@@ -11,10 +11,11 @@ import {
 import { mix } from "../colors";
 import { boundsOf, cornersOf, type Box, type Point } from "../path";
 import { textWidth } from "../text";
-import { styleOf, themeOf, type Style } from "./looks";
+import { cellOf, styleOf, themeOf, type Style } from "./looks";
 import {
   contentOf,
   forgetTopics,
+  memoOf,
   outline,
   type Content,
   type Mark,
@@ -75,7 +76,15 @@ type Block = Rect & {
   areas: { id: number; rect: Rect }[];
   /** Where a bone of a cause map stands on its spine. */
   foot?: Point;
+  /** What the topic itself paints. It is made once. */
+  front?: Mark[];
 };
+/**
+ * What was laid out before. Topics never change, so a branch looks the same as
+ * long as all of its topics are the same objects. A letter in a large map then
+ * costs as much as the topics on the way to the center.
+ */
+let lastStamp = 0;
 /** Seen from a parent: along its children, and away from it. */
 type Seen = { u0: number; u1: number; v0: number; v1: number };
 const flat = (way: Way) => way === "right" || way === "left";
@@ -114,7 +123,7 @@ const union = (all: Rect[]): Rect => ({
   r: Math.max(...all.map((x) => x.r)),
   b: Math.max(...all.map((x) => x.b)),
 });
-const n = (x: number) => Math.round(x * 100) / 100;
+const n = (x: number) => Math.round(x * 10) / 10;
 const p = ({ x, y }: Point) => n(x) + " " + n(y);
 
 /** A line from a parent to a child, which both lie along the same way. */
@@ -155,6 +164,23 @@ function lineOf(
     `L${at(u1, v1)}`;
   return { ...mark, d };
 }
+/** Neighbours that look the same become one path, which is painted at once. */
+function joined(marks: Mark[]) {
+  const all: Mark[] = [];
+  for (const mark of marks) {
+    const last = all.at(-1);
+    const same =
+      mark.type === "path" &&
+      last?.type === "path" &&
+      mark.stroke === last.stroke &&
+      mark.fill === last.fill &&
+      mark.width === last.width &&
+      !(mark.dash || last.dash || mark.x || last.x || mark.y || last.y);
+    if (same) all[all.length - 1] = { ...last, d: last.d + mark.d };
+    else all.push(mark);
+  }
+  return all;
+}
 /** A brace with its tip at one side and open to the other. */
 function brace(
   way: Way,
@@ -187,11 +213,51 @@ function build(mind: MindData): Layout {
   }
   /** Tasks are rolled up into the topics above them. */
   const done = new Map<number, number>();
-  if (topics.some((x) => x.done !== undefined))
+  if (topics.some((x) => x.done !== undefined)) {
+    const known = new Map<number, number | undefined>();
     for (const topic of topics) {
-      const sum = doneOf(tree, topic);
+      const sum = doneOf(tree, topic, known);
       if (sum !== undefined) done.set(topic.id, sum);
     }
+  }
+  const stamped = new Map<number, number>();
+  /** A number that stays the same while nothing in the branch changes. */
+  const stampOf = (topic: Topic): number => {
+    const { id } = topic;
+    const now = stamped.get(id);
+    if (now !== undefined) return now;
+    const memo = memoOf(topic);
+    const { of } = memo;
+    let [at, same] = [0, memo.stamp > 0];
+    const see = (part: unknown) => {
+      if (of[at] !== part) {
+        same = false;
+        of[at] = part;
+      }
+      at++;
+    };
+    see(done.get(id));
+    for (const kid of tree.kids(id)) see(stampOf(kid));
+    see("sums");
+    for (const sum of tree.sums(id)) see(stampOf(sum));
+    for (const area of areasBy.get(id) ?? []) see(area);
+    if (of.length !== at) {
+      same = false;
+      of.length = at;
+    }
+    if (!same) memo.stamp = ++lastStamp;
+    const { stamp } = memo;
+    stamped.set(id, stamp);
+    return stamp;
+  };
+  const look = [
+    mind.theme,
+    line,
+    !!mind.plain,
+    !!mind.compact,
+    !!mind.numbered,
+    mind.font,
+  ].join();
 
   const leaf = (
     topic: Topic,
@@ -203,12 +269,7 @@ function build(mind: MindData): Layout {
     let style = styleOf(mind, topic, level, branch);
     if (cell) {
       const fill = topic.fill ?? (level < 2 ? branch : mix(branch, 0.12));
-      style = {
-        ...style,
-        ...styleOf(mind, { ...topic, fill }, level, branch),
-        shape: "box",
-        edge: "#ffffff",
-      };
+      style = cellOf(styleOf(mind, { ...topic, fill }, level, branch));
     }
     const content = contentOf(topic, style, number, done.get(topic.id));
     const w = cell ? Math.max(cell.width, content.width) : content.width;
@@ -466,9 +527,12 @@ function build(mind: MindData): Layout {
     kids = tree.kids(topic.id),
   ): Kid[] => {
     const all = tree.kids(topic.id);
+    const places =
+      kids === all ? undefined : new Map(all.map((kid, i) => [kid, i]));
     return kids.map((kid, i) => {
-      const color = colorOf(kid, level + 1, all.indexOf(kid), branch);
-      const own = numbered(number, all.indexOf(kid));
+      const place = places ? (places.get(kid) ?? -1) : i;
+      const color = colorOf(kid, level + 1, place, branch);
+      const own = numbered(number, place);
       return {
         topic: kid,
         block: make(
@@ -485,7 +549,7 @@ function build(mind: MindData): Layout {
   const numbered = (number: string, i: number) =>
     mind.numbered ? (number ? number + "." : "") + (i + 1) : "";
 
-  /** A topic with everything below it. */
+  /** A topic with everything below it, taken from before when it is the same. */
   function make(
     topic: Topic,
     level: number,
@@ -494,6 +558,23 @@ function build(mind: MindData): Layout {
     number: string,
     /** Pushes the children further away. */
     extra = 0,
+  ): Block {
+    const key = `${stampOf(topic)}|${level}|${branch}|${given}|${number}|${extra}|${topic === root}|${look}`;
+    const memo = memoOf(topic);
+    if (memo.block && memo.key === key) return memo.block as Block;
+    const block = arrange(topic, level, branch, given, number, extra);
+    block.lines = joined(block.lines);
+    memo.key = key;
+    memo.block = block;
+    return block;
+  }
+  function arrange(
+    topic: Topic,
+    level: number,
+    branch: string,
+    given: Inner,
+    number: string,
+    extra: number,
   ): Block {
     const structure: Inner = topic.structure ?? given;
     const kids = tree.kids(topic.id);
@@ -1097,56 +1178,60 @@ function build(mind: MindData): Layout {
   const lay = (block: Block, x: number, y: number) => {
     const { topic, w, h, style, content, level, way, fold } = block;
     const whole = boxOf(by(block, x, y));
-    if (block.back.length) back.push({ x, y, ink: whole, marks: block.back });
+    if (block.back.length)
+      back.push({ x, y, ink: { ...whole }, marks: block.back });
     if (block.lines.length)
-      lines.push({ x, y, ink: whole, marks: block.lines });
+      lines.push({ x, y, ink: { ...whole }, marks: block.lines });
     for (const { id, rect } of block.areas)
       areas.push({ id, box: boxOf(by(rect, x, y)) });
     const dx = (w - content.width) / 2;
     const dy = (h - content.height) / 2;
-    const d = outline(style.shape, w, h);
-    const marks: Mark[] = d
-      ? [
-          {
-            type: "path",
-            d,
-            fill: style.shape === "line" ? undefined : style.fill,
-            stroke: style.edge,
-            width: 2,
-          },
-        ]
-      : [];
-    const moved =
-      dx || dy
-        ? content.marks.map((mark) =>
-            mark.type === "text"
-              ? { ...mark, x: mark.x + dx, middle: mark.middle + dy }
-              : { ...mark, x: (mark.x ?? 0) + dx, y: (mark.y ?? 0) + dy },
-          )
-        : content.marks;
-    const hidden = topic.folded && fold && topic !== root;
-    const badge: Mark[] = hidden
-      ? [
-          {
-            type: "path",
-            d: "M0-9A9 9 0 1 1 0 9A9 9 0 1 1 0-9Z",
-            fill: "#ffffff",
-            stroke: style.branch,
-            width: 1.8,
-            ...fold,
-          },
-          {
-            type: "text",
-            text: [String(Math.min(999, count(topic.id)))],
-            x: fold.x,
-            middle: fold.y,
-            size: 10,
-            color: "#17302a",
-            align: "center",
-            face: { bold: true },
-          },
-        ]
-      : [];
+    const paint = (): Mark[] => {
+      const d = outline(style.shape, w, h);
+      const marks: Mark[] = d
+        ? [
+            {
+              type: "path",
+              d,
+              fill: style.shape === "line" ? undefined : style.fill,
+              stroke: style.edge,
+              width: 2,
+            },
+          ]
+        : [];
+      const moved =
+        dx || dy
+          ? content.marks.map((mark) =>
+              mark.type === "text"
+                ? { ...mark, x: mark.x + dx, middle: mark.middle + dy }
+                : { ...mark, x: (mark.x ?? 0) + dx, y: (mark.y ?? 0) + dy },
+            )
+          : content.marks;
+      const hidden = topic.folded && fold && topic !== root;
+      const badge: Mark[] = hidden
+        ? [
+            {
+              type: "path",
+              d: "M0-9A9 9 0 1 1 0 9A9 9 0 1 1 0-9Z",
+              fill: "#ffffff",
+              stroke: style.branch,
+              width: 1.8,
+              ...fold,
+            },
+            {
+              type: "text",
+              text: [String(Math.min(999, count(topic.id)))],
+              x: fold.x,
+              middle: fold.y,
+              size: 10,
+              color: "#17302a",
+              align: "center",
+              face: { bold: true },
+            },
+          ]
+        : [];
+      return [...marks, ...moved, ...badge];
+    };
     const wide = Math.max(w, content.over ? 260 : 0);
     front.push({
       x,
@@ -1158,7 +1243,7 @@ function build(mind: MindData): Layout {
         width: wide + 44,
         height: h + content.over + 44,
       },
-      marks: [...marks, ...moved, ...badge],
+      marks: (block.front ??= paint()),
     });
     nodes.set(topic.id, {
       topic,
@@ -1180,18 +1265,25 @@ function build(mind: MindData): Layout {
   function count(id: number): number {
     return tree.kids(id).reduce((sum, x) => sum + 1 + count(x.id), 0);
   }
-  for (const { block, x, y } of tops) {
+  const inks: Box[] = [];
+  for (const { block: made, x, y } of tops) {
+    // Blocks are kept for the next time, so what is added goes to a copy.
+    const block = {
+      ...made,
+      back: [...made.back],
+      areas: [...made.areas],
+    };
     for (const area of whole ? (areasBy.get(0) ?? []) : []) {
       if (area.from !== block.topic.id) continue;
       const rect = areaRect([block], 11, !!area.text);
       areaMarks(block, area, rect, block.style.branch);
       include(block, rect);
     }
+    inks.push(boxOf(by(block, x, y)));
     lay(block, x, y);
   }
 
   const relations: Layout["relations"] = [];
-  const inks = tops.map(({ block, x, y }) => boxOf(by(block, x, y)));
   for (const relation of mind.relations ?? []) {
     const [from, to] = [nodes.get(relation.from), nodes.get(relation.to)];
     if (!from || !to) continue;
@@ -1285,22 +1377,20 @@ function build(mind: MindData): Layout {
   const around_ = boundsOf(inks.flatMap(cornersOf));
   const [ox, oy] = [8 - around_.x, 8 - around_.y];
   const k = mind.scale ?? 1;
-  const shift = <T extends Point>(x: T): T => ({
-    ...x,
-    x: x.x + ox,
-    y: x.y + oy,
-  });
+  const shift = <T extends Point>(x: T): T => {
+    x.x += ox;
+    x.y += oy;
+    return x;
+  };
   for (const node of nodes.values()) {
-    node.x += ox;
-    node.y += oy;
-    node.whole = shift(node.whole);
-    if (node.fold) node.fold = shift(node.fold);
+    shift(node);
+    shift(node.whole);
+    if (node.fold) shift(node.fold);
   }
   const groups = [...back, ...lines, ...front];
   for (const group of groups) {
-    group.x += ox;
-    group.y += oy;
-    group.ink = shift(group.ink);
+    shift(group);
+    shift(group.ink);
   }
   return {
     width: (around_.width + 16) * k,

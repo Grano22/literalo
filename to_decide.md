@@ -37,3 +37,5 @@
 - An illustration names its pictures by asset and also holds a copy of each. The copy does not change when the asset does, until the illustration is saved again. Renaming one breaks the drawings that use it.
 - The names of diagram types are stored with the assets and used by agents. Renaming one needs a migration.
 - An asset counts as an architecture diagram as soon as it has a diagram type.
+- The speed limits in `tests/speed.test.mjs` and `tests/speed.mjs` are a promise for maps with 4,041 topics and boards with 10,000 objects. `npm run check` and so `task create:binary` fail when the work becomes slower. Raise a limit only on purpose, with the reason in spec 041.
+- Topics and what was computed for them never change after they were made. Code that changes one in place shows old pictures.

@@ -20,6 +20,7 @@ export function wordMarkup(
   if (!text.length) return "";
   const step = size * lineHeight;
   const top = middle - (text.length * step) / 2 + step * 0.77;
+  const start = `x="${round(x)}" y="${round(top)}"`;
   const lines = text.map(
     (line, i) =>
       `<tspan x="${round(x)}" y="${round(top + i * step)}">${escape(line)}</tspan>`,
@@ -29,5 +30,7 @@ export function wordMarkup(
     (font ? ` font-family="${familyOf(font)}"` : "") +
     (bold ? ' font-weight="700"' : "") +
     (italic ? ' font-style="italic"' : "");
+  if (text.length === 1)
+    return `<text ${start} font-size="${round(size)}" fill="${color}"${anchor === "start" ? "" : ` text-anchor="${anchor}"`}${face}>${escape(text[0])}</text>`;
   return `<text font-size="${round(size)}" fill="${color}" text-anchor="${anchor}"${face}>${lines.join("")}</text>`;
 }

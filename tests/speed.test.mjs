@@ -1,0 +1,114 @@
+// Fails when the work behind a board becomes slower than allowed. The page
+// itself is measured by speed.mjs.
+import { expect, test } from "bun:test";
+import {
+  layoutOf,
+  settled,
+  spotOf,
+} from "../features/workspace/web/drawing/mind/layout.ts";
+import {
+  add,
+  patch,
+  removed,
+} from "../features/workspace/web/drawing/mind/change.ts";
+import { mindMarkup } from "../features/workspace/web/drawing/mind/markup.ts";
+import { Scene } from "../features/workspace/web/drawing/scene.ts";
+
+const median = (run, times = 25) => {
+  const all = Array.from({ length: times }, (_, i) => {
+    const start = performance.now();
+    run(i);
+    return performance.now() - start;
+  });
+  return all.sort((a, b) => a - b)[times >> 1];
+};
+/** The same work everywhere tells how fast this computer is. */
+const pace = median(() => {
+  const words = new Map();
+  for (let i = 0; i < 60_000; i++) words.set("w" + (i % 7000), i);
+});
+const factor = Math.max(1, pace / 4);
+/** Limits are milliseconds, far enough from the usual to never fail by chance. */
+const within = (name, limit, run, times) =>
+  test(`${name} within ${limit} ms`, () => {
+    median(run, 5);
+    // Another try, because a computer has other work too.
+    const took = Math.min(
+      ...Array.from({ length: 3 }, () => median(run, times)),
+    );
+    expect(took).toBeLessThan(limit * factor);
+  });
+
+const topics = [{ id: 1, text: "Big" }];
+const grow = (parent, [count, ...deeper]) => {
+  for (let i = 0; i < count; i++) {
+    const id = topics.length + 1;
+    topics.push({ id, parent, text: "Topic number " + id });
+    if (deeper.length) grow(id, deeper);
+  }
+};
+grow(1, [40, 10, 9]);
+const last = topics.length;
+const look = { structure: "balanced", theme: "meadow", topics };
+let map = settled({ ...look, x: 0, y: 0, width: 1, height: 1 });
+
+within("4041 topics: a letter", 3, (i) => {
+  map = settled(patch(map, [last], { text: "Words " + i }), map);
+});
+within("4041 topics: a new topic", 5, () => {
+  map = settled(add(map, { parent: last }, { text: "New" }).map, map);
+});
+within("4041 topics: a topic less", 5, () => {
+  map = settled(removed(map, [map.topics.at(-1).id]), map);
+});
+within(
+  "4041 topics: another theme",
+  40,
+  (i) => layoutOf({ ...map, theme: ["ember", "plum", "meadow"][i % 3] }),
+  7,
+);
+within(
+  "4041 topics: another arrangement",
+  40,
+  (i) => layoutOf({ ...map, structure: ["right", "down", "balanced"][i % 3] }),
+  7,
+);
+within("4041 topics: what is under the pointer", 0.1, (i) =>
+  spotOf(layoutOf(map), { x: i * 31, y: i * 977 }),
+);
+test("a map with 5000 topics can be saved", () => {
+  const full = [...topics];
+  while (full.length < 5000)
+    full.push({ id: full.length + 1, parent: 1, text: "One more topic" });
+  const all = { ...look, topics: full, theme: "ember" };
+  const size = mindMarkup(all, new Map()).length + JSON.stringify(all).length;
+  expect(size).toBeLessThan(2 * 1024 * 1024);
+});
+
+const scene = new Scene();
+scene.load(
+  Array.from({ length: 10_000 }, (_, i) => ({
+    type: "shape",
+    figure: "rectangle",
+    id: i + 1,
+    z: i + 1,
+    x: (i % 100) * 180,
+    y: Math.floor(i / 100) * 120,
+    width: 140,
+    height: 80,
+    angle: 0,
+    color: "#17302a",
+    stroke: 2,
+    text: "Box " + i,
+  })),
+);
+within("10,000 objects: what is under the pointer", 0.1, (i) =>
+  scene.at({ x: i * 700 + 5, y: i * 400 + 5 }, 8),
+);
+within("10,000 objects: move one", 0.5, (i) => {
+  scene.live([{ ...scene.get(5000), x: i * 3 }]);
+});
+within("10,000 objects: undo", 8, () => {
+  scene.commit([{ ...scene.get(5000), y: scene.get(5000).y + 1 }]);
+  scene.undo();
+});

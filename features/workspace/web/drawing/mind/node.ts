@@ -71,8 +71,7 @@ const r = (x: number) => Math.round(x * 100) / 100;
 export function outline(shape: TopicShape, w: number, h: number) {
   const rounded = (by: number) => {
     const c = r(Math.min(by, w / 2, h / 2));
-    const [x, y] = [r(w - c), r(h - c)];
-    return `M${c} 0H${x}Q${r(w)} 0 ${r(w)} ${c}V${y}Q${r(w)} ${r(h)} ${x} ${r(h)}H${c}Q0 ${r(h)} 0 ${y}V${c}Q0 0 ${c} 0Z`;
+    return `M${c} 0h${r(w - 2 * c)}q${c} 0 ${c} ${c}v${r(h - 2 * c)}q0 ${c}-${c} ${c}H${c}q-${c} 0-${c}-${c}V${c}q0-${c} ${c}-${c}z`;
   };
   const [cx, cy] = [r(w / 2), r(h / 2)];
   switch (shape) {
@@ -133,6 +132,20 @@ const at = (mark: Mark, x: number, y: number): Mark =>
     : { ...mark, x: (mark.x ?? 0) + x, y: (mark.y ?? 0) + y };
 const muted = "#506460";
 
+const holdsMore = (x: Topic) =>
+  !!(
+    x.symbols?.length ||
+    x.icon ||
+    x.note ||
+    x.href ||
+    x.record ||
+    x.from ||
+    x.to ||
+    x.assignee ||
+    x.labels?.length ||
+    x.image ||
+    x.remark
+  );
 function build(
   topic: Topic,
   style: Style,
@@ -153,6 +166,30 @@ function build(
   );
   const high = text.length * size * lineHeight;
   const framed = !!style.fill || (!!style.edge && style.shape !== "line");
+  // Most topics are words and nothing else.
+  if (done === undefined && !holdsMore(topic) && words.trim()) {
+    const align: Align = framed ? "center" : "left";
+    const middle = py + high / 2;
+    const main: Mark = {
+      type: "text",
+      text,
+      x: align === "center" ? px + wide / 2 : px,
+      middle,
+      size,
+      color: style.color,
+      align,
+      face,
+      main: true,
+    };
+    return {
+      width: wide + px * 2,
+      height: high + py * 2,
+      over: 0,
+      marks: [main],
+      signs: [],
+      words: { x: px, y: middle - high / 2, width: wide, height: high, align },
+    };
+  }
 
   // The row with the words, and what stands before and after them.
   const before: { width: number; marks: Mark[] }[] = [];
@@ -353,20 +390,47 @@ function build(
   }
   return { width, height, over, marks, signs: found, words: field };
 }
-/** Topics never change, so each is measured once for each look. */
-const known = new WeakMap<Topic, { key: string; content: Content }>();
+/**
+ * What was computed for a topic. Topics never change, so it can be used again.
+ * There is one record for each, because many weak references slow down cleaning
+ * the memory.
+ */
+export type Memo = {
+  style?: Style;
+  number?: string;
+  done?: number;
+  content?: Content;
+  /** For the arrangement. */
+  stamp: number;
+  of: unknown[];
+  key: string;
+  block?: unknown;
+};
+const memos = new WeakMap<Topic, Memo>();
+export function memoOf(topic: Topic) {
+  let memo = memos.get(topic);
+  if (!memo) memos.set(topic, (memo = { stamp: 0, of: [], key: "" }));
+  return memo;
+}
 export function contentOf(
   topic: Topic,
   style: Style,
   number: string,
   done?: number,
 ) {
-  const key = JSON.stringify([style, number, done]);
-  const last = known.get(topic);
-  if (last?.key === key) return last.content;
-  const content = build(topic, style, number, done);
-  known.set(topic, { key, content });
-  return content;
+  const memo = memoOf(topic);
+  const { content } = memo;
+  if (
+    content &&
+    memo.style === style &&
+    memo.number === number &&
+    memo.done === done
+  )
+    return content;
+  memo.style = style;
+  memo.number = number;
+  memo.done = done;
+  return (memo.content = build(topic, style, number, done));
 }
 export const forgetTopics = (topics: readonly Topic[]) =>
-  topics.forEach((x) => known.delete(x));
+  topics.forEach((x) => memos.delete(x));

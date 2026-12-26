@@ -26,7 +26,8 @@ export function textWidth(text: string, size: number, face = plain) {
   if (width === undefined) {
     if (ruler) ruler.font = key;
     width = ruler?.measureText(text).width ?? text.length * near * 0.56;
-    if (known.size > 5000) known.clear();
+    // Large boards hold thousands of texts, and all are asked for again.
+    if (known.size > 50_000) known.clear();
     known.set(text, width);
   }
   return (width * size) / near;
@@ -34,6 +35,12 @@ export function textWidth(text: string, size: number, face = plain) {
 export function wrap(text: string, width: number, size: number, face = plain) {
   const lines: string[] = [];
   for (const paragraph of text.split("\n")) {
+    // Most texts are short, so nothing has to be broken.
+    const whole = paragraph.trimEnd();
+    if (textWidth(whole, size, face) <= width) {
+      lines.push(whole);
+      continue;
+    }
     let line = "";
     for (let word of paragraph.split(/(?<= )/)) {
       if (line && textWidth(line + word.trimEnd(), size, face) > width) {

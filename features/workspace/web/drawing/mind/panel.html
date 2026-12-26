@@ -121,147 +121,171 @@
             (change)="words('remark', remark.value)"
           />
         </label>
-        <details class="figure-group" [open]="topic.done !== undefined">
+        <details
+          class="figure-group"
+          [open]="topic.done !== undefined || shown().has('task')"
+          (toggle)="toggle('task', $event)"
+        >
           <summary i18n>Task</summary>
-          <div class="choices" role="group" aria-label="Done" i18n-aria-label>
-            <button
-              type="button"
-              [attr.aria-pressed]="topic.done === undefined"
-              (click)="set({ done: undefined })"
-              i18n
-            >
-              No task
-            </button>
-            @for (x of steps; track x) {
+          @if (topic.done !== undefined || shown().has("task")) {
+            <div class="choices" role="group" aria-label="Done" i18n-aria-label>
               <button
                 type="button"
-                [attr.aria-pressed]="topic.done === x"
-                (click)="set({ done: x })"
+                [attr.aria-pressed]="topic.done === undefined"
+                (click)="set({ done: undefined })"
+                i18n
               >
-                {{ x }}%
+                No task
               </button>
-            }
-          </div>
-          <div class="ticket-days">
-            <label
-              ><ng-container i18n>From</ng-container>
-              <input
-                #from
-                type="date"
-                class="form-input"
-                [value]="topic.from ?? ''"
-                (change)="day('from', from.value)"
-              />
-            </label>
-            <label
-              ><ng-container i18n>To</ng-container>
-              <input
-                #to
-                type="date"
-                class="form-input"
-                [value]="topic.to ?? ''"
-                (change)="day('to', to.value)"
-              />
-            </label>
-          </div>
-          <label for="mind-assignee" i18n>Assignee</label>
-          <lit-person
-            key="mind-assignee"
-            [value]="topic.assignee ?? ''"
-            (valueChange)="assign($event)"
-          />
+              @for (x of steps; track x) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="topic.done === x"
+                  (click)="set({ done: x })"
+                >
+                  {{ x }}%
+                </button>
+              }
+            </div>
+            <div class="ticket-days">
+              <label
+                ><ng-container i18n>From</ng-container>
+                <input
+                  #from
+                  type="date"
+                  class="form-input"
+                  [value]="topic.from ?? ''"
+                  (change)="day('from', from.value)"
+                />
+              </label>
+              <label
+                ><ng-container i18n>To</ng-container>
+                <input
+                  #to
+                  type="date"
+                  class="form-input"
+                  [value]="topic.to ?? ''"
+                  (change)="day('to', to.value)"
+                />
+              </label>
+            </div>
+            <label for="mind-assignee" i18n>Assignee</label>
+            <lit-person
+              key="mind-assignee"
+              [value]="topic.assignee ?? ''"
+              (valueChange)="assign($event)"
+            />
+          }
         </details>
-        <details class="figure-group" [open]="!!topic.record">
+        <details
+          class="figure-group"
+          [open]="topic.record || shown().has('record')"
+          (toggle)="toggle('record', $event)"
+        >
           <summary i18n>Ticket or feature</summary>
-          @if (topic.record) {
-            <div class="card-connected">
-              <span>
-                <lit-icon name="web" />
-                {{ record()?.title ?? "#" + topic.record.slice(0, 8) }}
-              </span>
+          @if (topic.record || shown().has("record")) {
+            @if (topic.record) {
+              <div class="card-connected">
+                <span>
+                  <lit-icon name="web" />
+                  {{ record()?.title ?? "#" + topic.record.slice(0, 8) }}
+                </span>
+                <button
+                  type="button"
+                  class="soft"
+                  (click)="connect.emit(undefined)"
+                  i18n
+                >
+                  Detach
+                </button>
+              </div>
+            } @else {
               <button
                 type="button"
                 class="soft"
-                (click)="connect.emit(undefined)"
+                [disabled]="busy()"
+                (click)="ticket.emit()"
                 i18n
               >
-                Detach
+                Create a ticket
               </button>
-            </div>
-          } @else {
-            <button
-              type="button"
-              class="soft"
-              [disabled]="busy()"
-              (click)="ticket.emit()"
-              i18n
-            >
-              Create a ticket
-            </button>
-            <input
-              #search
-              type="search"
-              class="form-input"
-              aria-label="Search tickets and features"
-              i18n-aria-label
-              placeholder="Search…"
-              i18n-placeholder
-              [value]="query()"
-              (input)="query.set(search.value)"
+              <input
+                #search
+                type="search"
+                class="form-input"
+                aria-label="Search tickets and features"
+                i18n-aria-label
+                placeholder="Search…"
+                i18n-placeholder
+                [value]="query()"
+                (input)="query.set(search.value)"
+              />
+              <ul class="board-list">
+                @for (x of found(); track x.id) {
+                  <li>
+                    <button type="button" (click)="connect.emit(x)">
+                      <span>{{ x.title }}</span>
+                      <small>{{ label(x.kind) }}</small>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </details>
+        <details
+          class="figure-group"
+          [open]="shown().has('icon')"
+          (toggle)="toggle('icon', $event)"
+        >
+          <summary i18n>Icon</summary>
+          @if (shown().has("icon")) {
+            @if (topic.icon) {
+              <button
+                type="button"
+                class="soft"
+                (click)="set({ icon: undefined })"
+                i18n
+              >
+                Remove the icon
+              </button>
+            }
+            <lit-icon-panel
+              [color]="'#17302a'"
+              (pick)="set({ icon: $event.icon })"
+              (insert)="set({ icon: $event.icon })"
             />
+          }
+        </details>
+        <details
+          class="figure-group"
+          [open]="shown().has('picture')"
+          (toggle)="toggle('picture', $event)"
+        >
+          <summary i18n>Picture</summary>
+          @if (shown().has("picture")) {
+            @if (topic.image) {
+              <button
+                type="button"
+                class="soft"
+                (click)="picture.emit(undefined)"
+                i18n
+              >
+                Remove the picture
+              </button>
+            }
             <ul class="board-list">
-              @for (x of found(); track x.id) {
+              @for (x of images().slice(0, 40); track x.id) {
                 <li>
-                  <button type="button" (click)="connect.emit(x)">
+                  <button type="button" (click)="picture.emit(x.id)">
                     <span>{{ x.title }}</span>
-                    <small>{{ label(x.kind) }}</small>
                   </button>
                 </li>
+              } @empty {
+                <li class="hint" i18n>This project has no pictures yet.</li>
               }
             </ul>
           }
-        </details>
-        <details class="figure-group">
-          <summary i18n>Icon</summary>
-          @if (topic.icon) {
-            <button
-              type="button"
-              class="soft"
-              (click)="set({ icon: undefined })"
-              i18n
-            >
-              Remove the icon
-            </button>
-          }
-          <lit-icon-panel
-            [color]="'#17302a'"
-            (pick)="set({ icon: $event.icon })"
-            (insert)="set({ icon: $event.icon })"
-          />
-        </details>
-        <details class="figure-group">
-          <summary i18n>Picture</summary>
-          @if (topic.image) {
-            <button
-              type="button"
-              class="soft"
-              (click)="picture.emit(undefined)"
-              i18n
-            >
-              Remove the picture
-            </button>
-          }
-          <ul class="board-list">
-            @for (x of images().slice(0, 40); track x.id) {
-              <li>
-                <button type="button" (click)="picture.emit(x.id)">
-                  <span>{{ x.title }}</span>
-                </button>
-              </li>
-            } @empty {
-              <li class="hint" i18n>This project has no pictures yet.</li>
-            }
-          </ul>
         </details>
       }
       <details class="figure-group" open>
@@ -354,30 +378,34 @@
           </button>
         </div>
       </details>
-      <details class="figure-group">
+      <details
+        class="figure-group"
+        [open]="shown().has('branch')"
+        (toggle)="toggle('branch', $event)"
+      >
         <summary i18n>Arrangement of this branch</summary>
-        @if (common().structure) {
-          <button
-            type="button"
-            class="soft"
-            (click)="set({ structure: undefined })"
-            i18n
-          >
-            Like the map
-          </button>
+        @if (shown().has("branch")) {
+          @if (common().structure) {
+            <button
+              type="button"
+              class="soft"
+              (click)="set({ structure: undefined })"
+              i18n
+            >
+              Like the map
+            </button>
+          }
+          <lit-structures
+            [value]="common().structure"
+            (pick)="run.arrange($event)"
+          />
         }
-        <lit-structures
-          [theme]="map.theme"
-          [value]="common().structure"
-          (pick)="run.arrange($event)"
-        />
       </details>
     }
   }
   @case ("map") {
     <h2 i18n>Arrangement</h2>
     <lit-structures
-      [theme]="map.theme"
       [value]="map.structure"
       (pick)="run.style({ structure: $event })"
     />

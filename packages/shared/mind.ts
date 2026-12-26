@@ -229,15 +229,24 @@ export function rangeOf(tree: Tree, from: number, to: number) {
   return all.slice(places[0], places[1] + 1);
 }
 /** How much is done, also of a topic whose parts are tasks. */
-export function doneOf(tree: Tree, topic: Topic): number | undefined {
+export function doneOf(
+  tree: Tree,
+  topic: Topic,
+  /** What was summed up before, for whoever asks for many topics. */
+  known?: Map<number, number | undefined>,
+): number | undefined {
   if (topic.done !== undefined) return topic.done;
-  const parts = tree
-    .kids(topic.id)
-    .flatMap((x) => doneOf(tree, x) ?? [])
-    .map(Number);
-  return parts.length
-    ? Math.round(parts.reduce((a, b) => a + b) / parts.length)
-    : undefined;
+  if (known?.has(topic.id)) return known.get(topic.id);
+  let [sum, count] = [0, 0];
+  for (const kid of tree.kids(topic.id)) {
+    const done = doneOf(tree, kid, known);
+    if (done === undefined) continue;
+    sum += done;
+    count++;
+  }
+  const done = count ? Math.round(sum / count) : undefined;
+  known?.set(topic.id, done);
+  return done;
 }
 
 const line = (text: string) => text.replace(/\s*\n\s*/g, " / ").trim();

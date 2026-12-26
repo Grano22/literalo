@@ -229,21 +229,44 @@ describe("layout", () => {
     };
     expect(at(after)).toEqual(at(before));
   });
-  test("large maps take little time", () => {
-    const map = wild(7, 4500);
-    const start = performance.now();
-    layoutOf(map);
-    const first = performance.now() - start;
-    const next = add(map, { parent: 9 }, { text: "One more" }).map;
-    const again = performance.now();
-    layoutOf(next);
-    console.log(
-      "4500 topics:",
-      first | 0,
-      "ms, again",
-      (performance.now() - again) | 0,
-    );
-    expect(first).toBeLessThan(1500);
+  test("what is used again is the same as what is computed anew", () => {
+    let seed = 5;
+    const random = (most) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % most;
+    };
+    const places = (map) => {
+      const { nodes, groups, ...rest } = layoutOf(map);
+      const marks = groups.map((group) => ({
+        ...group,
+        marks: group.marks.map(({ path, ...mark }) => mark),
+      }));
+      return JSON.stringify([rest, [...nodes], marks]);
+    };
+    for (const structure of structures) {
+      let map = { ...wild(11, 60), structure };
+      const past = [map];
+      for (let i = 0; i < 40; i++) {
+        const ids = map.topics.map((x) => x.id);
+        const any = () => ids[random(ids.length)];
+        const id = any();
+        map = [
+          () => patch(map, [id], { text: "Words " + i }),
+          () => patch(map, [id], { done: random(100) }),
+          () => patch(map, [id], { color: "#a85a00" }),
+          () => patch(map, [id], { structure: structures[random(14)] }),
+          () => patch(map, [id], { folded: !random(2) || undefined }),
+          () => add(map, { parent: id }, { text: "New" }).map,
+          () => moved(map, [id], { parent: any() }),
+          () => (map.topics.length > 30 ? removed(map, [id]) : map),
+          () => ({ ...map, theme: ["ember", "plum", "meadow"][random(3)] }),
+          () => ({ ...map, numbered: !map.numbered || undefined }),
+          () => past[random(past.length)],
+        ][random(11)]();
+        past.push(map);
+        expect(places(map)).toBe(places(structuredClone(map)));
+      }
+    }
   });
 });
 test("the outline tells everything in few words", () => {

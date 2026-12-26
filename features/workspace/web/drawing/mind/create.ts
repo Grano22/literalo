@@ -98,7 +98,7 @@ export class MindCreate {
           [attr.aria-pressed]="value() === x"
           (click)="pick.emit(x)"
         >
-          <img alt="" [src]="sample(x, theme())" />
+          <img alt="" [src]="sample(x)" />
         </button>
       }
     </div>
@@ -106,9 +106,9 @@ export class MindCreate {
 })
 export class Structures {
   value = input<Structure>();
-  theme = input.required<string>();
   pick = output<Structure>();
   structures = structures;
   names = structureNames;
-  sample = sampleOf;
+  /** Always the same colors, so another theme does not paint them all again. */
+  sample = (structure: Structure) => sampleOf(structure, "meadow");
 }

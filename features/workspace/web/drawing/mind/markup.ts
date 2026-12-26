@@ -44,9 +44,11 @@ export function mindMarkup(mind: MindData, images: Embedded) {
   const body = groups.map(({ x, y, marks, topic }) => {
     const { note, href, text } = nodes.get(topic ?? 0)?.topic ?? {};
     const title = note ? `<title>${escape(note)}</title>` : "";
-    const label = topic
-      ? ` role="group" aria-label="${escape(text ?? "")}"`
-      : "";
+    // Words in one line speak for themselves.
+    const label =
+      topic && (note || marks.some((x) => x.type === "text" && x.text[1]))
+        ? ` role="group" aria-label="${escape(text ?? "")}"`
+        : "";
     const group = `<g transform="translate(${round(x)} ${round(y)})"${label}>${title}${marks.map((x) => draw(x, images)).join("")}</g>`;
     return href
       ? `<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${group}</a>`

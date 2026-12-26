@@ -113,6 +113,16 @@ export class MindPanel {
   noColor = $localize`Color of the branch`;
   noFill = $localize`Usual fill`;
   webProblem = signal("");
+  /** The open parts. Others are not built, and they stay open for the next topic. */
+  shown = signal<ReadonlySet<string>>(new Set());
+  toggle(part: string, { target }: Event) {
+    const { open } = target as HTMLDetailsElement;
+    if (this.shown().has(part) === open) return;
+    const next = new Set(this.shown());
+    if (open) next.add(part);
+    else next.delete(part);
+    this.shown.set(next);
+  }
   query = signal("");
   /** What all chosen topics have in common. */
   common = computed(() => {

@@ -151,8 +151,34 @@ export type Style = {
   px: number;
   py: number;
 };
+type Frame = Pick<MindData, "theme" | "font" | "compact">;
+/** Most topics look like many others, so they share one style. */
+const styles = new Map<string, Style>();
 export function styleOf(
-  mind: Pick<MindData, "theme" | "font" | "compact">,
+  mind: Frame,
+  topic: Topic,
+  level: number,
+  branch: string,
+): Style {
+  const { shape, fill, letterColor, size, bold, italic } = topic;
+  const key = `${mind.theme}|${mind.font}|${mind.compact}|${Math.min(level, 2)}|${branch}|${shape}|${fill}|${letterColor}|${size}|${bold}|${italic}`;
+  let style = styles.get(key);
+  if (!style) {
+    if (styles.size > 5000) styles.clear();
+    styles.set(key, (style = newStyle(mind, topic, level, branch)));
+  }
+  return style;
+}
+/** The style of a cell in a table, whose fill is always seen. */
+const cells = new WeakMap<Style, Style>();
+export function cellOf(style: Style) {
+  let cell = cells.get(style);
+  if (!cell)
+    cells.set(style, (cell = { ...style, shape: "box", edge: "#ffffff" }));
+  return cell;
+}
+function newStyle(
+  mind: Frame,
   topic: Topic,
   level: number,
   branch: string,
