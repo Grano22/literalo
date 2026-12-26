@@ -1,0 +1,149 @@
+import { chromium } from "playwright-core";
+import { spawn } from "node:child_process";
+import { copyFileSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { once } from "node:events";
+import assert from "node:assert/strict";
+const home = realpathSync(mkdtempSync(join(tmpdir(), "literalo-")));
+const binary = process.argv[2] && join(home, "literalo");
+if (binary) copyFileSync(process.argv[2], binary);
+let server;
+async function start() {
+  server = spawn(binary || "bun", binary ? [] : ["server.ts"], {
+    cwd: binary ? home : undefined,
+    env: {
+      ...(binary ? { PATH: "", HOME: home } : process.env),
+      LITERALO_HOME: home,
+      PORT: "4397",
+    },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  const [data] = await Promise.race([
+    once(server.stdout, "data"),
+    once(server, "exit").then(() => {
+      throw Error("Server stopped");
+    }),
+  ]);
+  return data.toString().trim();
+}
+async function stop() {
+  if (server?.exitCode === null && !server.signalCode) {
+    const done = once(server, "exit");
+    server.kill();
+    await done;
+  }
+}
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const p = await (await browser.newContext()).newPage();
+  p.setDefaultTimeout(3000);
+  p.on("pageerror", console.error);
+  p.on("console", (m) => {
+    if (m.type() === "error") console.log(m.text());
+  });
+  const url = await start();
+  assert.equal((await fetch(new URL("/events", url))).status, 401);
+  for (const resource of ["about.md", "robots.txt", "llms.txt", "410.html"]) {
+    assert.equal(
+      (await fetch(new URL(resource, url))).status,
+      resource === "410.html" ? 410 : 200,
+      resource,
+    );
+  }
+  await p.goto(url);
+  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  async function create(name, title) {
+    await click(name);
+    await p.locator("[name=title]").fill(title);
+    await click("Save");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+  }
+  try {
+    await click("+ New Project");
+    const title = p.locator("[name=title]");
+    const save = p.getByRole("button", { name: "Save", exact: true });
+    assert.ok(await title.evaluate((e) => e.required));
+    await title.fill("   ");
+    assert.ok(await save.isDisabled());
+    await title.fill("Atlas");
+    const body = p.locator(".editor-body");
+    const columns = () =>
+      body.evaluate(
+        (e) => getComputedStyle(e).gridTemplateColumns.split(" ").length,
+      );
+    assert.equal(await columns(), 2);
+    await p.setViewportSize({ width: 375, height: 667 });
+    assert.equal(await columns(), 1);
+    assert.ok(await body.evaluate((e) => e.scrollWidth <= e.clientWidth));
+    await save.click();
+    await p.locator("dialog").waitFor({ state: "hidden" });
+    await p.setViewportSize({ width: 1280, height: 800 });
+    await click("Features");
+    const tab = await p.context().newPage();
+    await tab.goto(new URL("/", url).href);
+    await tab.getByText("Atlas →").click();
+    await tab.getByText("Features", { exact: true }).click();
+    await click("+ New Feature");
+    await p.locator("[name=title]").fill("Sync");
+    await p.getByLabel("Restricted").check();
+    await click("Save");
+    await tab.getByText("Restricted", { exact: true }).waitFor();
+    await tab.close();
+    await click("Discussions");
+    await create("+ New Discussion", "Ideas");
+    await click("Reply");
+    assert.ok(await title.evaluate((e) => e.required));
+    await p.locator("[name=title]").fill("Consider this");
+    await p.locator("input[type=file]").setInputFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("notes"),
+    });
+    await click("Save");
+    await p.getByText("Download notes.txt").waitFor();
+    await click("Create ticket");
+    assert.ok(
+      await p
+        .locator("dialog select")
+        .first()
+        .evaluate((e) => e.required && e.value === "Draft"),
+    );
+    await click("Save");
+    await p.locator("article select").selectOption({ label: "Testing" });
+    await p
+      .locator("section")
+      .filter({ hasText: "Testing · 1" })
+      .first()
+      .waitFor();
+    await click("Undo move");
+    await p.getByText("Draft · 1").waitFor();
+    await p.locator("article select").selectOption({ label: "Testing" });
+    await p.getByText("Testing · 1").waitFor();
+    if (binary) {
+      await click("Project Portfolio");
+      await click("Edit");
+      await p.getByLabel("Locations").fill(home);
+      await click("Save");
+      await p.locator("dialog").waitFor({ state: "hidden" });
+    }
+    await p.goto("about:blank");
+    await stop();
+    await p.goto(await start());
+
+    if (binary)
+      await p.getByRole("heading", { name: "Project Portfolio" }).waitFor();
+    else await click("Atlas →");
+    await click("Tickets");
+    await p.getByText("Testing · 1").waitFor();
+    await p.getByText("Consider this", { exact: true }).waitFor();
+    console.log("passed");
+  } catch (e) {
+    console.log((await p.locator("body").innerText()).slice(-500));
+    throw e;
+  }
+} finally {
+  await browser.close();
+  await stop();
+  rmSync(home, { recursive: true, force: true });
+}

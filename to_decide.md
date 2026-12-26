@@ -1,0 +1,10 @@
+# Literalo decisions to revisit
+
+- Local single-user access uses a private launch URL and one session per server process. Restarting invalidates old links. Decide how to support additional users and automated authors before network deployment.
+- Project selection matches an exact absolute working directory on a separate Locations line. Newest match wins. Decide whether to resolve symlinks or search parent directories.
+- Latest means creation order. Feature versions and ticket references are free text. Short IDs are display hints. Only discussion-to-ticket links use validated IDs.
+- Ticket moves allow any status transition. Undo creates a compensating revision and refuses to overwrite later edits.
+- Each project, thread or reply can carry one attachment up to 512 KiB. Every refresh loads the full workspace. Inbox history retains earlier content. Decide on retention, pagination, separate file storage and responsive image variants.
+- English is the initial locale. Complete message extraction and translation before adding locales. Public indexing stays disabled for private workspace data.
+- Governance, costs, market data, LLM integrations and signed cross-platform releases remain open.
+- The local build targets the host platform. Bun embeds the Angular browser directory as browser/ and ignores project .env and bunfig.toml files at launch. Use explicit environment variables for PORT and LITERALO_HOME.

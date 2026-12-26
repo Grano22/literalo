@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "projects": {
+    "literalo": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "web",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "polyfills": ["@angular/localize/init"],
+            "browser": "web/main.ts",
+            "index": "web/index.html",
+            "tsConfig": "tsconfig.app.json",
+            "outputPath": "dist",
+            "styles": ["web/style.css"],
+            "optimization": {
+              "styles": { "inlineCritical": false },
+              "scripts": true
+            },
+            "subresourceIntegrity": true,
+            "assets": [{ "glob": "**/*", "input": "public", "output": "/" }]
+          }
+        }
+      }
+    }
+  },
+  "cli": {
+    "analytics": "9a24f6dd-12a4-47e9-ae61-5aa24318835c"
+  }
+}

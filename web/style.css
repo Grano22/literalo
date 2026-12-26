@@ -1,0 +1,374 @@
+@import "tailwindcss" source("./");
+@plugin "@tailwindcss/forms" {
+  strategy: "class";
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f6f7f4;
+  color: #172e2b;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+header,
+nav,
+.heading,
+.tools,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header {
+  background: #fff;
+  border-bottom: 1px solid #dce3db;
+  padding: 18px 5%;
+  gap: 5vw;
+}
+strong {
+  font-size: 23px;
+  letter-spacing: -1px;
+  color: #076658;
+}
+main {
+  width: min(90%, 1480px);
+  margin: 56px auto;
+}
+.heading,
+footer {
+  justify-content: space-between;
+}
+button {
+  font: inherit;
+  border: 1px solid #c0ccc6;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  padding: 9px 14px;
+  max-width: 100%;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:hover:enabled,
+nav button[aria-current] {
+  background: #dfefe6;
+  color: #105348;
+}
+nav button,
+.edit,
+.link {
+  border: none;
+}
+.primary {
+  background: #086658;
+  color: white;
+  padding: 11px 20px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: clamp(30px, 4vw, 48px);
+  letter-spacing: -0.05em;
+}
+h2 {
+  font-size: 21px;
+}
+h3 {
+  font-size: 16px;
+}
+small {
+  display: block;
+  color: #506460;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+.tools {
+  margin: 12px 0 28px;
+}
+.tools input {
+  flex: 1;
+  max-width: 420px;
+  min-width: 150px;
+}
+.empty {
+  text-align: center;
+  border: 1px dashed #b6c8c0;
+  padding: 10vh 20px;
+  border-radius: 14px;
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 18px;
+}
+article {
+  background: white;
+  border: 1px solid #dce3db;
+  border-radius: 14px;
+  padding: 24px;
+  color: inherit;
+  box-shadow: 0 2px 6px #152d2306;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+article p,
+blockquote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.edit {
+  float: right;
+  color: #246858;
+  font-size: 14px;
+  padding: 5px;
+}
+.link {
+  padding: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.board {
+  display: flex;
+  gap: 16px;
+  overflow: auto;
+  padding-bottom: 24px;
+}
+.board section {
+  background: #e8ede8;
+  padding: 14px;
+  border-radius: 14px;
+  flex: 0 0 300px;
+  min-width: 0;
+}
+.board article {
+  padding: 16px;
+}
+article select {
+  margin: 12px 0;
+}
+blockquote {
+  border-left: 3px solid #8cc6ac;
+  margin: 16px 0;
+  padding-left: 14px;
+}
+[role="alert"] {
+  color: #a12718;
+}
+:focus-visible {
+  outline: 3px solid #2372c5;
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  nav {
+    gap: 2px;
+  }
+  nav button {
+    padding: 8px;
+    font-size: 14px;
+  }
+  main {
+    margin-top: 26px;
+  }
+}
+img {
+  display: block;
+  max-width: 100%;
+  max-height: 300px;
+  margin: 12px auto;
+}
+button {
+  overflow-wrap: anywhere;
+}
+h1,
+h2,
+h3,
+strong {
+  font-weight: 700;
+}
+dialog {
+  width: min(94vw, 680px);
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto;
+  border-radius: 20px;
+  color: #18332f;
+  box-shadow:
+    0 28px 90px #061e2640,
+    0 6px 20px #061e261a;
+}
+dialog::backdrop {
+  background: #0b25295c;
+  backdrop-filter: blur(4px);
+}
+dialog form {
+  display: flex;
+  flex-direction: column;
+  max-height: 94dvh;
+}
+.editor-heading,
+footer {
+  padding: 16px clamp(16px, 4vw, 28px);
+  flex: none;
+}
+.editor-heading {
+  border-bottom: 1px solid #e3ebe9;
+}
+.editor-heading h2 {
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+.close-editor {
+  border: none;
+  color: #476360;
+  font: 24px/1 system-ui;
+  padding: 6px 10px;
+}
+.editor-body {
+  padding: 22px clamp(16px, 4vw, 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+label,
+legend {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.required {
+  color: #b32240;
+  font-weight: 750;
+}
+.form-textarea,
+.form-select,
+.form-input,
+input[type="file"] {
+  border: 1px solid #aebfbd;
+  background-color: white;
+  border-radius: 10px;
+  color: #162c30;
+  font: 400 15px/22px system-ui;
+  padding: 10px 13px;
+  box-shadow: 0 1px 3px #153d3710;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+  max-width: 100%;
+}
+label :is(.form-select, .form-textarea, input[type="file"]) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.form-textarea {
+  resize: vertical;
+  min-height: 44px;
+  field-sizing: content;
+  max-height: 36vh;
+}
+.form-textarea:not([rows="1"]) {
+  min-height: 104px;
+}
+.form-textarea::placeholder,
+.form-input::placeholder {
+  color: #627477;
+}
+.form-select {
+  cursor: pointer;
+  padding-right: 40px;
+  background-position: right 12px center;
+}
+.form-select option {
+  background: white;
+  color: #18332f;
+}
+article .form-select {
+  color: #075b50;
+  background-color: #f0faf7;
+  border-color: #95c7bb;
+  font-weight: 600;
+  font-size: 14px;
+}
+:is(.form-select, .form-textarea, .form-input):hover {
+  border-color: #628e86;
+}
+:is(.form-select, .form-textarea, .form-input):focus {
+  outline: none;
+  border-color: #087568;
+  box-shadow: 0 0 0 3px #0f968b30;
+}
+.form-textarea[aria-invalid="true"] {
+  border-color: #b32240;
+}
+.option-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #bfcdca;
+  border-radius: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.option-chip:has(:checked) {
+  background: #effaf7;
+  color: #075b50;
+  border-color: #47978b;
+}
+.form-checkbox {
+  color: #096858;
+  border-radius: 4px;
+}
+input[type="file"] {
+  border-style: dashed;
+  font-size: 14px;
+}
+::file-selector-button {
+  color: #065f54;
+  font-weight: 600;
+  margin-right: 12px;
+  cursor: pointer;
+}
+footer {
+  background: #fafcfb;
+  border-top: 1px solid #e3ebe9;
+  gap: 8px;
+}
+footer button {
+  font-size: 14px;
+}
+footer .primary {
+  padding: 9px 24px;
+}
+.primary:hover:enabled {
+  background: #064c42;
+  color: white;
+}
+@media (max-width: 640px) {
+  .form-input,
+  .form-textarea,
+  .form-select {
+    font-size: 16px;
+  }
+  footer .primary {
+    padding-inline: 16px;
+  }
+}
+.form-textarea[rows="1"] {
+  resize: none;
+}

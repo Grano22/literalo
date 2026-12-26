@@ -1,0 +1,9 @@
+# Literalo specifications
+
+[Product design](../design.md) describes the product direction. Each feature spec records its scope and how to verify it. Use the [template](template.md) for new requests.
+
+| Feature | Status |
+| --- | --- |
+| [001 Local workspace](001-workspace.md) | Implemented baseline |
+| [002 Standalone executable](002-binary.md) | Implemented |
+| [003 Form design](003-forms.md) | Implemented |

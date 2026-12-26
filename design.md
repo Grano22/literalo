@@ -1,0 +1,119 @@
+# Literalo "your product management helper" - Design
+
+## Features
+
+### Projects
+
+### Project Portfolio
+
+#### Project Portfolio Dashboard structure
+
+Accessible from the top menu. The dashboard that provides info about:
+
+- Product
+  * name
+  * description
+  * category
+  * type (open source, properitry internal tool, SAAS, paid app)
+  * license
+  * tags
+  * latest alpha (canary), beta, stable, lts version
+  * logotype
+  * pictures (screenshots, thumbnails)
+  * styleguide (CSS codes in RGBA + hex etc) about the logo, primary, accent etc
+  * brandbook
+  * Project locations (where product project can be open, files)
+    * can be list of repo links like github
+    * can be local computer paths where is stored
+  * Governance summary (if plugin enabled, tbd in future)
+    * Used assets with licenses
+    * Used libraries with licenses
+  * Costs summary (if plugin enabled, tbd in future)
+    * total value of the product in all currencies
+    * budget
+    * total spent time on it and money (tokens in AI, money)
+  * Market summary
+    * TO BE DEFINED SOON
+
+It's default page if embedded binary started in the project dir, if not then `Projects` page.
+
+### Features Portfolio
+
+#### Features Portfolio Dashboard structure
+
+Accessible from the top menu. Grid view of cards, each represents the **feature**, and each one contians:
+
+* Feature name
+* Feature version
+* Feature category
+* Feature tags
+* Since: {{app_version(s)}} or Release planned {{app_version(s)}}
+* Mentioned in: {{ticket_ids..}}
+* Developed in: {{ticket_id}} ({{status: finalized,in_development etc}})
+* Availability: Always, Toggleable, Restricted, A/B Tests (multiple options possible)
+* State: Stable, Experimental,
+
+Default sorting: by latests
+All also all filters
+
+### Tickets
+
+#### Tickets dashboard structure
+
+Accessible from the top menu. It's a dashboards of boards, can be Kanban board with ticket list.
+
+#### Ticket statuses
+
+* Archived (No longer point of interest, but let's keep the data for future),
+* Draft (in this area in could be created from the **discussions** or from the notes by LLM or by the user, ticket that canbe real or end up just ad exportable idea), In Study (ticket has potential to be real, LLm can cocnduct research to find best approaches, materials before starting development, etc),
+* Prepared (Ready for development),
+* Developing (in development),
+* Developed (can be with sublabel: PoC ready, MvP Ready, Spike Ready, MMP (Minimum Marketable Product) / MLP (Minimum Lovable Product), Prototype Ready, Fully Beaked)
+* Testing
+* Review
+* Merged
+* Released
+
+#### Ticket labels
+
+* Shiped: {{release-tag}}
+
+#### Ticket template
+
+```md
+# {{ticket_title}}
+
+## Acceptance criteria
+
+{{acceptance_criteria_bullet_points}}
+
+## Comprehensive description
+
+{{comprehensive_bullet_points}}
+
+## Plan
+
+{{plan_bullet_points}}
+
+## Limitations
+
+### Usage
+
+{{usage_limitations_bullet_points}}
+
+### Platform/Compatibility
+
+{{compatibility_limitations_bullet_points}}
+
+## Tradeoffs
+
+{{tradeiffs_bullet_points}}
+```
+
+#### Ticket info page structure
+
+### Discussions
+
+#### Discussions Dashboard structure
+
+Accessible from the top menu. Looks like a forum, where LLM or user can create **threads**, then comment them and upload even materials and create from it ticket.

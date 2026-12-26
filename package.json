@@ -1,0 +1,45 @@
+{
+  "name": "literalo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "ng build",
+    "start": "npm run build && bun server.ts",
+    "check": "tsc --noEmit",
+    "test": "npm run build && node smoke.mjs"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/localize": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@orpc/client": "^1.17.4",
+    "@orpc/contract": "^1.17.4",
+    "@orpc/server": "^1.17.4",
+    "@types/bun": "^1.5.0",
+    "bun": "^1.5.0",
+    "bunqueue": "^2.10.2",
+    "kysely": "^0.28.21",
+    "kysely-bun-sqlite": "^0.4.0",
+    "prettier": "^3.10.3",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@tailwindcss/forms": "^0.5.11",
+    "@tailwindcss/postcss": "^4.3.5",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
+  },
+  "allowScripts": {
+    "bun": true
+  }
+}

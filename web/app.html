@@ -1,0 +1,348 @@
+<header>
+  <strong>◩ Literalo</strong>
+  <nav aria-label="Workspace">
+    @for (p of pages; track p; let i = $index) {
+      <button
+        [disabled]="i > 0 && !project"
+        [attr.aria-current]="page === i ? 'page' : null"
+        (click)="go(i)"
+      >
+        {{ p }}
+      </button>
+    }
+  </nav>
+</header>
+<main>
+  <p role="alert">{{ store.error() }}</p>
+  @if (ready()) {
+    <div class="heading">
+      <div>
+        <small>{{ page ? project?.title : "WORKSPACE" }}</small>
+        <h1>{{ pages[page] }}</h1>
+      </div>
+      @if (page !== 1) {
+        <button class="primary" (click)="edit()">+ New {{ kind }}</button>
+      }
+    </div>
+    @if (page !== 1) {
+      <div class="tools">
+        @if (undo(); as prior) {
+          @if (page === 3 && prior.parent === selected) {
+            <button [disabled]="saving()" (click)="save(prior)" i18n>
+              Undo move
+            </button>
+          }
+        }
+        @if (page === 2) {
+          <select
+            class="form-select"
+            aria-label="Filter by"
+            [(ngModel)]="filter"
+          >
+            <option value="">All fields</option>
+            @for (f of fields.Feature; track f) {
+              <option>{{ f }}</option>
+            }
+          </select>
+        }
+        <input
+          type="search"
+          class="form-input"
+          aria-label="Search"
+          placeholder="Search…"
+          [(ngModel)]="query"
+        />
+        @if (page === 3) {
+          <button (click)="board = !board">
+            {{ board ? "List view" : "Board view" }}
+          </button>
+        }
+      </div>
+    }
+    @if (!editor.open) {
+      <p role="alert">{{ problem() }}</p>
+    }
+    @let rows = records;
+    @if (!rows.length) {
+      <section class="empty">
+        <h2>
+          {{
+            query ? "No matches" : "No " + pages[page].toLowerCase() + " yet"
+          }}
+        </h2>
+        <p>
+          {{
+            query
+              ? "Try a different search."
+              : page
+                ? "Use the New button to add the
+      first one."
+                : "Create a project to organize features, tickets and
+      discussions."
+          }}
+        </p>
+      </section>
+    } @else if (page === 3 && board) {
+      <div class="board">
+        @for (status of statuses; track status) {
+          @let column = group(rows, status);
+          <section>
+            <h3>{{ status }} · {{ column.length }}</h3>
+            @for (x of column; track x.id) {
+              <ng-container
+                [ngTemplateOutlet]="card"
+                [ngTemplateOutletContext]="{ $implicit: x }"
+              />
+            }
+          </section>
+        }
+      </div>
+    } @else {
+      <div [class.card-grid]="page === 0 || page === 2">
+        @for (x of rows; track x.id) {
+          <ng-container
+            [ngTemplateOutlet]="card"
+            [ngTemplateOutletContext]="{ $implicit: x }"
+          />
+        }
+      </div>
+    }
+  }
+</main>
+<ng-template #card let-x>
+  <article>
+    <button class="edit" (click)="edit(x)" i18n>Edit</button>
+    @if (page === 0) {
+      <h2>
+        <button class="link" (click)="select(x.id)">{{ x.title }} →</button>
+      </h2>
+    } @else {
+      <h2>{{ x.title }}</h2>
+    }
+    @if (page === 3) {
+      <small>#{{ x.id.slice(0, 8) }}</small>
+      <select
+        class="form-select"
+        [attr.aria-label]="'Status of ' + x.title"
+        [disabled]="saving()"
+        [ngModel]="x.data.Status"
+        (ngModelChange)="move(x, $event)"
+      >
+        @for (s of statuses; track s) {
+          <option>{{ s }}</option>
+        }
+      </select>
+      @if (x.source) {
+        <p>Discussion · {{ x.source.slice(0, 8) }}</p>
+      }
+    }
+    @for (f of fields[kind]; track f) {
+      @if (
+        x.data[f] &&
+        f !== "Status" &&
+        (page !== 0 || f === "Description" || f === "Tags")
+      ) {
+        <small>{{ f }}</small>
+        <p>{{ x.data[f] }}</p>
+      }
+    }
+    @if (x.file) {
+      @if (x.file.type.startsWith("image/")) {
+        <img
+          [src]="'data:' + x.file.type + ';base64,' + x.file.content"
+          [alt]="x.file.name"
+        />
+      }
+      <button (click)="download(x.file)">Download {{ x.file.name }}</button>
+    }
+    @if (page === 4) {
+      <small>Thread · {{ x.id.slice(0, 8) }}</small>
+      @for (c of comments(x.id); track c.id) {
+        <blockquote>
+          {{ c.title }}
+          @if (c.file) {
+            <button (click)="download(c.file)">
+              Download {{ c.file.name }}
+            </button>
+          }
+        </blockquote>
+      }
+      <button (click)="edit(undefined, x.id, undefined, 'Comment')" i18n>
+        Reply
+      </button>
+      <button (click)="edit(undefined, selected, x, 'Ticket')" i18n>
+        Create ticket
+      </button>
+    }
+  </article>
+</ng-template>
+<dialog
+  #editor
+  aria-labelledby="dialogTitle"
+  (close)="editorForm.form.markAsUntouched()"
+>
+  <form #editorForm="ngForm" (ngSubmit)="editorForm.valid && save(draft)">
+    @if (draft) {
+      <div class="editor-heading flex items-center gap-3">
+        <svg
+          aria-hidden="true"
+          class="size-10 rounded-xl bg-teal-50 p-2.5 text-teal-800"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M17 3a2.83 2.83 0 0 1 4 4L11 17l-5 1 1-5z"
+          />
+        </svg>
+        <h2 id="dialogTitle">
+          {{ draft.revision ? "Edit" : "New" }} {{ draft.kind }}
+        </h2>
+        <button
+          type="button"
+          class="close-editor ml-auto"
+          aria-label="Close editor"
+          i18n-aria-label
+          (click)="editor.close()"
+          [disabled]="saving()"
+        >
+          ×
+        </button>
+      </div>
+      <div class="editor-body grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+        <label class="col-span-full">
+          {{ draft.kind === "Comment" ? "Comment" : "Name" }}
+          <span class="required" aria-hidden="true">*</span>
+          <textarea
+            class="form-textarea"
+            autofocus
+            required
+            name="title"
+            maxlength="2000"
+            [rows]="draft.kind === 'Comment' ? 4 : 1"
+            [placeholder]="
+              draft.kind === 'Comment'
+                ? 'Write a reply…'
+                : 'Enter a ' + draft.kind.toLowerCase() + ' name'
+            "
+            #title="ngModel"
+            [(ngModel)]="draft.title"
+            [attr.aria-invalid]="title.touched && !draft.title.trim()"
+            aria-describedby="title-error"
+          ></textarea>
+          <span id="title-error" role="alert">
+            @if (title.touched && !draft.title.trim()) {
+              <span i18n>Enter a value to continue.</span>
+            }
+          </span>
+        </label>
+        @for (f of fields[draft.kind]; track f) {
+          @if (f === "Availability") {
+            <fieldset class="col-span-full">
+              <legend>{{ f }}</legend>
+              <div class="mt-2 flex flex-wrap gap-2">
+                @for (a of availability; track a) {
+                  <label class="option-chip"
+                    ><input
+                      class="form-checkbox"
+                      type="checkbox"
+                      [checked]="draft.data[f]?.split(', ')?.includes(a)"
+                      (change)="toggle(a)"
+                    />{{ a }}</label
+                  >
+                }
+              </div>
+            </fieldset>
+          } @else {
+            <label [class.col-span-full]="longFields.has(f)">
+              {{ f }}
+              @if (f === "Status") {
+                <span class="required" aria-hidden="true">*</span>
+              }
+              @if (choices[f]) {
+                <select
+                  class="form-select"
+                  [name]="f"
+                  [required]="f === 'Status'"
+                  [(ngModel)]="draft.data[f]"
+                >
+                  @if (f !== "Status") {
+                    <option [ngValue]="undefined">Unspecified</option>
+                  }
+                  @for (v of choices[f]; track v) {
+                    <option>{{ v }}</option>
+                  }
+                </select>
+              } @else {
+                <textarea
+                  class="form-textarea"
+                  [name]="f"
+                  [rows]="longFields.has(f) ? 3 : 1"
+                  maxlength="12000"
+                  [placeholder]="
+                    f === 'Locations'
+                      ? 'One path or repository URL per line'
+                      : f === 'Tags'
+                        ? 'Separate tags with commas'
+                        : f === 'Description'
+                          ? 'Add a short description…'
+                          : ''
+                  "
+                  [(ngModel)]="draft.data[f]"
+                ></textarea>
+              }
+            </label>
+          }
+        }
+        @if (draft.kind !== "Ticket" && draft.kind !== "Feature") {
+          <label class="col-span-full"
+            >Attachment
+            <span class="text-xs font-normal text-slate-600"
+              >· 512 KiB maximum</span
+            >
+            <input
+              #upload
+              type="file"
+              [accept]="formats.join(',')"
+              (change)="attach(upload)"
+          /></label>
+          @if (draft.file) {
+            <button
+              class="col-span-full"
+              type="button"
+              (click)="draft.file = undefined; upload.value = ''"
+            >
+              Remove {{ draft.file.name }}
+            </button>
+          }
+        }
+        <span class="col-span-full empty:hidden" role="alert">{{
+          problem()
+        }}</span>
+      </div>
+      <footer>
+        <span class="mr-auto text-xs text-slate-600" i18n
+          ><span class="required" aria-hidden="true">*</span> Required</span
+        >
+        <button
+          type="button"
+          (click)="editor.close()"
+          [disabled]="saving()"
+          i18n
+        >
+          Cancel
+        </button>
+        <button
+          class="primary"
+          [disabled]="saving() || !draft.title.trim() || editorForm.invalid"
+          i18n
+        >
+          Save
+        </button>
+      </footer>
+    }
+  </form>
+</dialog>

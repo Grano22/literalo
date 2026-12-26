@@ -1,0 +1,264 @@
+import { NgTemplateOutlet } from "@angular/common";
+import {
+  Component,
+  Injectable,
+  inject,
+  signal,
+  ElementRef,
+  viewChild,
+} from "@angular/core";
+import { bootstrapApplication } from "@angular/platform-browser";
+import { FormsModule } from "@angular/forms";
+import { createORPCClient } from "@orpc/client";
+import { RPCLink } from "@orpc/client/fetch";
+import type { ContractRouterClient } from "@orpc/contract";
+import {
+  contract,
+  formats,
+  fields,
+  availability,
+  choices,
+  statuses,
+  type Item,
+  type Kind,
+} from "../packages/shared";
+
+const client: ContractRouterClient<typeof contract> = createORPCClient(
+  new RPCLink({ url: location.origin + "/rpc" }),
+);
+@Injectable({ providedIn: "root" })
+class Workspace {
+  items = signal<Item[]>([]);
+  error = signal("");
+  sequence = 0;
+  async refresh() {
+    const n = ++this.sequence;
+    const result = await client.list();
+    if (n === this.sequence) this.items.set(result.items);
+    return result.current;
+  }
+  async open() {
+    const token = location.hash.slice(1);
+    if (token) {
+      history.replaceState(null, "", "/");
+      await fetch("/session", { method: "POST", body: token });
+    }
+    const current = await this.refresh();
+    const stream = new EventSource("/events");
+    stream.onmessage = () =>
+      this.refresh()
+        .then(() => this.error.set(""))
+        .catch(() => this.error.set("Refresh failed"));
+    stream.onerror = () => this.error.set("Reconnecting…");
+    return current;
+  }
+}
+@Component({
+  selector: "lit-app",
+  imports: [FormsModule, NgTemplateOutlet],
+  templateUrl: "./app.html",
+})
+class App {
+  store = inject(Workspace);
+  pages = [
+    "Projects",
+    "Project Portfolio",
+    "Features",
+    "Tickets",
+    "Discussions",
+  ];
+  kinds: Kind[] = ["Project", "Project", "Feature", "Ticket", "Discussion"];
+  page = 0;
+  selected = "";
+  ready = signal(false);
+  dialog = viewChild.required<ElementRef<HTMLDialogElement>>("editor");
+  draft!: Item;
+  fields = fields;
+  choices = choices;
+  availability = availability;
+  statuses = statuses;
+  query = "";
+  filter = "";
+  board = true;
+  saving = signal(false);
+  problem = signal("");
+  key = "";
+  previous = "";
+  constructor() {
+    this.store
+      .open()
+      .then((id) => {
+        if (id) this.select(id);
+        this.ready.set(true);
+      })
+      .catch(() =>
+        this.store.error.set(
+          "Open the private link printed by the Literalo server.",
+        ),
+      );
+  }
+  get project() {
+    return this.store.items().find((x) => x.id === this.selected);
+  }
+  get kind() {
+    return this.kinds[this.page];
+  }
+  get records() {
+    return this.store
+      .items()
+      .filter(
+        (x) =>
+          x.kind === this.kind &&
+          (this.page === 1
+            ? x.id === this.selected
+            : x.parent === (this.selected || null) || this.page === 0) &&
+          (this.filter
+            ? x.data[this.filter] || ""
+            : [x.title, x.id, ...Object.values(x.data)].join(" ")
+          )
+            .toLowerCase()
+            .includes(this.query.trim().toLowerCase()),
+      );
+  }
+  group(items: Item[], status: string) {
+    return items.filter((x) => x.data.Status === status);
+  }
+  comments(id: string) {
+    return this.store
+      .items()
+      .filter((x) => x.parent === id)
+      .reverse();
+  }
+  select(id: string) {
+    this.selected = id;
+    this.go(1);
+  }
+  go(i: number) {
+    this.page = i;
+    this.query = this.filter = "";
+  }
+  longFields = new Set([
+    "Description",
+    "Pictures",
+    "Style guide",
+    "Locations",
+    "Acceptance criteria",
+    "Comprehensive description",
+    "Plan",
+    "Usage",
+    "Platform/Compatibility",
+    "Tradeoffs",
+  ]);
+  edit(item?: Item, parent = this.selected, source?: Item, kind = this.kind) {
+    this.problem.set("");
+    this.draft = item
+      ? structuredClone(item)
+      : {
+          id: crypto.randomUUID(),
+          parent: kind === "Project" ? null : parent,
+          kind,
+          title: source?.title || "",
+          revision: 0,
+          data: kind === "Ticket" ? { Status: "Draft" } : {},
+        };
+    if (source) {
+      this.draft.source = source.id;
+      this.draft.data["Comprehensive description"] = [
+        source.data.Description,
+        ...this.comments(source.id).map((x) => x.title),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+    }
+    const dialog = this.dialog().nativeElement;
+    dialog.showModal();
+    requestAnimationFrame(() => {
+      if (!dialog.open) return;
+      dialog.querySelector<HTMLElement>('[name="title"]')?.focus();
+      dialog.querySelector(".editor-body")?.scrollTo(0, 0);
+    });
+  }
+  formats = formats;
+  async attach(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    if (!file) return;
+    const draft = this.draft;
+    if (file.size > 524288 || !formats.some((t) => t === file.type)) {
+      input.value = "";
+      this.problem.set(
+        "Choose a supported image, PDF or text file up to 512 KiB.",
+      );
+      return;
+    }
+    this.problem.set("");
+    const reader = new FileReader();
+    this.saving.set(true);
+    reader.onload = () =>
+      (draft.file = {
+        name: file.name,
+        type: file.type as (typeof formats)[number],
+        content: String(reader.result).split(",")[1],
+      });
+    reader.onerror = () => this.problem.set("Unable to read the file.");
+    reader.onloadend = () => this.saving.set(false);
+    reader.readAsDataURL(file);
+  }
+  download(file: NonNullable<Item["file"]>) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0))], {
+        type: "application/octet-stream",
+      }),
+    );
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  toggle(option: string) {
+    const d = this.draft.data;
+    const next = availability.filter(
+      (x) => !!d.Availability?.split(", ").includes(x) !== (x === option),
+    );
+    if (next.length) d.Availability = next.join(", ");
+    else delete d.Availability;
+  }
+  undo = signal<Item | null>(null);
+  async save(item: Item) {
+    if (this.saving() || !item.title.trim()) return;
+    this.saving.set(true);
+    this.problem.set("");
+    try {
+      const body = JSON.stringify(item);
+      if (this.previous !== body) {
+        this.key = crypto.randomUUID();
+        this.previous = body;
+      }
+      const result = await client.save({ key: this.key, item });
+      await this.store.refresh();
+      if (result !== "saved") {
+        this.problem.set(
+          result === "pending"
+            ? "Still queued. Retry to check."
+            : "Changed elsewhere. Reopen the latest version.",
+        );
+        return;
+      }
+      this.undo.set(null);
+      this.dialog().nativeElement.close();
+      if (item.kind === "Project") this.select(item.id);
+      if (item.kind === "Ticket" && this.page === 4) this.go(3);
+      return true;
+    } catch {
+      this.problem.set(
+        "Could not confirm save. Check the fields and connection, then retry.",
+      );
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  async move(x: Item, status: string) {
+    if (await this.save({ ...x, data: { ...x.data, Status: status } }))
+      this.undo.set({ ...x, revision: x.revision + 1 });
+  }
+}
+bootstrapApplication(App);

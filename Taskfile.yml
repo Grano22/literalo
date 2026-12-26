@@ -1,0 +1,22 @@
+version: '3'
+
+tasks:
+  create:binary:
+    desc: Build the standalone Literalo executable for this machine
+    preconditions:
+      - sh: test -x node_modules/.bin/bun
+        msg: Run npm ci to install the local build tools.
+    cmds:
+      - npm run check
+      - npm run build
+      - >-
+        node_modules/.bin/bun build server.ts --compile
+        --asset=dist/browser
+        --no-compile-autoload-dotenv --no-compile-autoload-bunfig
+        --outfile=bin/literalo
+
+  test:binary:
+    desc: Build and exercise an isolated copy of the executable in Chrome
+    cmds:
+      - task: create:binary
+      - node smoke.mjs bin/literalo
