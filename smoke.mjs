@@ -33,8 +33,9 @@ async function start(env = {}) {
       LITERALO_SYNC_FILE: "",
       ...env,
     },
-    stdio: ["ignore", "pipe", "inherit"],
+    stdio: ["ignore", "pipe", "pipe"],
   });
+  server.stderr.pipe(process.stderr, { end: false });
   const [data] = await Promise.race([
     once(server.stdout, "data"),
     once(server, "exit").then(() => {
@@ -45,7 +46,8 @@ async function start(env = {}) {
 }
 async function stop() {
   if (server?.exitCode === null && !server.signalCode) {
-    const done = once(server, "exit");
+    // Closes after the recovery helper finished too.
+    const done = once(server, "close");
     server.kill();
     await done;
   }
@@ -132,23 +134,25 @@ try {
       await avatar.evaluate((e) => e.decode().then(() => e.naturalWidth)),
       256,
     );
-    await p.getByText("Service accounts", { exact: true }).waitFor();
+    assert.equal(await p.locator("lit-service-accounts").count(), 0);
     assert.equal(await p.locator("lit-sync-settings").count(), 0);
     assert.equal(await p.locator("lit-email-settings").count(), 0);
     await click("Back to workspace");
     await p.locator("header img.avatar").waitFor();
-    await click("Admin settings");
-    const adminTab = (name) => p.getByRole("tab", { name, exact: true });
+    await click("Settings");
+    const settingsTab = (name) => p.getByRole("tab", { name, exact: true });
     const panel = p.getByRole("tabpanel");
+    await panel.getByLabel("Ticket Read", { exact: true }).waitFor();
+    await settingsTab("Service accounts").press("ArrowDown");
     await panel.getByRole("button", { name: "Save email settings" }).waitFor();
     assert.equal(await panel.count(), 1);
     assert.equal(await p.getByRole("heading", { name: "Passkeys" }).count(), 0);
-    await adminTab("Email delivery").press("ArrowDown");
+    await settingsTab("Email delivery").press("ArrowDown");
     await p
       .getByRole("tab", { name: "Email outbox", exact: true, selected: true })
       .waitFor();
     await panel.getByText("Awaiting retry", { exact: true }).waitFor();
-    await adminTab("External sync").click();
+    await settingsTab("External sync").click();
     await panel
       .getByText("No connection test recorded.", { exact: true })
       .waitFor();
@@ -386,12 +390,23 @@ try {
       }),
     );
     await p.goto(await start({ LITERALO_SYNC_FILE: settingsFile }));
-    await click("Admin settings");
+    await click("Settings");
+    await panel.getByLabel("Name", { exact: true }).fill("Assistant");
+    await panel.getByLabel("All projects, including future projects").check();
+    await panel.getByLabel("Ticket Read", { exact: true }).check();
+    await click("Create service account");
+    await panel.getByLabel(/Copy this token now/).waitFor();
+    await panel.getByRole("button", { name: "Revoke" }).waitFor();
+    await panel.getByLabel(/Copy this token now/).evaluate((e) => {
+      e.value = "hidden";
+    });
+    await shot("service-accounts");
+    await settingsTab("Email delivery").click();
     await shot("email");
-    await adminTab("Email outbox").click();
+    await settingsTab("Email outbox").click();
     await panel.getByText("Awaiting retry", { exact: true }).waitFor();
     await shot("outbox");
-    await adminTab("External sync").click();
+    await settingsTab("External sync").click();
     await panel.getByText("from-file", { exact: true }).waitFor();
     await panel.getByText("Source · Server settings file").waitFor();
     await panel.getByText(/come from the server settings file/).waitFor();
@@ -407,13 +422,12 @@ try {
       await p.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
-      "admin settings fit a phone",
+      "settings fit a phone",
     );
     await shot("phone");
     await p.setViewportSize({ width: 1280, height: 800 });
     await click("Account settings for Administrator");
-    await p.getByText("Service accounts", { exact: true }).click();
-    await p.getByLabel("Ticket Read", { exact: true }).check();
+    await p.getByRole("heading", { name: "Passkeys" }).waitFor();
     await shot("user");
     console.log("passed");
   } catch (e) {

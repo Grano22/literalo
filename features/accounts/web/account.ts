@@ -37,7 +37,7 @@ const headings = {
   forgot: $localize`Request password reset`,
   reset: $localize`Reset password`,
   settings: $localize`Account settings`,
-  admin: $localize`Admin settings`,
+  preferences: $localize`Settings`,
   change: $localize`Change password`,
 };
 type Screen = keyof typeof headings;

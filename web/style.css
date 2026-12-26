@@ -858,6 +858,20 @@ footer .primary {
   width: 100%;
   margin-top: 6px;
 }
+.settings-card form > * + *,
+.settings-card form ~ * {
+  margin-top: 18px;
+}
+.settings-card :is(form > label, form ~ label) {
+  display: block;
+}
+.settings-card .asset-row strong {
+  font-size: 16px;
+  letter-spacing: normal;
+}
+.settings-card .asset-row button {
+  font-size: 14px;
+}
 .settings-list dt,
 .settings-stats dt {
   color: #506460;

@@ -1,4 +1,4 @@
-import { AdminSettings } from "./admin-settings";
+import { Settings } from "./settings";
 import { ServiceAccounts } from "../../mcp/web";
 import { Workspace, client, type OwnerAccount } from "./workspace";
 import {
@@ -52,7 +52,7 @@ import {
 @Component({
   selector: "lit-app",
   imports: [
-    AdminSettings,
+    Settings,
     EmailSettings,
     EmailOutbox,
     AccountSync,

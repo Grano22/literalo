@@ -21,7 +21,8 @@ Agents such as Claude Code, Codex, Gemini CLI and Cursor should start working wi
 
 Settings
 
-- [ ] Admin settings has an Agents tab. Self-registration is off by default, or on with approval.
+- [ ] Agent self-registration is a tab on the Settings page, next to Service accounts. Nothing about agents appears in the user's own section.
+- [ ] The administrator turns self-registration on with approval. It is off by default.
 - [ ] The tab sets the default permissions, project access and lifetime for approved agents, with the same choices as service accounts.
 
 Sign-in, for harnesses with OAuth
@@ -56,6 +57,7 @@ Accounts
 - Agents extend the existing service accounts, so permissions, expiry, revocation and sync stay in one place.
 - The agent name is declared by the agent. It tells agents apart but does not protect them from each other when they share a token. Separate tokens do.
 - OAuth sign-ins stay on their installation, because the login belongs to one local address.
+- Open: should Settings also get a Users tab, where the administrator lists, blocks and removes people?
 - Open: do agents work in the workspace of the person who approved them, or in their own?
 - Open: may members approve agents and create tokens for their own workspace, or only the administrator?
 

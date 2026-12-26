@@ -356,14 +356,14 @@
         <source>Account settings</source>
       </segment>
     </unit>
-    <unit id="6640074243271091368">
+    <unit id="4930506384627295710">
       <notes>
         <note category="location">features/accounts/web/account.ts:40</note>
-        <note category="location">features/workspace/web/admin-settings.ts:30,34</note>
-        <note category="location">features/workspace/web/admin-settings.ts:38,42</note>
+        <note category="location">features/workspace/web/settings.ts:46,50</note>
+        <note category="location">features/workspace/web/settings.ts:54,58</note>
       </notes>
       <segment>
-        <source>Admin settings</source>
+        <source>Settings</source>
       </segment>
     </unit>
     <unit id="2255174865962837837">
@@ -521,7 +521,7 @@
     <unit id="7324389505865964908">
       <notes>
         <note category="location">features/accounts/web/email-settings.ts:40,41</note>
-        <note category="location">features/workspace/web/admin-settings.ts:12</note>
+        <note category="location">features/workspace/web/settings.ts:26</note>
       </notes>
       <segment>
         <source>Email outbox</source>
@@ -618,7 +618,7 @@
     <unit id="4919637716121608426">
       <notes>
         <note category="location">features/accounts/web/email-settings.ts:109,110</note>
-        <note category="location">features/workspace/web/admin-settings.ts:7</note>
+        <note category="location">features/workspace/web/settings.ts:20</note>
       </notes>
       <segment>
         <source>Email delivery</source>
@@ -832,15 +832,24 @@
     </unit>
     <unit id="517565553858035199">
       <notes>
-        <note category="location">features/mcp/web/index.ts:19,22</note>
+        <note category="location">features/mcp/web/index.ts:21,22</note>
+        <note category="location">features/workspace/web/settings.ts:14</note>
       </notes>
       <segment>
         <source>Service accounts</source>
       </segment>
     </unit>
+    <unit id="3133634898051360658">
+      <notes>
+        <note category="location">features/mcp/web/index.ts:22,26</note>
+      </notes>
+      <segment>
+        <source>Let assistants work in your workspace through MCP.</source>
+      </segment>
+    </unit>
     <unit id="8471988459821146966">
       <notes>
-        <note category="location">features/mcp/web/index.ts:22,25</note>
+        <note category="location">features/mcp/web/index.ts:27,30</note>
       </notes>
       <segment>
         <source>MCP endpoint</source>
@@ -848,7 +857,7 @@
     </unit>
     <unit id="8953033926734869941">
       <notes>
-        <note category="location">features/mcp/web/index.ts:27,30</note>
+        <note category="location">features/mcp/web/index.ts:32,35</note>
         <note category="location">features/workspace/web/app.html:416,419</note>
         <note category="location">features/workspace/web/app.html:493,494</note>
       </notes>
@@ -858,7 +867,7 @@
     </unit>
     <unit id="5283848984254800018">
       <notes>
-        <note category="location">features/mcp/web/index.ts:33,36</note>
+        <note category="location">features/mcp/web/index.ts:38,41</note>
       </notes>
       <segment>
         <source>Ticket assistant</source>
@@ -866,7 +875,7 @@
     </unit>
     <unit id="3194411015159223324">
       <notes>
-        <note category="location">features/mcp/web/index.ts:37,39</note>
+        <note category="location">features/mcp/web/index.ts:42,44</note>
       </notes>
       <segment>
         <source>Project access</source>
@@ -874,7 +883,7 @@
     </unit>
     <unit id="7697825774317998811">
       <notes>
-        <note category="location">features/mcp/web/index.ts:46,49</note>
+        <note category="location">features/mcp/web/index.ts:51,54</note>
       </notes>
       <segment>
         <source>All projects, including future projects</source>
@@ -882,7 +891,7 @@
     </unit>
     <unit id="7314814725704332646">
       <notes>
-        <note category="location">features/mcp/web/index.ts:62,64</note>
+        <note category="location">features/mcp/web/index.ts:67,69</note>
       </notes>
       <segment>
         <source>Permissions</source>
@@ -890,7 +899,7 @@
     </unit>
     <unit id="2320774973921800422">
       <notes>
-        <note category="location">features/mcp/web/index.ts:85,88</note>
+        <note category="location">features/mcp/web/index.ts:90,93</note>
       </notes>
       <segment>
         <source>Expires in days</source>
@@ -898,7 +907,7 @@
     </unit>
     <unit id="4022991066353475675">
       <notes>
-        <note category="location">features/mcp/web/index.ts:96,100</note>
+        <note category="location">features/mcp/web/index.ts:101,105</note>
       </notes>
       <segment>
         <source> Create service account </source>
@@ -906,7 +915,7 @@
     </unit>
     <unit id="5555231987186263716">
       <notes>
-        <note category="location">features/mcp/web/index.ts:102,105</note>
+        <note category="location">features/mcp/web/index.ts:107,110</note>
       </notes>
       <segment>
         <source>Copy this token now. It is shown once.</source>
@@ -914,7 +923,7 @@
     </unit>
     <unit id="6425467213960794982">
       <notes>
-        <note category="location">features/mcp/web/index.ts:119,121</note>
+        <note category="location">features/mcp/web/index.ts:124,126</note>
       </notes>
       <segment>
         <source>All projects</source>
@@ -922,7 +931,7 @@
     </unit>
     <unit id="1546477811827983412">
       <notes>
-        <note category="location">features/mcp/web/index.ts:122,124</note>
+        <note category="location">features/mcp/web/index.ts:127,129</note>
       </notes>
       <segment>
         <source>Selected projects: <ph id="0" equiv="INTERPOLATION" disp="{{ account.projects.length }}"/></source>
@@ -930,7 +939,7 @@
     </unit>
     <unit id="4146411457225714951">
       <notes>
-        <note category="location">features/mcp/web/index.ts:128,129</note>
+        <note category="location">features/mcp/web/index.ts:133,134</note>
       </notes>
       <segment>
         <source>Expires <ph id="0" equiv="INTERPOLATION" disp="{{ expiry(account.expires) }}"/></source>
@@ -938,7 +947,7 @@
     </unit>
     <unit id="2438803034455350509">
       <notes>
-        <note category="location">features/mcp/web/index.ts:138,143</note>
+        <note category="location">features/mcp/web/index.ts:143,148</note>
       </notes>
       <segment>
         <source> Revoke </source>
@@ -946,7 +955,7 @@
     </unit>
     <unit id="2327592562693301723">
       <notes>
-        <note category="location">features/mcp/web/index.ts:149</note>
+        <note category="location">features/mcp/web/index.ts:154</note>
       </notes>
       <segment>
         <source>Read</source>
@@ -954,7 +963,7 @@
     </unit>
     <unit id="2603482535677312633">
       <notes>
-        <note category="location">features/mcp/web/index.ts:150</note>
+        <note category="location">features/mcp/web/index.ts:155</note>
       </notes>
       <segment>
         <source>Write</source>
@@ -962,7 +971,7 @@
     </unit>
     <unit id="8117668572148231876">
       <notes>
-        <note category="location">features/mcp/web/index.ts:153</note>
+        <note category="location">features/mcp/web/index.ts:158</note>
       </notes>
       <segment>
         <source>Project</source>
@@ -970,7 +979,7 @@
     </unit>
     <unit id="1384194580053922814">
       <notes>
-        <note category="location">features/mcp/web/index.ts:154</note>
+        <note category="location">features/mcp/web/index.ts:159</note>
       </notes>
       <segment>
         <source>Feature</source>
@@ -978,7 +987,7 @@
     </unit>
     <unit id="2097731515016603806">
       <notes>
-        <note category="location">features/mcp/web/index.ts:155</note>
+        <note category="location">features/mcp/web/index.ts:160</note>
       </notes>
       <segment>
         <source>Ticket</source>
@@ -986,7 +995,7 @@
     </unit>
     <unit id="6160972322896689559">
       <notes>
-        <note category="location">features/mcp/web/index.ts:156</note>
+        <note category="location">features/mcp/web/index.ts:161</note>
       </notes>
       <segment>
         <source>Discussion</source>
@@ -994,7 +1003,7 @@
     </unit>
     <unit id="2662644497259948010">
       <notes>
-        <note category="location">features/mcp/web/index.ts:157</note>
+        <note category="location">features/mcp/web/index.ts:162</note>
         <note category="location">features/workspace/web/app.html:414,416</note>
       </notes>
       <segment>
@@ -1003,7 +1012,7 @@
     </unit>
     <unit id="324100245363512187">
       <notes>
-        <note category="location">features/mcp/web/index.ts:173</note>
+        <note category="location">features/mcp/web/index.ts:181</note>
       </notes>
       <segment>
         <source>Could not load service accounts.</source>
@@ -1011,48 +1020,31 @@
     </unit>
     <unit id="2963716700788831025">
       <notes>
-        <note category="location">features/mcp/web/index.ts:205</note>
+        <note category="location">features/mcp/web/index.ts:213</note>
       </notes>
       <segment>
         <source>Could not save. Check the selected projects and permissions.</source>
       </segment>
     </unit>
-    <unit id="4437286134502392547">
-      <notes>
-        <note category="location">features/workspace/web/admin-settings.ts:17</note>
-        <note category="location">features/workspace/web/sync-settings.ts:50,51</note>
-      </notes>
-      <segment>
-        <source>External sync</source>
-      </segment>
-    </unit>
-    <unit id="3212962280259634521">
-      <notes>
-        <note category="location">features/workspace/web/admin-settings.ts:29,32</note>
-      </notes>
-      <segment>
-        <source>SERVER</source>
-      </segment>
-    </unit>
     <unit id="2244471832629453998">
       <notes>
-        <note category="location">features/workspace/web/app.html:14,16</note>
+        <note category="location">features/workspace/web/app.html:9,11</note>
       </notes>
       <segment>
         <source>Workspace</source>
       </segment>
     </unit>
-    <unit id="4902835883219281016">
+    <unit id="4426319772533875265">
       <notes>
-        <note category="location">features/workspace/web/app.html:35,38</note>
+        <note category="location">features/workspace/web/app.html:29,31</note>
       </notes>
       <segment>
-        <source> Admin settings </source>
+        <source> Settings </source>
       </segment>
     </unit>
     <unit id="6056865294998359785">
       <notes>
-        <note category="location">features/workspace/web/app.html:57,60</note>
+        <note category="location">features/workspace/web/app.html:50,53</note>
       </notes>
       <segment>
         <source>Account settings for </source>
@@ -1061,6 +1053,7 @@
     <unit id="1763574177584801599">
       <notes>
         <note category="location">features/workspace/web/app.html:79,82</note>
+        <note category="location">features/workspace/web/settings.ts:45,49</note>
       </notes>
       <segment>
         <source>WORKSPACE</source>
@@ -2490,6 +2483,15 @@
       </notes>
       <segment>
         <source>Could not read the selected files.</source>
+      </segment>
+    </unit>
+    <unit id="4437286134502392547">
+      <notes>
+        <note category="location">features/workspace/web/settings.ts:32</note>
+        <note category="location">features/workspace/web/sync-settings.ts:50,51</note>
+      </notes>
+      <segment>
+        <source>External sync</source>
       </segment>
     </unit>
     <unit id="8992448193942907209">

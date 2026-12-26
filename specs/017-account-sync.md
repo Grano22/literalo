@@ -13,7 +13,7 @@ Sync accounts through the external database, including passkeys and other sign-i
 - [x] Account records are encrypted and authenticated before they leave the installation. A wrong key stops the first start with a clear message.
 - [x] Removing a passkey or revoking a service account cannot be undone by a stale replica. A replicated password change ends that user's sessions on the other installations.
 - [x] Replication sends no duplicate account emails.
-- [x] Two installations with different administrators are not merged. Admin settings shows the reason.
+- [x] Two installations with different administrators are not merged. Settings shows the reason.
 - [x] Users can upload, replace and remove an avatar in Account settings. The header shows it.
 
 ## Decisions
@@ -28,7 +28,7 @@ Sync accounts through the external database, including passkeys and other sign-i
 
 - The key cannot be rotated in place. Use a new namespace with a new key.
 - Passkeys work on another computer only when the passkey itself is available there, for example through a synced password manager.
-- If the same email registers separately on two installations before they sync, each keeps its own account. Admin settings counts these.
+- If the same email registers separately on two installations before they sync, each keeps its own account. Settings counts these.
 - Resolving concurrent edits by time assumes reasonably accurate clocks.
 
 ## Verification

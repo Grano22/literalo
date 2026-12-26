@@ -57,7 +57,7 @@ Mark template text with `i18n` and strings in code with `$localize`. `npm run ch
 
 ## MCP and service accounts
 
-Click your name in the header, open **Service accounts**, name the credential, pick the projects and check each read or write permission it needs. Copy the token when it appears. Tokens expire after 30 days by default and can be revoked from the same screen. Choosing all projects includes future projects and permits project creation when Project write is enabled.
+Open **Settings → Service accounts**, name the credential, pick the projects and check each read or write permission it needs. Copy the token when it appears. Tokens expire after 30 days by default and can be revoked from the same screen. Choosing all projects includes future projects and permits project creation when Project write is enabled.
 
 The server prints its MCP address at startup. Connect your MCP client using Streamable HTTP at `http://localhost:4310/mcp` and set the `Authorization` header to `Bearer <token>`. Use your running port, such as 4312 for `task dev`. Keep the token in the client's secret store or environment.
 
@@ -79,7 +79,7 @@ For local integration testing, run `task test:sync` with Docker Compose and AWS 
 
 ### Account sync
 
-Add `accountsKey` to the `global` target to sync verified users, passwords, passkeys, linked providers, service accounts and avatars. Records are encrypted with this key before they leave the installation. Use the same key, database and namespace everywhere, and store the key safely. `task shared` adds one to `../literalo-shared/sync.settings.json` when it is missing. You can also generate one in **Admin settings → External sync**, or run:
+Add `accountsKey` to the `global` target to sync verified users, passwords, passkeys, linked providers, service accounts and avatars. Records are encrypted with this key before they leave the installation. Use the same key, database and namespace everywhere, and store the key safely. `task shared` adds one to `../literalo-shared/sync.settings.json` when it is missing. You can also generate one in **Settings → External sync**, or run:
 
 ```sh
 openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
@@ -102,9 +102,9 @@ Recovery files contain password hashes and settings with secrets. Only your syst
 
 ## Administrator settings
 
-Open **Admin settings → External sync** to edit the global default or a project override. When `LITERALO_SYNC_FILE` is set, the file controls these settings and the page shows them read-only. Edit the file and restart to change them. Without a file, saved values take precedence for that scope and Reset returns it to server defaults. The form shows the latest PostgreSQL and S3 connection test with its timestamp. The S3 probe requires bucket listing access.
+Open **Settings → External sync** to edit the global default or a project override. When `LITERALO_SYNC_FILE` is set, the file controls these settings and the page shows them read-only. Edit the file and restart to change them. Without a file, saved values take precedence for that scope and Reset returns it to server defaults. The form shows the latest PostgreSQL and S3 connection test with its timestamp. The S3 probe requires bucket listing access.
 
-Open **Admin settings → Email delivery** to choose SMTP, development Mailpit or disabled delivery. SMTP tests verify the connection and credentials without delivering a message. The form shows the latest test. The **Email outbox** tab shows a refreshable summary, including deferred jobs and retry timing.
+Open **Settings → Email delivery** to choose SMTP, development Mailpit or disabled delivery. SMTP tests verify the connection and credentials without delivering a message. The form shows the latest test. The **Email outbox** tab shows a refreshable summary, including deferred jobs and retry timing.
 
 Saved settings apply on restart. Leave secret fields blank to retain existing credentials. Server settings and test results are stored in the local SQLite databases. Protect the data directory and backups as you would the original settings file.
 

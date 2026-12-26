@@ -15,8 +15,13 @@ type Management = {
 @Component({
   selector: "lit-service-accounts",
   template: `
-    <details class="mt-4" (toggle)="load()">
-      <summary i18n>Service accounts</summary>
+    <section class="settings-card">
+      <div class="settings-title">
+        <div>
+          <h2 i18n>Service accounts</h2>
+          <p i18n>Let assistants work in your workspace through MCP.</p>
+        </div>
+      </div>
       @if (data(); as setup) {
         <p>
           <ng-container i18n>MCP endpoint</ng-container>&ngsp;
@@ -141,7 +146,7 @@ type Management = {
         }
       }
       <p role="alert">{{ error() }}</p>
-    </details>
+    </section>
   `,
 })
 export class ServiceAccounts {
@@ -161,6 +166,9 @@ export class ServiceAccounts {
   token = signal("");
   busy = signal(false);
   error = signal("");
+  constructor() {
+    void this.load();
+  }
   expiry(seconds: number) {
     return new Date(seconds * 1000).toLocaleDateString();
   }

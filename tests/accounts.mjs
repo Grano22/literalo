@@ -85,10 +85,14 @@ const signIn = async (password) => {
   await fill("Password *", password);
   await click("Sign in");
   await p.getByRole("button", { name: accountButton, exact: true }).waitFor();
-  assert.equal(
-    await p.getByRole("button", { name: "Admin settings" }).count(),
-    0,
+  await click("Settings");
+  await p.getByLabel("Ticket Read", { exact: true }).waitFor();
+  assert.deepEqual(
+    (await p.getByRole("tab").allInnerTexts()).map((name) => name.trim()),
+    ["Service accounts"],
   );
+  assert.equal(await p.locator("lit-email-settings").count(), 0);
+  await click("Projects");
 };
 try {
   const legacy = new DatabaseSync(join(home, "workspace.sqlite"));

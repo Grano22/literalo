@@ -20,6 +20,10 @@ Each project may have an Owner selected from verified workspace accounts. The pr
 
 Users can upload an avatar. With an account sync key, users, passwords, passkeys, service accounts and avatars are shared between installations through the external database.
 
+### Settings
+
+A Settings page with tabs holds everything about managing access and the server: service accounts for every user, and email and sync for the administrator. Agent self-registration belongs there too. The user's own page holds only the profile, passkeys, password and sign-out.
+
 ### Resilience
 
 Literalo stays available when a client floods it, and a crash loses no saved change. After an unexpected end it offers to recover unsynced changes, or everything when no external database is set up.
