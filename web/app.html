@@ -21,7 +21,20 @@
         <h1>{{ pages[page] }}</h1>
       </div>
       @if (page !== 1) {
-        <button class="primary" (click)="edit()">+ New {{ kind }}</button>
+        <button class="primary create-button" (click)="edit()">
+          <svg
+            aria-hidden="true"
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          >
+            <path d="M12 4v16M4 12h16" /></svg
+          ><span class="sr-only">+ </span>New {{ kind }}
+        </button>
       }
     </div>
     @if (page !== 1) {
@@ -41,7 +54,21 @@
           >
             <option value="">All fields</option>
             @for (f of fields.Feature; track f) {
-              <option>{{ f }}</option>
+              <option [value]="f">
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.9"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path [attr.d]="optionIcon(f, $index)" /></svg
+                >{{ f }}
+              </option>
             }
           </select>
         }
@@ -129,7 +156,21 @@
         (ngModelChange)="move(x, $event)"
       >
         @for (s of statuses; track s) {
-          <option>{{ s }}</option>
+          <option [value]="s">
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path [attr.d]="optionIcon(s, $index)" /></svg
+            >{{ s }}
+          </option>
         }
       </select>
       @if (x.source) {
@@ -273,7 +314,21 @@
                     <option [ngValue]="undefined">Unspecified</option>
                   }
                   @for (v of choices[f]; track v) {
-                    <option>{{ v }}</option>
+                    <option [value]="v">
+                      <svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.9"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path [attr.d]="optionIcon(v, $index)" /></svg
+                      >{{ v }}
+                    </option>
                   }
                 </select>
               } @else {
@@ -282,15 +337,7 @@
                   [name]="f"
                   [rows]="longFields.has(f) ? 3 : 1"
                   maxlength="12000"
-                  [placeholder]="
-                    f === 'Locations'
-                      ? 'One path or repository URL per line'
-                      : f === 'Tags'
-                        ? 'Separate tags with commas'
-                        : f === 'Description'
-                          ? 'Add a short description…'
-                          : ''
-                  "
+                  [placeholder]="examples[f] || 'Separate tags with commas'"
                   [(ngModel)]="draft.data[f]"
                 ></textarea>
               }

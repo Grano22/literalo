@@ -1,3 +1,4 @@
+import { examples, optionIcon } from "./editor";
 import { NgTemplateOutlet } from "@angular/common";
 import {
   Component,
@@ -75,6 +76,8 @@ class App {
   draft!: Item;
   fields = fields;
   choices = choices;
+  examples = examples;
+  optionIcon = optionIcon;
   availability = availability;
   statuses = statuses;
   query = "";

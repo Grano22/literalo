@@ -372,3 +372,71 @@ footer .primary {
 .form-textarea[rows="1"] {
   resize: none;
 }
+.create-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 22px;
+}
+.create-button svg {
+  flex: none;
+}
+@supports (appearance: base-select) {
+  .form-select,
+  .form-select::picker(select) {
+    appearance: base-select;
+  }
+  .form-select::picker-icon {
+    display: none;
+  }
+  .form-select::picker(select) {
+    background: white;
+    border: 1px solid #d5e0df;
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow:
+      0 12px 36px #163c3826,
+      0 2px 6px #163c3810;
+    margin-block: 5px;
+    max-height: min(350px, 48vh);
+    min-width: anchor-size(width);
+    overscroll-behavior: contain;
+  }
+  .form-select option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font: 500 14px/22px system-ui;
+    cursor: pointer;
+  }
+  .form-select option svg {
+    color: #087663;
+  }
+  .form-select option:nth-child(5n + 2) svg {
+    color: #6550b8;
+  }
+  .form-select option:nth-child(5n + 3) svg {
+    color: #2167b2;
+  }
+  .form-select option:nth-child(5n + 4) svg {
+    color: #b45309;
+  }
+  .form-select option:nth-child(5n + 5) svg {
+    color: #be3665;
+  }
+  .form-select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: #086658;
+  }
+  .form-select option:checked {
+    background: #e5f6ef;
+    color: #075b50;
+  }
+  .form-select option:is(:hover, :focus-visible) {
+    background: #edf1f8;
+    outline: none;
+  }
+}
