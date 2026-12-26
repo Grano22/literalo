@@ -1,35 +1,9 @@
 import { SQL, S3Client } from "bun";
 import type { Database } from "bun:sqlite";
-import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { z } from "zod";
+import type { SyncConfig, SyncTarget } from "./sync-settings";
 import { item, maxFileSize, type Item } from "../../../packages/shared";
 
-const targetSchema = z.object({
-  database: z
-    .url()
-    .refine((value) =>
-      ["postgres:", "postgresql:"].includes(new URL(value).protocol),
-    ),
-  namespace: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),
-  s3: z
-    .object({
-      endpoint: z
-        .url()
-        .refine((value) =>
-          ["http:", "https:"].includes(new URL(value).protocol),
-        ),
-      bucket: z.string().min(1),
-      region: z.string().default("us-east-1"),
-      accessKeyId: z.string().min(1),
-      secretAccessKey: z.string().min(1),
-    })
-    .optional(),
-});
-const configSchema = z.object({
-  global: targetSchema.optional(),
-  projects: z.record(z.uuid(), targetSchema).default({}),
-});
 type Target = ReturnType<typeof connect>;
 type LocalRow = { id: string; body: string };
 type Pending = LocalRow & { key: string; project: string };
@@ -37,7 +11,7 @@ type RemoteRow = { seq: string; op: string; project: string; body: string };
 const hash = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
 
-function connect(config: z.output<typeof targetSchema>, project?: string) {
+function connect(config: SyncTarget, project?: string) {
   const sql = new SQL(config.database, {
     max: 2,
     connectionTimeout: 5,
@@ -99,11 +73,8 @@ export function workspaceSync(
   db: Database,
   owner: string,
   changed: () => void,
+  config: SyncConfig,
 ) {
-  const file = process.env.LITERALO_SYNC_FILE;
-  const raw = file ? readFileSync(file, "utf8") : process.env.LITERALO_SYNC;
-  if (!raw) return;
-  const config = configSchema.parse(JSON.parse(raw));
   const targets = new Map(
     Object.entries(config.projects).map(([id, value]) => [
       id,

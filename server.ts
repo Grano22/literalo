@@ -40,6 +40,12 @@ async function serve(req: Request) {
   )
     return new Response(null, { status: 403 });
   if (path === "/mcp") return mcp.fetch(req);
+  if (path === "/sync-settings") {
+    const user = await identity.session(req);
+    return user
+      ? workspaces.syncSettings(req, user.id)
+      : new Response(null, { status: 401 });
+  }
   if (path === "/service-accounts") {
     const user = await identity.session(req);
     if (!user) return new Response(null, { status: 401 });

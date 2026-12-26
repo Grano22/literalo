@@ -1,3 +1,4 @@
+import { SyncSettings } from "./sync-settings";
 import { ServiceAccounts } from "../../mcp/web";
 import { Workspace, client, type OwnerAccount } from "./workspace";
 import { Account, AccountPanel } from "../../accounts/web";
@@ -34,6 +35,7 @@ import {
 @Component({
   selector: "lit-app",
   imports: [
+    SyncSettings,
     ServiceAccounts,
     AccountPanel,
     FormField,

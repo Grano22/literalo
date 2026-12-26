@@ -87,6 +87,10 @@ async function replica(port, name, existingCookie) {
   return {
     child,
     cookies,
+    settings: () =>
+      fetch(origin + "/sync-settings", { headers: { cookie: cookies } }),
+    editSettings: (data) => post("/sync-settings", data),
+    anonymousSettings: () => fetch(origin + "/sync-settings"),
     list: async () => (await (await post("/rpc/list", {})).json()).json.items,
     save: async (item) =>
       (
@@ -167,18 +171,64 @@ try {
       x.id === project && x.title === "Edited in east" && x.storage === "both",
   );
   await waitFor(east, (x) => x.id === globalProject && x.storage === "both");
+  assert.equal((await east.anonymousSettings()).status, 401);
+  const scope = project;
+  const draft = {
+    scope,
+    namespace: target.namespace + "-edited",
+    database: "",
+    s3: { ...target.s3, secretAccessKey: "" },
+  };
+  const tested = await (
+    await east.editSettings({ ...draft, action: "test" })
+  ).json();
+  const testedTarget = tested.targets.find((entry) => entry.scope === scope);
+  assert.ok(testedTarget.lastTest.database && testedTarget.lastTest.s3);
+  assert.ok(!testedTarget.lastTest.matchesSaved);
+  assert.ok(testedTarget.lastTest.testedAt);
+  assert.ok(!JSON.stringify(tested).includes(global.s3.secretAccessKey));
+  assert.ok(!JSON.stringify(tested).includes("literalo-dev@"));
+  const saved = await (
+    await east.editSettings({ ...draft, action: "save" })
+  ).json();
+  assert.ok(
+    saved.restartRequired &&
+      saved.targets.find((entry) => entry.scope === scope).lastTest
+        .matchesSaved,
+  );
+  await stop(east.child);
+  const restarted = await replica(4395, "east", east.cookies);
+  const retained = await (await restarted.settings()).json();
+  assert.equal(retained.restartRequired, false);
+  assert.equal(
+    retained.targets.find((entry) => entry.scope === scope).namespace,
+    draft.namespace,
+  );
+  assert.equal(
+    retained.targets.find((entry) => entry.scope === scope).lastTest.testedAt,
+    testedTarget.lastTest.testedAt,
+  );
+  await restarted.editSettings({ scope, action: "reset" });
+  await stop(restarted.child);
+  const restored = await replica(4395, "east", east.cookies);
+  console.log(
+    "In-app settings API, redacted secrets, test results and restart persistence passed",
+  );
   if (process.env.LITERALO_SYNC_OUTAGE === "1") {
     container("stop");
     try {
       const latest = await waitFor(
-        east,
+        restored,
         (x) =>
           x.id === project &&
           x.title === "Edited in east" &&
           x.storage === "both",
       );
       assert.equal(
-        await east.save({ ...latest, title: "Saved while remote is offline" }),
+        await restored.save({
+          ...latest,
+          title: "Saved while remote is offline",
+        }),
         "saved",
       );
       assert.equal(
@@ -190,7 +240,7 @@ try {
         ).storage,
         "internal",
       );
-      await stop(east.child);
+      await stop(restored.child);
       await replica(4395, "east", east.cookies);
     } finally {
       container("start");

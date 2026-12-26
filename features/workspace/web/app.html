@@ -3,6 +3,9 @@
   @if (account.info()?.user && account.screen() === "settings") {
     <section class="account-page account-panel">
       <lit-service-accounts />
+      @if (account.info()?.user?.admin) {
+        <lit-sync-settings />
+      }
     </section>
   }
 } @else {

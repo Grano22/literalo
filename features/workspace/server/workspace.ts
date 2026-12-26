@@ -1,3 +1,4 @@
+import { syncSettings } from "./sync-settings";
 import { workspaceSync } from "./sync";
 import { Database } from "bun:sqlite";
 import { Kysely, sql } from "kysely";
@@ -68,8 +69,12 @@ export async function workspace(
     dialect: new BunSqliteDialect({ database }),
   });
   const events = new EventTarget();
-  const sync = workspaceSync(database, adminId, () =>
-    events.dispatchEvent(new Event(adminId)),
+  const settings = syncSettings(database);
+  const sync = workspaceSync(
+    database,
+    adminId,
+    () => events.dispatchEvent(new Event(adminId)),
+    settings.active,
   );
   const queue = new Queue<string>("inbox", { embedded: true });
   const lookup = (id: string) =>
@@ -209,6 +214,13 @@ export async function workspace(
     events,
     list,
     save,
+    async syncSettings(request: Request, owner: string) {
+      if (owner !== adminId) return new Response(null, { status: 403 });
+      const projects = (await list(owner))
+        .filter((row) => row.kind === "Project")
+        .map(({ id, title }) => ({ id, title }));
+      return settings.handle(request, projects);
+    },
     async attachment(owner: string, id: string, hash: string) {
       if (owner !== adminId || !sync)
         return new Response(null, { status: 404 });
