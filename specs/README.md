@@ -27,3 +27,4 @@
 | [021 Project page](021-project-page.md) | Implemented |
 | [022 New accounts](022-new-accounts.md) | Implemented |
 | [023 Delete a project](023-delete-project.md) | Implemented |
+| [024 Feature page and history](024-feature-page.md) | Implemented |

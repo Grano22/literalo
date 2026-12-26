@@ -32,6 +32,7 @@ export const fields = {
     "Locations",
   ],
   Feature: [
+    "Description",
     "Version",
     "Category",
     "Tags",
@@ -42,9 +43,11 @@ export const fields = {
     "Development status",
     "Availability",
     "State",
+    "Last change",
   ],
   Ticket: [
     "Status",
+    "Feature",
     "Readiness",
     "Shipped",
     "Acceptance criteria",
@@ -143,6 +146,70 @@ export function canRepeat(type: (typeof styleTypes)[number]) {
 }
 const author = z.object({ id: z.string(), name: z.string() });
 export type Author = z.infer<typeof author>;
+export const commitPattern = /^[0-9a-f]{7,64}$/i;
+/** Reports wrong fields. The messages tell agents what to correct. */
+function checkData(
+  kind: Kind,
+  data: Record<string, string>,
+  problem: (message: string, ...path: string[]) => void,
+) {
+  for (const [key, value] of Object.entries(data)) {
+    const known: string[] = fields[kind];
+    if (!known.includes(key))
+      problem(
+        "Unknown field. Use " + (known.join(", ") || "none"),
+        "data",
+        key,
+      );
+    else if (choices[key] && !choices[key].includes(value))
+      problem("Use one of " + choices[key].join(", "), "data", key);
+    else if (
+      key === "Availability" &&
+      !value.split(", ").every((part) => availability.includes(part))
+    )
+      problem(
+        "Use a comma-separated list of " + availability.join(", "),
+        "data",
+        key,
+      );
+    else if (key === "Last change" && !commitPattern.test(value))
+      problem("Use a git commit hash of 7 to 64 characters", "data", key);
+    else if (key === "Feature" && !z.uuid().safeParse(value).success)
+      problem("Use the ID of a feature in the same project", "data", key);
+  }
+}
+const historyPoint = z.object({
+  id: z.uuid(),
+  at: z.iso.datetime(),
+  by: author.optional(),
+  /** The feature was created. */
+  added: z.literal(true).optional(),
+  commit: z.string().optional(),
+  note: z.string().optional(),
+  changes: z.array(
+    z.object({ field: z.string(), from: z.string(), to: z.string() }),
+  ),
+});
+export type HistoryPoint = z.infer<typeof historyPoint>;
+/** A new state of a feature. Fields that are left out stay as they are. */
+export const featurePatch = z
+  .object({
+    data: z.record(z.string(), z.string().trim().max(12000)).default({}),
+    note: z.string().trim().max(2000).default(""),
+  })
+  .superRefine(({ data, note }, context) => {
+    const problem = (message: string, ...path: string[]) =>
+      context.addIssue({ code: "custom", message, path });
+    if (!note && !Object.keys(data).length)
+      problem("Pass the changed fields in data, a note, or both");
+    // An empty value removes the field.
+    checkData(
+      "Feature",
+      Object.fromEntries(Object.entries(data).filter(([, value]) => value)),
+      problem,
+    );
+  });
+export type FeaturePatch = z.infer<typeof featurePatch>;
 export const item = z
   .object({
     styleGuide: z
@@ -159,6 +226,8 @@ export const item = z
     /** People and agents. The server sets both and ignores received values. */
     createdBy: author.optional(),
     changedBy: author.optional(),
+    /** Recorded changes of a feature. Only the server adds to it. */
+    history: z.array(historyPoint).optional(),
     /** Only the place of a deleted record is kept, so sync cannot restore it. */
     deleted: z.literal(true).optional(),
     file: attachment.optional(),
@@ -177,7 +246,6 @@ export const item = z
     data: z.record(z.string(), z.string().max(12000)),
     revision: z.number().int().nonnegative(),
   })
-  // The messages tell agents what to correct.
   .superRefine((x, context) => {
     const problem = (message: string, ...path: string[]) =>
       context.addIssue({ code: "custom", message, path });
@@ -192,26 +260,7 @@ export const item = z
       problem("Only tickets have a source", "source");
     if (x.kind === "Ticket" && !x.data.Status)
       problem("Status is required. Use " + statuses.join(", "), "data");
-    for (const [key, value] of Object.entries(x.data)) {
-      const known: string[] = fields[x.kind];
-      if (!known.includes(key))
-        problem(
-          "Unknown field. Use " + (known.join(", ") || "none"),
-          "data",
-          key,
-        );
-      else if (choices[key] && !choices[key].includes(value))
-        problem("Use one of " + choices[key].join(", "), "data", key);
-      else if (
-        key === "Availability" &&
-        !value.split(", ").every((part) => availability.includes(part))
-      )
-        problem(
-          "Use a comma-separated list of " + availability.join(", "),
-          "data",
-          key,
-        );
-    }
+    checkData(x.kind, x.data, problem);
   });
 export type Item = z.infer<typeof item>;
 export const contract = {
@@ -220,6 +269,10 @@ export const contract = {
   ),
   save: oc
     .input(z.object({ key: z.uuid(), item }))
+    .output(z.enum(["saved", "conflict", "pending"])),
+  /** Records a change of a feature as a point in its history. */
+  patch: oc
+    .input(z.object({ key: z.uuid(), id: z.uuid(), change: featurePatch }))
     .output(z.enum(["saved", "conflict", "pending"])),
   /** Deletes a project with everything in it. The name confirms it. */
   remove: oc

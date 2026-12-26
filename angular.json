@@ -18,7 +18,8 @@
             "styles": [
               "web/style.css",
               "features/workspace/web/owner-picker.css",
-              "features/workspace/web/projects/portfolio.css"
+              "features/workspace/web/projects/portfolio.css",
+              "features/workspace/web/features/feature.css"
             ],
             "optimization": {
               "styles": { "inlineCritical": false },

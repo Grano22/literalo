@@ -504,6 +504,70 @@ try {
   assert.equal(await page.getByText("You are acting as").count(), 0);
   console.log("Acting as a member is visible, limited and reversible");
 
+  // Agents record what changed and connect tickets with features.
+  const shipped = await (
+    await boss.post("/service-accounts", {
+      name: "Shipper",
+      ...access,
+      scopes: ["Feature:read", "Feature:write", "Ticket:read", "Ticket:write"],
+    })
+  ).json();
+  const shipper = await connect(origin, {
+    requestInit: { headers: { Authorization: "Bearer " + shipped.token } },
+  });
+  const use = async (name, args) =>
+    (await shipper.client.callTool({ name, arguments: args })).content[0].text;
+  const home1 = project("Shop");
+  assert.equal(await boss.save(home1), "saved");
+  const cart = {
+    ...project("Cart"),
+    kind: "Feature",
+    parent: home1.id,
+    data: { Version: "1.0.0" },
+  };
+  await use("save_feature", { requestKey: randomUUID(), record: cart });
+  const patch = (change, requestKey = randomUUID()) =>
+    use("patch_feature", { requestKey, id: cart.id, change });
+  assert.match(await patch({}), /Pass the changed fields/);
+  assert.match(
+    await patch({ data: { "Last change": "main" } }),
+    /git commit hash/,
+  );
+  assert.match(await patch({ data: { Version: "1.0.0" } }), /Nothing is new/);
+  const sameKey = randomUUID();
+  for (let i = 0; i < 2; i++)
+    assert.match(
+      await patch(
+        {
+          data: { Version: "2.0.0", "Last change": "abcdef1" },
+          note: "Guests can buy",
+        },
+        sameKey,
+      ),
+      /"saved"/,
+    );
+  const { item: known } = JSON.parse(await use("get_feature", { id: cart.id }));
+  assert.equal(known.history.length, 2, "a repeated call adds one point");
+  assert.equal(known.history[1].by.name, "Shipper");
+  assert.equal(known.history[1].commit, "abcdef1");
+  const listed = JSON.parse(await use("list_features", {})).items.find(
+    ({ id }) => id === cart.id,
+  );
+  assert.equal(listed.recordedChanges, 2);
+  assert.equal(listed.history, undefined);
+  const attach = (feature) =>
+    use("create_ticket", {
+      id: randomUUID(),
+      requestKey: randomUUID(),
+      projectId: home1.id,
+      title: "Guest checkout",
+      data: { Feature: feature },
+    });
+  assert.match(await attach("Cart"), /ID of a feature in the same project/);
+  assert.match(await attach(randomUUID()), /Feature belong to the same/);
+  assert.match(await attach(cart.id), /"saved"/);
+  console.log("Agents record changes of features and connect tickets");
+
   // Deleting needs the exact name, and for agents its own permission.
   const doomed = project("Doomed");
   const inner = (kind, parent, data = {}) => ({

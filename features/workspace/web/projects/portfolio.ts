@@ -8,28 +8,27 @@ import {
 } from "@angular/core";
 import {
   choices,
-  fields,
   type AssetKey,
   type Attachment,
   type Item,
 } from "../../../../packages/shared";
 import { examples } from "../editor";
 import { fileStorage, label, nameHints } from "../labels";
+import { Inline } from "../inline";
+import { NoticeBar, RecordEdits } from "../record-edits";
 import { Tags } from "../tags";
 import { Workspace } from "../workspace";
 import { Assets } from "./assets";
-import { Inline } from "./inline";
 import { OwnerPicker } from "./owner";
 import { StyleGuideForm } from "./style-guide";
 import { StyleGuideFields } from "./style-guide-fields";
 
-type Notice = { text: string; failed: boolean; again: () => void };
 type Style = { rows: Item["styleGuide"]; notes?: string };
 
 /** One page for a project. Every value is edited in its place. */
 @Component({
   selector: "lit-portfolio",
-  imports: [Assets, Inline, OwnerPicker, StyleGuideFields, Tags],
+  imports: [Assets, Inline, NoticeBar, OwnerPicker, StyleGuideFields, Tags],
   templateUrl: "./portfolio.html",
 })
 export class Portfolio {
@@ -43,7 +42,6 @@ export class Portfolio {
   releases = ["Stable", "LTS", "Beta", "Alpha"];
   files: AssetKey[] = ["Logo", "Pictures", "Brand book"];
   loading = signal(false);
-  notice = signal<Notice | null>(null);
   logo = computed(() =>
     this.project().assets?.Logo?.find((file) => file.content),
   );
@@ -80,33 +78,9 @@ export class Portfolio {
   }
   guide = new StyleGuideForm();
   styling = signal(false);
-  saveTitle = (title: string) =>
-    this.edit(
-      $localize`Name`,
-      (item) => item.title,
-      (item, value) => void (item.title = value),
-      title,
-    );
-  /** Stable functions, because the fields receive them as inputs. */
-  save = Object.fromEntries(
-    fields.Project.map((field) => [
-      field,
-      (value: string) => this.set(field, value),
-    ]),
-  );
-  set(field: string, value?: string) {
-    return this.edit(
-      label(field),
-      (item) => item.data[field] ?? "",
-      (item, value) => {
-        if (value) item.data[field] = value;
-        else delete item.data[field];
-      },
-      value ?? "",
-    );
-  }
+  edits = new RecordEdits(this.store, () => this.project());
   setFiles(key: AssetKey, files: Attachment[]) {
-    return this.edit(
+    return this.edits.edit(
       label(key),
       (item) => item.assets?.[key] ?? [],
       (item, value) => {
@@ -125,7 +99,7 @@ export class Portfolio {
     event.preventDefault();
     if (this.guide.fields().invalid()) return;
     const kept = this.project().data["Style guide"] !== undefined;
-    const saved = await this.edit<Style>(
+    const saved = await this.edits.edit<Style>(
       label("Style guide"),
       (item) => ({
         rows: item.styleGuide ?? [],
@@ -141,39 +115,5 @@ export class Portfolio {
       },
     );
     if (saved) this.styling.set(false);
-  }
-  /** Saves one part and offers to take it back, or to try again. */
-  private async edit<T>(
-    name: string,
-    read: (item: Item) => T,
-    write: (item: Item, value: T) => void,
-    value: T,
-  ): Promise<boolean> {
-    const before = read(this.project());
-    if (JSON.stringify(before) === JSON.stringify(value)) return true;
-    const again = (next: T) => () => {
-      this.notice.set(null);
-      void this.edit(name, read, write, next);
-    };
-    const reason = await this.store.change(
-      this.project().id,
-      read,
-      write,
-      value,
-    );
-    this.notice.set(
-      reason
-        ? {
-            text: name + " · " + reason,
-            failed: true,
-            again: again(value),
-          }
-        : {
-            text: $localize`Saved · ${name}:field:`,
-            failed: false,
-            again: again(before),
-          },
-    );
-    return !reason;
   }
 }

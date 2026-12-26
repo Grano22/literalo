@@ -22,3 +22,5 @@
 - Agents are asked to write their account ID into memory or agent files. IDs must stay valid and must never open anything alone.
 - Dynamic client registration is open to every local program while self-registration is on. Unused registrations are deleted after a day. Decide on client metadata documents when harnesses drop the older way.
 - Deleted records stay as empty entries with `deleted: true`, and clients never receive them. Every reader of the external log must respect that mark. Files of deleted projects remain in S3 and in the local cache. Decide when to clean up both.
+- The history of a feature is stored in its record, and every refresh loads all of it. The server alone adds points. Sync joins the points of both sides by ID and orders them by the clock of the installation that made them. Decide on a limit and on adding past changes.
+- A ticket names one feature by ID in its field Feature. A ticket counts as done when its status is Merged or Released.

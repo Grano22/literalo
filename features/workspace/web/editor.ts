@@ -13,6 +13,7 @@ export const examples: Record<string, string> = {
   "Mentioned in": $localize`Ticket IDs, separated by commas`,
   "Developed in": $localize`Implementation ticket ID`,
   "Development status": $localize`e.g. In development`,
+  "Last change": $localize`e.g. 3f2a9c1`,
   Shipped: $localize`Release tag, e.g. v1.2.0`,
   "Acceptance criteria": $localize`What must be true before this ticket is done?`,
   "Comprehensive description": $localize`Describe the problem and expected behavior…`,

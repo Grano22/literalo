@@ -70,12 +70,17 @@ It's default page if embedded binary started in the project dir, if not then `Pr
 
 ### Features Portfolio
 
+Each feature has its own page with its current state, connected tickets and history. Editing a value corrects the current state. Recording a change sets a new state together with a git commit and a note, and adds a point to a timeline that shows when and how often the feature changed.
+
 #### Features Portfolio Dashboard structure
 
 Accessible from the top menu. Grid view of cards, each represents the **feature**, and each one contians:
 
 * Feature name
 * Feature version
+* Feature description
+* Last change: git commit
+* Progress of the connected tickets
 * Feature category
 * Feature tags
 * Since: {{app_version(s)}} or Release planned {{app_version(s)}}

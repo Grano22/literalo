@@ -25,6 +25,8 @@ const text: Record<string, string> = {
   "Development status": $localize`Development status`,
   Availability: $localize`Availability`,
   State: $localize`State`,
+  "Last change": $localize`Last change`,
+  Feature: $localize`Feature`,
   Status: $localize`Status`,
   Readiness: $localize`Readiness`,
   Shipped: $localize`Shipped`,
@@ -118,6 +120,8 @@ export const spoken = {
   status: (title: string) => $localize`Status of ${title}:title:`,
   remove: (name: string) => $localize`Remove ${name}:name:`,
   download: (name: string) => $localize`Download ${name}:name:`,
+  view: (name: string) => $localize`View ${name}:name:`,
+  disconnect: (name: string) => $localize`Disconnect ${name}:name:`,
   removeTag: (tag: string) => $localize`Remove tag ${tag}:tag:`,
   styleEntry: (position: number) =>
     $localize`Style entry ${position}:position:`,

@@ -2,7 +2,12 @@ import { SQL, S3Client } from "bun";
 import type { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import type { SyncConfig, SyncTarget } from "./sync-settings";
-import { item, maxFileSize, type Item } from "../../../packages/shared";
+import {
+  item,
+  maxFileSize,
+  type HistoryPoint,
+  type Item,
+} from "../../../packages/shared";
 import {
   breaker,
   pool,
@@ -26,6 +31,12 @@ type RemoteRow = {
 const hash = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
 
+/** Keeps the points of both sides, because each may add some while offline. */
+function mergeHistory(a: HistoryPoint[] = [], b: HistoryPoint[] = []) {
+  if (!a.length || !b.length) return a.length ? a : b.length ? b : undefined;
+  const points = new Map([...a, ...b].map((point) => [point.id, point]));
+  return [...points.values()].sort((x, y) => x.at.localeCompare(y.at));
+}
 function connect(config: SyncTarget, project?: string, members = false) {
   const open = () =>
     new SQL(config.database, {
@@ -76,6 +87,10 @@ function connect(config: SyncTarget, project?: string, members = false) {
       const revision = old
         ? Math.max(record.revision, JSON.parse(old.body).revision + 1)
         : record.revision;
+      record.history = mergeHistory(
+        old && JSON.parse(old.body).history,
+        record.history,
+      );
       if (record.deleted)
         await tx`DELETE FROM literalo_sync_log WHERE namespace=${namespace} AND record_id=${record.id} AND owner IS NOT DISTINCT FROM ${owner}`;
       await tx`INSERT INTO literalo_sync_log(namespace,op,project,owner,record_id,body)

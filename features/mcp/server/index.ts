@@ -13,7 +13,9 @@ import {
   fields,
   item,
   statuses,
+  featurePatch,
   type Author,
+  type FeaturePatch,
   type Item,
   type Kind,
 } from "../../../packages/shared";
@@ -27,6 +29,9 @@ const fieldHelp = (kind: Kind) =>
       if (name === "Availability")
         return `${name} (comma-separated: ${availability.join(", ")})`;
       if (name === "Owner") return `${name} (account ID of a person)`;
+      if (name === "Feature")
+        return `${name} (ID of a feature in the same project)`;
+      if (name === "Last change") return `${name} (git commit hash)`;
       const values = choices[name]?.join(" | ");
       const required = name === "Status" ? "required: " : "";
       return values ? `${name} (${required}${values})` : name;
@@ -46,7 +51,7 @@ const failure = (text: string): Reply => ({
 });
 function unavailable(name: string, catalog: { name: string }[]) {
   const [, action, noun] =
-    /^(list|get|save|create|delete)_([a-z]+?)s?$/.exec(name) ?? [];
+    /^(list|get|save|create|patch|delete)_([a-z]+?)s?$/.exec(name) ?? [];
   const kind = kinds.find((kind) => kind.toLowerCase() === noun);
   if (kind)
     return `This account has no ${action === "delete" ? "delete" : action === "list" || action === "get" ? "read" : "write"} permission for ${kind} records. Tell the user to approve this agent again with it, or to create a service account that has it.`;
@@ -60,6 +65,13 @@ type Workspace = {
     key: string,
     id: string,
     name: string,
+    by: Author,
+  ): Promise<string>;
+  patch(
+    owner: string,
+    key: string,
+    id: string,
+    change: FeaturePatch,
     by: Author,
   ): Promise<string>;
   list(owner: string): Promise<Item[]>;
@@ -78,7 +90,7 @@ const listInput = z.object({
   cursor: z.string().optional(),
 });
 const workflow =
-  "Projects hold features, tickets and discussions. Discussions hold comments. A result of saved means done, pending means repeat the same call, conflict comes with a reason. Look with the list tools before you create something, create the project first, and tell the user when a permission is missing.";
+  "Projects hold features, tickets and discussions. Discussions hold comments. Tickets can name their feature. After you changed a feature in the code, record it with patch_feature. A result of saved means done, pending means repeat the same call, conflict comes with a reason. Look with the list tools before you create something, create the project first, and tell the user when a permission is missing.";
 const remember =
   "Note the account ID where you will find it again: in this conversation, in your memory if you have one, or in the agent file of the project (AGENTS.md, CLAUDE.md or similar) if the user agrees. It is not a secret.";
 function offset(cursor?: string) {
@@ -273,7 +285,10 @@ export function workspaceMcp(
                 (a, b) => b.revision - a.revision || a.id.localeCompare(b.id),
               );
             return page(
-              matches.map(overview),
+              matches.map(({ history, ...row }) => ({
+                ...overview(row),
+                recordedChanges: history?.length,
+              })),
               offset(input.cursor),
               input.limit,
             );
@@ -342,12 +357,38 @@ export function workspaceMcp(
                 ? `The current revision is ${previous.revision}. Read the record again, then repeat your change with a new requestKey.`
                 : !previous && record.revision !== 0
                   ? "This record does not exist. Use revision 0 to create it."
-                  : "Check that parent, source and Owner exist, that parent, kind and source are unchanged, and that a changed request has a new requestKey.",
+                  : "Check that parent, source, Feature and Owner exist, that parent, kind and source are unchanged, and that a changed request has a new requestKey.",
             );
           },
         );
       }
     }
+    if (principal.scopes.includes("Feature:write"))
+      tool(
+        "patch_feature",
+        'Record that a feature changed, for example after you shipped code for it. This adds a point to its history and updates only the fields you pass. Put the git commit in "Last change" and say in note what changed and why. An empty value removes a field. Use save_feature instead to correct wrong data without a point in the history. Create a new UUID for requestKey, and keep it when retrying. Fields in data: ' +
+          fieldHelp("Feature"),
+        z.object({ requestKey: z.uuid(), id: z.uuid(), change: featurePatch }),
+        false,
+        async ({ requestKey, id, change }) => {
+          const { byId } = await readRows();
+          const feature = byId.get(id);
+          if (feature?.kind !== "Feature" || !allowed(principal, feature, byId))
+            return conflict("Not found, or this account has no access.");
+          const result = await workspace.patch(
+            principal.owner,
+            requestKey,
+            id,
+            change,
+            by,
+          );
+          return result === "conflict"
+            ? conflict(
+                "Nothing is new. Pass a field with another value, another commit or a note, and a new requestKey.",
+              )
+            : { id, result };
+        },
+      );
     if (principal.scopes.includes("Ticket:write")) {
       tool(
         "create_ticket",
@@ -394,7 +435,7 @@ export function workspaceMcp(
             ? conflict(
                 byId.has(input.id)
                   ? "A record with this ID exists. Use save_ticket to change it, or a new ID to create another."
-                  : "Check that discussionId belongs to the same project, and that a changed request has a new requestKey.",
+                  : "Check that discussionId and Feature belong to the same project, and that a changed request has a new requestKey.",
               )
             : { id: input.id, result };
         },

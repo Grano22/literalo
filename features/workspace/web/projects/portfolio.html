@@ -17,7 +17,7 @@
       [limit]="2000"
       [value]="item.title"
       [hint]="nameHint"
-      [save]="saveTitle"
+      [save]="edits.saveTitle"
     />
     <lit-inline
       class="hero-lead"
@@ -26,9 +26,12 @@
       [long]="true"
       [value]="item.data['Description']"
       [hint]="examples['Description']"
-      [save]="save['Description']"
+      [save]="edits.save['Description']"
     />
-    <lit-tags [value]="item.data['Tags']" (valueChange)="set('Tags', $event)" />
+    <lit-tags
+      [value]="item.data['Tags']"
+      (valueChange)="edits.set('Tags', $event)"
+    />
   </div>
 </section>
 <div class="portfolio">
@@ -42,7 +45,7 @@
             [name]="label(field)"
             [value]="item.data[field]"
             [hint]="examples[field]"
-            [save]="save[field]"
+            [save]="edits.save[field]"
           />
         }
       </div>
@@ -129,7 +132,7 @@
             [name]="label(key)"
             [long]="true"
             [value]="item.data[key]"
-            [save]="save[key]"
+            [save]="edits.save[key]"
           />
         }
       }
@@ -140,25 +143,25 @@
       <h2 i18n>Details</h2>
       <lit-owner
         [value]="item.data['Owner']"
-        (changed)="set('Owner', $event)"
+        (changed)="edits.set('Owner', $event)"
       />
       <lit-inline
         [name]="label('Category')"
         [value]="item.data['Category']"
         [hint]="examples['Category']"
-        [save]="save['Category']"
+        [save]="edits.save['Category']"
       />
       <lit-inline
         [name]="label('Type')"
         [options]="choices['Type']"
         [value]="item.data['Type']"
-        [save]="save['Type']"
+        [save]="edits.save['Type']"
       />
       <lit-inline
         [name]="label('License')"
         [value]="item.data['License']"
         [hint]="examples['License']"
-        [save]="save['License']"
+        [save]="edits.save['License']"
       />
     </section>
     <section class="panel">
@@ -170,7 +173,7 @@
         [long]="true"
         [value]="item.data['Locations']"
         [hint]="examples['Locations']"
-        [save]="save['Locations']"
+        [save]="edits.save['Locations']"
       />
     </section>
     <section class="panel history">
@@ -249,25 +252,4 @@
     </form>
   }
 </section>
-<div class="notice-area" [attr.role]="notice()?.failed ? 'alert' : 'status'">
-  @if (notice(); as message) {
-    <div class="notice" [class.failed]="message.failed">
-      <span>{{ message.text }}</span>
-      <button type="button" (click)="message.again()">
-        @if (message.failed) {
-          <ng-container i18n>Try again</ng-container>
-        } @else {
-          <ng-container i18n>Undo</ng-container>
-        }
-      </button>
-      <button
-        type="button"
-        aria-label="Dismiss"
-        i18n-aria-label
-        (click)="notice.set(null)"
-      >
-        ×
-      </button>
-    </div>
-  }
-</div>
+<lit-notice [edits]="edits" />

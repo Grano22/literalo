@@ -1,4 +1,5 @@
 import { checkEditor, checkStoredAssets } from "./editor-smoke.mjs";
+import { checkFeature } from "./feature-smoke.mjs";
 import { checkPortfolio } from "./portfolio-smoke.mjs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { chromium } from "playwright-core";
@@ -329,6 +330,7 @@ try {
     await click("Save");
     await tab.getByText("Restricted", { exact: true }).waitFor();
     await tab.close();
+    await checkFeature(p, shot);
     await click("Discussions");
     await create("+ New Discussion", "Ideas");
     await click("Reply");
@@ -349,15 +351,16 @@ try {
         .evaluate((e) => e.required && e.value === "Draft"),
     );
     await click("Save");
-    await p.locator("article select").selectOption({ label: "Testing" });
+    const idea = p.locator("article").filter({ hasText: "Ideas" });
+    await idea.locator("select").selectOption({ label: "Testing" });
     await p
       .locator("section")
       .filter({ hasText: "Testing · 1" })
       .first()
       .waitFor();
     await click("Undo move");
-    await p.getByText("Draft · 1").waitFor();
-    await p.locator("article select").selectOption({ label: "Testing" });
+    await p.getByText("Draft · 2").waitFor();
+    await idea.locator("select").selectOption({ label: "Testing" });
     await p.getByText("Testing · 1").waitFor();
     if (binary) {
       await click("Project Portfolio");

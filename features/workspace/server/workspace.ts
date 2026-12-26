@@ -7,7 +7,13 @@ import { BunSqliteDialect } from "kysely-bun-sqlite";
 import { Queue, Worker } from "bunqueue/client";
 import { implement, ORPCError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { contract, type Author, type Item } from "../../../packages/shared";
+import {
+  contract,
+  type Author,
+  type FeaturePatch,
+  type HistoryPoint,
+  type Item,
+} from "../../../packages/shared";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
 
@@ -91,6 +97,7 @@ export async function workspace(
   type Result = "saved" | "conflict" | "pending";
   type Row = { id: string; body: string; owner: string };
   type Removal = { remove: string; name: string };
+  type Patch = { id: string; patch: FeaturePatch };
   type Tables = { items: Row; inbox: Row & { result: Result } };
   const db = new Kysely<Tables>({
     dialect: new BunSqliteDialect({ database }),
@@ -165,6 +172,49 @@ export async function workspace(
     }
     return true;
   }
+  /** Returns the feature in its new state, or nothing when nothing is new. */
+  function patched(
+    old: Item | undefined,
+    { patch, changedBy }: Patch & { changedBy: Author },
+  ): Item | undefined {
+    if (old?.kind !== "Feature" || old.deleted) return;
+    const data = { ...old.data };
+    const changes: HistoryPoint["changes"] = [];
+    for (const [field, to] of Object.entries(patch.data)) {
+      const from = old.data[field] ?? "";
+      if (to === from) continue;
+      if (to) data[field] = to;
+      else delete data[field];
+      // The point shows its commit on its own.
+      if (field !== "Last change") changes.push({ field, from, to });
+    }
+    const commit = patch.data["Last change"] || undefined;
+    if (
+      !changes.length &&
+      !patch.note &&
+      data["Last change"] === old.data["Last change"]
+    )
+      return;
+    const point = {
+      ...newPoint(changedBy),
+      commit,
+      note: patch.note || undefined,
+      changes,
+    };
+    return {
+      ...old,
+      data,
+      changedBy,
+      revision: old.revision + 1,
+      history: [...(old.history ?? []), point],
+    };
+  }
+  const newPoint = (by?: Author): HistoryPoint => ({
+    id: crypto.randomUUID(),
+    at: new Date().toISOString(),
+    by,
+    changes: [],
+  });
   async function processMessage(id: string) {
     const changed = await db.transaction().execute(async (tx) => {
       const msg = await tx
@@ -174,9 +224,8 @@ export async function workspace(
         .executeTakeFirstOrThrow();
       if (msg.result !== "pending") return;
       const owner = msg.owner;
-      const request: Item | (Removal & { changedBy: Author }) = JSON.parse(
-        msg.body,
-      );
+      const request: Item | ((Removal | Patch) & { changedBy: Author }) =
+        JSON.parse(msg.body);
       if ("remove" in request) {
         const removed = await removeProject(tx, owner, request);
         await tx
@@ -186,7 +235,6 @@ export async function workspace(
           .execute();
         return removed ? owner : null;
       }
-      const x = request;
       async function get(key: string | null): Promise<Item | undefined> {
         if (!key) return;
         const row = await tx
@@ -197,9 +245,27 @@ export async function workspace(
           .executeTakeFirst();
         return row && JSON.parse(row.body);
       }
+      if ("patch" in request) {
+        const next = patched(await get(request.id), request);
+        if (next)
+          await tx
+            .updateTable("items")
+            .set({ body: JSON.stringify(next) })
+            .where("owner", "=", owner)
+            .where("id", "=", request.id)
+            .execute();
+        await tx
+          .updateTable("inbox")
+          .set({ result: next ? "saved" : "conflict" })
+          .where("id", "=", id)
+          .execute();
+        return next ? owner : null;
+      }
+      const x = request;
       const old = await get(x.id),
         parent = await get(x.parent),
-        source = await get(x.source ?? null);
+        source = await get(x.source ?? null),
+        feature = await get(x.data.Feature ?? null);
       const valid =
         (old
           ? old.revision === x.revision &&
@@ -211,6 +277,8 @@ export async function workspace(
         !parent?.deleted &&
         (x.kind === "Project" ||
           parent?.kind === (x.kind === "Comment" ? "Discussion" : "Project")) &&
+        (!x.data.Feature ||
+          (feature?.kind === "Feature" && feature.parent === x.parent)) &&
         (!x.source ||
           (source?.kind === "Discussion" && source.parent === x.parent));
       if (valid) {
@@ -218,6 +286,17 @@ export async function workspace(
           ...x,
           // Records from before authors were kept stay without a creator.
           createdBy: old ? old.createdBy : x.changedBy,
+          history: old
+            ? old.history
+            : x.kind === "Feature"
+              ? [
+                  {
+                    ...newPoint(x.changedBy),
+                    added: true,
+                    commit: x.data["Last change"],
+                  },
+                ]
+              : undefined,
           revision: x.revision + 1,
         });
         await tx
@@ -319,15 +398,15 @@ export async function workspace(
       !isVerifiedUser(item.data.Owner)
     )
       return "conflict";
-    // Clients cannot set these. Deleting has its own confirmed request.
-    const { storage, createdBy, changedBy, deleted, ...record } = item;
+    // Clients cannot set these. Deleting and history have their own requests.
+    const { storage, createdBy, changedBy, history, deleted, ...record } = item;
     return accept(owner, requestKey, record, by);
   }
   /** Stores a request before it is processed, so none gets lost. */
   async function accept(
     owner: string,
     requestKey: string,
-    request: Omit<Item, "changedBy"> | Removal,
+    request: Omit<Item, "changedBy"> | Removal | Patch,
     by: Author,
   ): Promise<Result> {
     const key = owner + ":" + requestKey;
@@ -357,6 +436,14 @@ export async function workspace(
     name: string,
     by: Author,
   ) => accept(owner, requestKey, { remove: id, name }, by);
+  /** Gives a feature a new state and adds a point to its history. */
+  const patch = (
+    owner: string,
+    requestKey: string,
+    id: string,
+    change: FeaturePatch,
+    by: Author,
+  ) => accept(owner, requestKey, { id, patch: change }, by);
   const busy = (error: unknown): never => {
     throw error instanceof Busy
       ? new ORPCError("SERVICE_UNAVAILABLE", { status: 503 })
@@ -380,6 +467,9 @@ export async function workspace(
       save: api.save.handler(({ input, context: { owner, by } }) =>
         save(owner, input.key, input.item, by).catch(busy),
       ),
+      patch: api.patch.handler(({ input, context: { owner, by } }) =>
+        patch(owner, input.key, input.id, input.change, by).catch(busy),
+      ),
       remove: api.remove.handler(({ input, context: { owner, by } }) =>
         remove(owner, input.key, input.id, input.name, by).catch(busy),
       ),
@@ -390,6 +480,7 @@ export async function workspace(
     events,
     list,
     save,
+    patch,
     remove,
     start,
     restore: (read: Rows) => restore.immediate(read),

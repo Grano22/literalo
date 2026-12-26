@@ -22,6 +22,8 @@ import {
 import { StyleGuideForm } from "./projects/style-guide";
 import { StyleGuideFields } from "./projects/style-guide-fields";
 import { OwnerPicker } from "./projects/owner";
+import { FeatureCard } from "./features/card";
+import { FeaturePage } from "./features/feature";
 import { Portfolio } from "./projects/portfolio";
 import { Assets } from "./projects/assets";
 import {
@@ -63,6 +65,8 @@ import {
     SelfRegistration,
     AccountPanel,
     OwnerPicker,
+    FeatureCard,
+    FeaturePage,
     Portfolio,
     StyleGuideFields,
     Assets,
@@ -136,6 +140,32 @@ export class App {
   get project() {
     return this.store.items().find((x) => x.id === this.selected);
   }
+  /** The feature whose page is open. */
+  opened = "";
+  get feature() {
+    return this.records.find(({ id }) => id === this.opened);
+  }
+  get features() {
+    return this.store
+      .items()
+      .filter((x) => x.kind === "Feature" && x.parent === this.draft.parent);
+  }
+  featureOf(ticket: Item) {
+    const id = ticket.data.Feature;
+    return id && this.store.items().find((x) => x.id === id);
+  }
+  openFeature(id: string) {
+    this.go(2);
+    this.opened = id;
+  }
+  openTicket(id: string) {
+    this.go(3);
+    this.query = id;
+  }
+  newTicket(feature: string) {
+    this.edit(undefined, this.selected, undefined, "Ticket");
+    this.draft.data.Feature = feature;
+  }
   get kind() {
     return this.kinds[this.page];
   }
@@ -156,7 +186,13 @@ export class App {
       !this.filter || this.filter === "Style guide"
         ? x.styleGuide?.flatMap((row) => Object.values(row))
         : [];
-    return [text, ...names, ...(styles ?? [])].join(" ");
+    const feature = this.featureOf(x);
+    return [
+      text,
+      ...names,
+      ...(styles ?? []),
+      feature ? feature.title : "",
+    ].join(" ");
   }
   get records() {
     return this.store
@@ -192,6 +228,7 @@ export class App {
   go(i: number) {
     this.notice.set("");
     this.page = i;
+    this.opened = "";
     this.query = this.filter = "";
   }
   longFields = new Set([

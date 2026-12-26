@@ -49,6 +49,17 @@ export async function checkPortfolio(p, shot) {
   assert.equal(item.data.Stable, "1.1.0");
   assert.equal(item.data.Beta, "1.2.0-beta.2");
   assert.equal(item.data.Description, "One line\nand another");
+  // Enter during a slow save is not lost.
+  await p.route("**/rpc/save", async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await route.continue();
+  });
+  await field("Alpha").fill("0.1.0");
+  await field("Alpha").press("Enter");
+  await field("Alpha").fill("0.2.0");
+  await field("Alpha").press("Enter");
+  await saved("Alpha", "0.2.0");
+  await p.unroute("**/rpc/save");
   await field("License").fill("Oops");
   await field("License").press("Escape");
   await shows("License", "MIT");

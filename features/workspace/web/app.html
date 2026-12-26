@@ -108,6 +108,7 @@
   <main [hidden]="account.screen() === 'preferences'">
     <p role="alert">{{ store.error() }}</p>
     @if (ready()) {
+      @let open = page === 2 ? feature : undefined;
       <div class="heading">
         <div>
           <small>
@@ -119,7 +120,7 @@
           </small>
           <h1>{{ pages[page] }}</h1>
         </div>
-        @if (page !== 1) {
+        @if (page !== 1 && !open) {
           <button class="primary create-button" (click)="edit()">
             <svg
               aria-hidden="true"
@@ -136,7 +137,7 @@
           </button>
         }
       </div>
-      @if (page !== 1) {
+      @if (page !== 1 && !open) {
         <div class="tools">
           @if (undo(); as prior) {
             @if (page === 3 && prior.parent === selected) {
@@ -200,6 +201,13 @@
         @if (project; as current) {
           <lit-portfolio [project]="current" (deleted)="removed($event)" />
         }
+      } @else if (open) {
+        <lit-feature
+          [feature]="open"
+          (back)="go(2)"
+          (openTicket)="openTicket($event)"
+          (newTicket)="newTicket(open.id)"
+        />
       } @else if (!rows.length) {
         <section class="empty">
           <h2>
@@ -242,10 +250,14 @@
       } @else {
         <div [class.card-grid]="page === 0 || page === 2">
           @for (x of rows; track x.id) {
-            <ng-container
-              [ngTemplateOutlet]="card"
-              [ngTemplateOutletContext]="{ $implicit: x }"
-            />
+            @if (page === 2) {
+              <lit-feature-card [feature]="x" (view)="openFeature(x.id)" />
+            } @else {
+              <ng-container
+                [ngTemplateOutlet]="card"
+                [ngTemplateOutletContext]="{ $implicit: x }"
+              />
+            }
           }
         </div>
       }
@@ -299,6 +311,15 @@
             </option>
           }
         </select>
+        @if (featureOf(x); as parent) {
+          <button
+            type="button"
+            class="feature-link"
+            (click)="openFeature(parent.id)"
+          >
+            <ng-container i18n>Feature · {{ parent.title }}</ng-container>
+          </button>
+        }
         @if (x.source) {
           <p i18n>Discussion · {{ x.source.slice(0, 8) }}</p>
         }
@@ -307,6 +328,7 @@
         @if (
           x.data[f] &&
           f !== "Status" &&
+          f !== "Feature" &&
           (page !== 0 || f === "Description" || f === "Tags")
         ) {
           <small>{{ label(f) }}</small>
@@ -479,6 +501,20 @@
                 [value]="draft.data[f]"
                 (changed)="setOwner($event)"
               />
+            } @else if (f === "Feature") {
+              <label
+                >{{ label(f) }}
+                <select
+                  class="form-select"
+                  [name]="f"
+                  [(ngModel)]="draft.data[f]"
+                >
+                  <option [ngValue]="undefined" i18n>Not connected</option>
+                  @for (x of features; track x.id) {
+                    <option [value]="x.id">{{ x.title }}</option>
+                  }
+                </select>
+              </label>
             } @else if (f === "Availability") {
               <fieldset class="col-span-full">
                 <legend>{{ label(f) }}</legend>

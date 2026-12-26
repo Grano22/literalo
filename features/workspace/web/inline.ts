@@ -1,6 +1,15 @@
-import { Component, computed, effect, input, signal } from "@angular/core";
-import { optionIcon } from "../editor";
-import { label } from "../labels";
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  inject,
+  Injector,
+  input,
+  signal,
+} from "@angular/core";
+import { optionIcon } from "./editor";
+import { label } from "./labels";
 
 /** A value that is edited where it is shown, and saves by itself. */
 @Component({
@@ -85,6 +94,8 @@ export class Inline {
   /** Hides the visible name where the place explains the value. */
   bare = input(false);
   limit = input(12000);
+  /** Returns what is wrong with a value, or an empty text. */
+  check = input<(value: string) => string>(() => "");
   save = input.required<(value: string) => Promise<boolean>>();
   /** The whole state of an edit, or null while the value is only shown. */
   private edit = signal<{
@@ -92,6 +103,8 @@ export class Inline {
     /** The value this edit started from. */
     from: string;
     saving: boolean;
+    /** Asked to save again while a save was running. */
+    again?: boolean;
     problem: string;
   } | null>(null);
   private current = computed(() => this.value() ?? "");
@@ -99,6 +112,7 @@ export class Inline {
   saving = computed(() => !!this.edit()?.saving);
   problem = computed(() => this.edit()?.problem ?? "");
   focused = false;
+  private injector = inject(Injector);
   constructor() {
     // A repeated save may succeed outside this field.
     effect(() => {
@@ -126,15 +140,16 @@ export class Inline {
   }
   async commit(): Promise<void> {
     const edit = this.edit();
-    if (!edit || edit.saving) return;
+    if (!edit) return;
+    if (edit.saving) return this.edit.set({ ...edit, again: true });
     const next = edit.text.trim();
     const from = this.current();
     if (next === from) return this.edit.set(null);
-    if (this.required() && !next)
-      return this.edit.set({
-        ...edit,
-        problem: $localize`Enter a value to continue.`,
-      });
+    const problem =
+      this.required() && !next
+        ? $localize`Enter a value to continue.`
+        : this.check()(next);
+    if (problem) return this.edit.set({ ...edit, problem });
     if (from !== edit.from)
       return this.edit.set({
         ...edit,
@@ -143,16 +158,21 @@ export class Inline {
       });
     this.edit.set({ ...edit, saving: true, problem: "" });
     const saved = await this.save()(next);
+    // The saved value arrives as an input with the next render.
+    await new Promise<void>((done) =>
+      afterNextRender(done, { injector: this.injector }),
+    );
     const now = this.edit();
     if (!now) return;
     if (!saved)
       return this.edit.set({
         ...now,
         saving: false,
+        again: false,
         problem: $localize`Not saved. Your text is still here.`,
       });
     if (now.text === edit.text) return this.edit.set(null);
-    this.edit.set({ ...now, from: next, saving: false });
-    if (!this.focused) await this.commit();
+    this.edit.set({ ...now, from: next, saving: false, again: false });
+    if (now.again || !this.focused) await this.commit();
   }
 }

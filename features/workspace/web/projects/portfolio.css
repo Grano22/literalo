@@ -357,7 +357,7 @@ lit-inline + .files {
   color: white;
   padding: 7px 11px;
 }
-.notice button:first-of-type {
+.notice .again {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

@@ -2,7 +2,11 @@ import { Injectable, signal } from "@angular/core";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ContractRouterClient } from "@orpc/contract";
-import { contract, type Item } from "../../../packages/shared";
+import {
+  contract,
+  type FeaturePatch,
+  type Item,
+} from "../../../packages/shared";
 export const client: ContractRouterClient<typeof contract> = createORPCClient(
   new RPCLink({ url: location.origin + "/rpc" }),
 );
@@ -146,6 +150,27 @@ export class Workspace {
       );
     this.changes = next;
     return next;
+  }
+  private recorded = { change: "", key: "" };
+  /** Gives a feature a new state. Returns an empty text when recorded. */
+  async patch(id: string, change: FeaturePatch): Promise<string> {
+    // The same key again, so repeating a lost answer adds no second point.
+    const text = JSON.stringify({ id, change });
+    if (this.recorded.change !== text)
+      this.recorded = { change: text, key: crypto.randomUUID() };
+    const request = { key: this.recorded.key, id, change };
+    try {
+      let result = await client.patch(request);
+      if (result === "pending") result = await client.patch(request);
+      if (result === "pending") return $localize`Still queued. Retry to check.`;
+      this.recorded = { change: "", key: "" };
+      await this.refresh();
+      return result === "saved"
+        ? ""
+        : $localize`Nothing is new compared to the current state.`;
+    } catch {
+      return $localize`Could not confirm save. Check the fields and connection, then retry.`;
+    }
   }
   /** Returns an empty text when the project is deleted. */
   async remove(id: string, name: string): Promise<string> {

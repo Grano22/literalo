@@ -1,0 +1,401 @@
+@let item = feature();
+<button type="button" #top class="back-link" (click)="back.emit()" i18n>
+  ← All features
+</button>
+<section class="hero">
+  <div class="hero-text">
+    <lit-inline
+      class="hero-title"
+      name="Name"
+      i18n-name
+      [bare]="true"
+      [required]="true"
+      [limit]="2000"
+      [value]="item.title"
+      [hint]="nameHint"
+      [save]="edits.saveTitle"
+    />
+    <lit-inline
+      class="hero-lead"
+      [name]="label('Description')"
+      [bare]="true"
+      [long]="true"
+      [value]="item.data['Description']"
+      [hint]="examples['Description']"
+      [save]="edits.save['Description']"
+    />
+    <lit-tags
+      [value]="item.data['Tags']"
+      (valueChange)="edits.set('Tags', $event)"
+    />
+  </div>
+</section>
+<div class="portfolio">
+  <div class="portfolio-main">
+    <section class="panel">
+      <h2 i18n>Current state</h2>
+      <div class="state-grid">
+        @for (field of state; track field) {
+          <lit-inline
+            [name]="label(field)"
+            [options]="choices[field]"
+            [value]="item.data[field]"
+            [hint]="examples[field] ?? ''"
+            [save]="edits.save[field]"
+          />
+        }
+        <div>
+          <lit-inline
+            class="mono"
+            [name]="label('Last change')"
+            [value]="item.data['Last change']"
+            [hint]="examples['Last change']"
+            [check]="checkCommit"
+            [save]="edits.save['Last change']"
+          />
+          @if (commitUrl(item.data["Last change"] ?? ""); as url) {
+            <a [href]="url" target="_blank" rel="noopener noreferrer" i18n
+              >Open commit ↗</a
+            >
+          }
+        </div>
+      </div>
+      <fieldset class="availability">
+        <legend>{{ label("Availability") }}</legend>
+        <div class="flex flex-wrap gap-2">
+          @for (option of availability; track option) {
+            <label class="option-chip"
+              ><input
+                class="form-checkbox"
+                type="checkbox"
+                [checked]="available().includes(option)"
+                (change)="toggle(option)"
+              />{{ label(option) }}</label
+            >
+          }
+        </div>
+      </fieldset>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <h2 i18n>History</h2>
+        @if (!recording()) {
+          <button type="button" class="primary" (click)="open()" i18n>
+            Record a change
+          </button>
+        }
+      </div>
+      @if (recording(); as start) {
+        <form class="record-form" (submit)="record($event)">
+          <p class="hint" i18n>
+            Sets a new state and adds a point to the history. To correct a
+            mistake, edit the value above instead.
+          </p>
+          <div class="state-grid">
+            @for (field of patchable; track field) {
+              <label
+                >{{ label(field) }}
+                @if (choices[field]) {
+                  <select class="form-select" [name]="field">
+                    <option value="" [selected]="!start.data[field]" i18n>
+                      Unspecified
+                    </option>
+                    @for (option of choices[field]; track option) {
+                      <option
+                        [value]="option"
+                        [selected]="option === start.data[field]"
+                      >
+                        {{ label(option) }}
+                      </option>
+                    }
+                  </select>
+                } @else {
+                  <input
+                    class="form-input"
+                    [name]="field"
+                    maxlength="12000"
+                    autocomplete="off"
+                    [value]="start.data[field] ?? ''"
+                    [placeholder]="examples[field]"
+                  />
+                }
+              </label>
+            }
+            <label
+              ><ng-container i18n>Git commit</ng-container>
+              <input
+                class="form-input mono-input"
+                name="Last change"
+                pattern="[0-9a-fA-F]{7,64}"
+                title="At least 7 characters, 0 to 9 and a to f"
+                i18n-title
+                autocomplete="off"
+                spellcheck="false"
+                [placeholder]="examples['Last change']"
+            /></label>
+          </div>
+          <fieldset class="availability">
+            <legend>{{ label("Availability") }}</legend>
+            <div class="flex flex-wrap gap-2">
+              @for (option of availability; track option) {
+                <label class="option-chip"
+                  ><input
+                    class="form-checkbox"
+                    type="checkbox"
+                    name="Availability"
+                    [value]="option"
+                    [checked]="
+                      start.data['Availability']?.split(', ')?.includes(option)
+                    "
+                  />{{ label(option) }}</label
+                >
+              }
+            </div>
+          </fieldset>
+          <label
+            ><ng-container i18n>What changed, and why?</ng-container>
+            <textarea
+              class="form-textarea"
+              name="note"
+              rows="2"
+              maxlength="2000"
+              placeholder="e.g. Works offline now, because trains have no signal"
+              i18n-placeholder
+            ></textarea>
+          </label>
+          <p role="alert">{{ problem() }}</p>
+          <div class="panel-actions">
+            <button
+              type="button"
+              [disabled]="busy()"
+              (click)="recording.set(null)"
+              i18n
+            >
+              Cancel
+            </button>
+            <button type="submit" class="primary" [disabled]="busy()" i18n>
+              Save change
+            </button>
+          </div>
+        </form>
+      }
+      @if (points().length) {
+        <div class="activity">
+          <dl>
+            <div>
+              <dt i18n>Points</dt>
+              <dd>{{ points().length }}</dd>
+            </div>
+            <div>
+              <dt i18n>Latest</dt>
+              <dd>{{ ago(points()[0].at, locale) }}</dd>
+            </div>
+            @if (rhythm(); as every) {
+              <div>
+                <dt i18n>On average every</dt>
+                <dd>{{ span(every, locale) }}</dd>
+              </div>
+            }
+          </dl>
+          <figure>
+            <svg
+              viewBox="0 0 260 54"
+              width="260"
+              height="54"
+              role="img"
+              aria-label="Changes in each of the last twelve months"
+              i18n-aria-label
+            >
+              @for (bar of bars(); track bar.x) {
+                <g>
+                  <title>
+                    {{ bar.start | date: "LLLL y" }} · {{ bar.count }}
+                  </title>
+                  <rect
+                    class="hit"
+                    [attr.x]="bar.x"
+                    width="22"
+                    height="54"
+                  ></rect>
+                  <rect
+                    [attr.class]="bar.count ? 'bar' : 'bar none'"
+                    [attr.x]="bar.x"
+                    [attr.y]="54 - bar.height"
+                    width="18"
+                    [attr.height]="bar.height"
+                    [attr.rx]="bar.count ? 3 : 1"
+                  ></rect>
+                </g>
+              }
+            </svg>
+            <figcaption>
+              <span>{{ bars()[0].start | date: "MMM y" }}</span>
+              <span>{{ bars()[11].start | date: "MMM y" }}</span>
+            </figcaption>
+          </figure>
+        </div>
+        <ol class="timeline">
+          @for (point of points(); track point.id) {
+            <li [class.added]="point.added">
+              <div class="point-head">
+                <time [attr.datetime]="point.at">{{
+                  point.at | date: "MMM d, y, h:mm a"
+                }}</time>
+                @if (point.since !== null) {
+                  <span i18n
+                    >{{ span(point.since, locale) }} after the one before</span
+                  >
+                }
+              </div>
+              @if (point.added) {
+                <p class="point-note" i18n>Feature added</p>
+              }
+              @if (point.note) {
+                <p class="point-note">{{ point.note }}</p>
+              }
+              @if (point.changes.length) {
+                <ul>
+                  @for (change of point.changes; track change.field) {
+                    <li>
+                      <b>{{ label(change.field) }}</b>
+                      @if (change.from) {
+                        <del>{{ display(change.field, change.from) }}</del>
+                        <span aria-hidden="true">→</span>
+                      }
+                      @if (change.to) {
+                        <ins>{{ display(change.field, change.to) }}</ins>
+                      } @else {
+                        <ins i18n>removed</ins>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+              <div class="point-foot">
+                @if (point.commit; as commit) {
+                  @if (commitUrl(commit); as url) {
+                    <a [href]="url" target="_blank" rel="noopener noreferrer"
+                      ><code>{{ commit.slice(0, 10) }}</code></a
+                    >
+                  } @else {
+                    <code>{{ commit.slice(0, 10) }}</code>
+                  }
+                }
+                @if (point.by) {
+                  <span i18n>by {{ point.by.name }}</span>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="hint" i18n>
+          No recorded changes yet. Record one when this feature changes.
+        </p>
+      }
+    </section>
+  </div>
+  <aside class="portfolio-side" aria-label="Feature details" i18n-aria-label>
+    <section class="panel">
+      <div class="panel-head">
+        <h2 i18n>Tickets</h2>
+        <button type="button" class="soft" (click)="newTicket.emit()" i18n>
+          New ticket
+        </button>
+      </div>
+      @if (work().tickets.length) {
+        <div class="feature-progress">
+          <span i18n
+            >{{ work().done }} of {{ work().tickets.length }} tickets done</span
+          >
+          <progress
+            [value]="work().done"
+            [max]="work().tickets.length"
+            aria-hidden="true"
+          ></progress>
+        </div>
+      }
+      <ul class="ticket-list">
+        @for (ticket of work().tickets; track ticket.id) {
+          <li>
+            <button
+              type="button"
+              class="link"
+              (click)="openTicket.emit(ticket.id)"
+            >
+              {{ ticket.title }}
+            </button>
+            <span class="badge">{{ label(ticket.data["Status"]) }}</span>
+            <button
+              type="button"
+              class="disconnect"
+              [attr.aria-label]="spoken.disconnect(ticket.title)"
+              (click)="connect(ticket.id)"
+            >
+              ×
+            </button>
+          </li>
+        } @empty {
+          <li class="hint" i18n>No tickets are connected yet.</li>
+        }
+      </ul>
+      @if (others().length) {
+        <div class="connect">
+          <select
+            #choice
+            class="form-select"
+            aria-label="Ticket to connect"
+            i18n-aria-label
+          >
+            @for (ticket of others(); track ticket.id) {
+              <option [value]="ticket.id">
+                {{ ticket.title }}
+                @if (title(ticket.data["Feature"]); as other) {
+                  · {{ other }}
+                }
+              </option>
+            }
+          </select>
+          <button type="button" (click)="connect(choice.value, item.id)" i18n>
+            Connect
+          </button>
+        </div>
+      }
+      @for (field of ["Mentioned in", "Developed in"]; track field) {
+        <lit-inline
+          [name]="label(field)"
+          [value]="item.data[field]"
+          [hint]="examples[field]"
+          [save]="edits.save[field]"
+        />
+      }
+    </section>
+    <section class="panel history">
+      <h2 i18n>Details</h2>
+      <lit-inline
+        [name]="label('Category')"
+        [value]="item.data['Category']"
+        [hint]="examples['Category']"
+        [save]="edits.save['Category']"
+      />
+      <div class="details-foot">
+        @if (item.createdBy) {
+          <p i18n>Created by {{ item.createdBy.name }}</p>
+        }
+        @if (item.changedBy) {
+          <p i18n>Last changed by {{ item.changedBy.name }}</p>
+        }
+        @if (item.storage) {
+          <p>
+            @if (item.storage === "both") {
+              <ng-container i18n>◉ Internal and external</ng-container>
+            } @else {
+              <ng-container i18n>● Internal</ng-container>
+            }
+          </p>
+        }
+      </div>
+    </section>
+  </aside>
+</div>
+<lit-notice [edits]="edits" />

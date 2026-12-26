@@ -388,6 +388,34 @@ try {
   const holds = (id) => async (client) =>
     (await items(client)).some((item) => item.id === id);
   await until(() => holds(gone.id)(westAdmin), "the other project");
+  const feature = {
+    ...doomed,
+    id: randomUUID(),
+    kind: "Feature",
+    parent: doomed.id,
+    title: "Shared",
+  };
+  assert.equal(await saveItem(westAdmin, feature), "saved");
+  await until(() => holds(feature.id)(eastAdmin), "the feature");
+  const record = async (client, note) => {
+    const response = await client.post("/rpc/patch", {
+      json: { key: randomUUID(), id: feature.id, change: { note } },
+    });
+    assert.equal((await response.json()).json, "saved");
+  };
+  // At the same moment, so neither installation knows the other point.
+  await Promise.all([record(westAdmin, "west"), record(eastAdmin, "east")]);
+  const notes = async (client) =>
+    (await items(client))
+      .find(({ id }) => id === feature.id)
+      .history.map(({ note }) => note ?? "added")
+      .sort()
+      .join();
+  for (const client of [westAdmin, eastAdmin])
+    await until(
+      async () => (await notes(client)) === "added,east,west",
+      "the points of both installations",
+    );
   const removeItem = async (client, { id, title }) =>
     (
       await (
