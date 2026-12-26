@@ -13,6 +13,7 @@
     "test:models": "bun test ./tests/models.test.mjs && node tests/models.mjs",
     "test:photos": "bun test ./tests/photos.test.mjs",
     "test:skills": "bun test ./tests/skills.test.mjs && node tests/skill-import.mjs",
+    "test:plugins": "node tests/plugins.mjs",
     "test:mcp": "node tests/mcp.mjs",
     "test:agents": "npm run build && node tests/agents.mjs",
     "test:sync": "node tests/sync.mjs",

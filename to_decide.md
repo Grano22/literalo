@@ -70,3 +70,6 @@
 - Skills are named `literalo` and `literalo-import-specs`, and expect that the MCP server is named `literalo` in the agent. With another name, agents ask before they read.
 - `.literalo.json` in the folder of a skill decides what an update may replace. Without it, the skill counts as somebody else's.
 - Imported records are found again by the path of their file: features in `Mentioned in`, tickets and discussions in the line `Source: <path>#<heading>`. When the file is renamed or the line is removed, the next import offers them as new.
+- `packages/shared/plugin.ts` is an interface for code that others write. Adding optional parts is safe. Renaming or removing one breaks their plugins, and there is no version check yet.
+- The tools of plugins come after those of Literalo in the list. When two plugins have a tool of the same name, the one that started first keeps it.
+- `plugins.sqlite` holds the choices and settings of plugins on this computer. It is neither synced nor part of a recovery file.

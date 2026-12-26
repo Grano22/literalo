@@ -106,6 +106,9 @@
       @if (account.info()?.user?.admin) {
         <lit-account-sync sync />
       }
+      @if (account.info()?.user?.admin) {
+        <lit-plugins plugins />
+      }
     </lit-settings>
   }
   <main [hidden]="account.screen() === 'preferences'">

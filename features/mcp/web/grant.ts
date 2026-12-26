@@ -132,6 +132,17 @@ export async function call(path: string, body?: object) {
             >Delete projects with everything in them</ng-container
           ></label
         >
+        <label class="option-chip danger"
+          ><input
+            class="form-checkbox"
+            type="checkbox"
+            name="scope"
+            value="Files:write"
+            [checked]="scopes().includes('Files:write')"
+          /><ng-container i18n
+            >Read and write files in connected project folders</ng-container
+          ></label
+        >
       </div>
     </fieldset>
     <label class="mt-4 block"

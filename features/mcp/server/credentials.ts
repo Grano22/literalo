@@ -10,10 +10,11 @@ export const kinds = [
   "Asset",
   "Comment",
 ] as const;
-/** Deleting a project is a permission of its own. Writing never includes it. */
+/** Permissions of their own. Writing records never includes them. */
 const permissions = [
   ...kinds.flatMap((kind) => [kind + ":read", kind + ":write"]),
   "Project:delete",
+  "Files:write",
 ];
 const grant = z.object({
   name: z.string().trim().min(1).max(100),

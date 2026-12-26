@@ -57,3 +57,4 @@
 | [051 Photo viewer](051-photo-viewer.md) | Implemented |
 | [052 Skills for agents](052-agent-skills.md) | Implemented |
 | [053 Discussion Markdown](053-discussion-markdown.md) | Implemented |
+| [054 Plugins](054-plugins.md) | Implemented |

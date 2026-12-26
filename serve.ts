@@ -3,6 +3,7 @@ import { syncSettings, workspace } from "./features/workspace/server";
 import { assets } from "./features/assets/server";
 import { accounts } from "./features/accounts/server";
 import { guarded, offerRecovery } from "./features/recovery/server";
+import { plugins } from "./features/plugins/server";
 import { maxBody, preferSurvival, traffic } from "./features/traffic/server";
 import { appPath } from "./packages/shared";
 import { join } from "node:path";
@@ -26,12 +27,14 @@ const workspaces = await workspace(
   identity.sharesAccounts,
 );
 const { handler, events } = workspaces;
-const mcp = workspaceMcp(directory, workspaces, identity.replicate);
+const extensions = plugins(directory, [], workspaces, identity.adminId);
+const mcp = workspaceMcp(directory, workspaces, identity.replicate, extensions);
 recovery?.merge(
   identity.adminId,
   (read) => identity.restore(read) + workspaces.restore(read),
 );
 await workspaces.start();
+await extensions.start();
 const fetchAsset = assets();
 const gate = traffic(() => {
   console.error("Memory is exhausted. Stopping to protect the data.");
@@ -165,6 +168,10 @@ async function route(req: Request, path: string, user: User | null) {
       return new Response(null, { status: 413 });
     return identity.handle(req, path);
   }
+  if (path === "/plugins" || path.startsWith("/plugins/"))
+    return user
+      ? extensions.handle(req, path, user.id, user.actor ?? user)
+      : new Response(null, { status: 401 });
   if (path === "/assets/fetch")
     return owner ? fetchAsset(req, owner) : new Response(null, { status: 401 });
   const part = /^\/files\/([a-f0-9]{64})\/(\d{1,3})$/.exec(path);

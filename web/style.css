@@ -827,6 +827,29 @@ footer .primary {
 .settings-note {
   margin: 12px 0 0;
 }
+.plugin-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plugin-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid #dce3db;
+  padding-top: 14px;
+}
+.plugin-list h3 :is(small, .badge) {
+  display: inline-block;
+  margin-left: 6px;
+}
+.plugin-list small {
+  color: #506460;
+  font-weight: 400;
+}
 .badge {
   border-radius: 999px;
   background: #e4f2ec;

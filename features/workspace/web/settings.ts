@@ -39,6 +39,12 @@ const tabs = [
     icon: "M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5",
     admin: true,
   },
+  {
+    id: "plugins",
+    label: $localize`Plugins`,
+    icon: "M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3",
+    admin: true,
+  },
 ] as const;
 
 @Component({
@@ -112,6 +118,9 @@ const tabs = [
                 @case ("sync") {
                   <lit-sync-settings />
                   <ng-content select="[sync]" />
+                }
+                @case ("plugins") {
+                  <ng-content select="[plugins]" />
                 }
               }
             </div>

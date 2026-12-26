@@ -24,6 +24,7 @@ import {
   type Kind,
   type ReactionChange,
 } from "../../../packages/shared";
+import type { Caller, PluginTool } from "../../../packages/shared/plugin";
 import { Busy } from "../../../packages/shared/resilience";
 import { pieceTypes } from "../../../packages/shared/board";
 import { countsOf, objectsOf, piecesOf, rowsOf } from "./board";
@@ -199,6 +200,10 @@ export function workspaceMcp(
   directory: string,
   workspace: Workspace,
   replicate?: Replicate,
+  plugins?: {
+    tools(owner: string): PluginTool[];
+    callerOf(owner: string, by: Author, projects: "*" | string[]): Caller;
+  },
 ) {
   const db = new Database(join(directory, "service-accounts.sqlite"));
   db.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000");
@@ -640,6 +645,16 @@ export function workspaceMcp(
             : { id, result: result === "saved" ? "deleted" : result };
         },
       );
+    const caller = plugins?.callerOf(principal.owner, by, principal.projects);
+    for (const extra of plugins?.tools(principal.owner) ?? [])
+      if (
+        !calls.has(extra.name) &&
+        extra.name !== "find_tool" &&
+        extra.needs.every((scope) => principal.scopes.includes(scope))
+      )
+        tool(extra.name, extra.description, extra.input, extra.read, (input) =>
+          extra.run(input, caller!),
+        );
     tool(
       "find_tool",
       "Find visible tools by exact name or partial name.",

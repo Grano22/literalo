@@ -36,6 +36,8 @@ Agents register through MCP after a person approves them, or with a registration
 
 The executable also teaches agents. One command installs skills for all common agents, which explain how to find and record work, and how to turn the specification files of a repository into a product with features, tickets and discussions.
 
+What not everybody needs is a plugin. Bundled plugins and those of the administrator use one small interface, and are turned on and off in the settings while Literalo runs.
+
 ### Resilience
 
 Literalo stays available when a client floods it, and a crash loses no saved change. After an unexpected end it offers to recover unsynced changes, or everything when no external database is set up.

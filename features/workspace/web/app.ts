@@ -3,6 +3,7 @@ import { Markdown } from "./markdown";
 import { Comments } from "./comments";
 import { Settings } from "./settings";
 import { Accounts, AgentApproval, SelfRegistration } from "../../mcp/web";
+import { Plugins, PluginSettings } from "../../plugins/web";
 import { Workspace, client } from "./workspace";
 import {
   Account,
@@ -83,6 +84,7 @@ import {
     EmailSettings,
     EmailOutbox,
     AccountSync,
+    PluginSettings,
     Accounts,
     AgentApproval,
     SelfRegistration,
@@ -164,6 +166,7 @@ export class App {
   key = "";
   previous = "";
   account = inject(Account);
+  plugins = inject(Plugins);
   settingsPath = settingsPath;
   private injector = inject(Injector);
   private element = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -177,6 +180,9 @@ export class App {
         this.path === settingsPath
       )
         this.account.screen.set("preferences");
+    });
+    effect(() => {
+      if (this.account.info()?.user?.admin) void this.plugins.load();
     });
     this.account
       .init()

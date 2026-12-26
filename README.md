@@ -105,6 +105,34 @@ Claude Code, Codex, OpenCode, Gemini CLI, GitHub Copilot and Cursor are supporte
 
 Skills are in [features/skills/templates](features/skills/templates) and have the MIT license. Files that you changed are kept unless you pass `--force`. Raise `version` in the metadata when you change a skill.
 
+## Plugins
+
+The administrator turns plugins on and off in **Settings › Plugins**, without a restart. Bundled plugins come with Literalo. Your own go into `~/.literalo/plugins/<id>`, with two files:
+
+```json
+{ "name": "Record counter", "description": "Lets agents count records.", "version": "1.0" }
+```
+
+```js
+// index.js, next to plugin.json
+export default {
+  start: (host) => ({
+    tools: [
+      {
+        name: "count_records",
+        description: "Count the records of the workspace.",
+        input: host.z.object({}),
+        read: true,
+        needs: ["Project:read"],
+        run: async (input, caller) => ({ count: (await host.list(caller.owner)).length }),
+      },
+    ],
+  }),
+};
+```
+
+A plugin can add MCP tools, answer addresses below `/plugins/<id>/`, read and save records, and keep settings. The interface is [packages/shared/plugin.ts](packages/shared/plugin.ts). Plugins run with all rights of Literalo and there is no sandbox, so their code is not loaded before you turn them on. After you change the code, restart Literalo.
+
 ## External workspace sync
 
 Use [sync.settings.example.json](sync.settings.example.json) as the template for a private settings file. Start Literalo with `LITERALO_SYNC_FILE=/absolute/path/to/sync.settings.json`. You can also supply the JSON directly in `LITERALO_SYNC`. These settings are read at startup.
