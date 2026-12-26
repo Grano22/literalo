@@ -45,3 +45,7 @@
 - Labels are compared by their text. The same text has one color only on one object.
 - The frames of a clustering are marked in the file. The next clustering removes those whose objects are all chosen.
 - `list` of the RPC contract also returns `me`, the name under which changes are recorded.
+- Reactions are kept with the record of a board, by the number of the object, the emoji and the ID of the account. They keep the name the account had then. Each one raises the revision of the record, so agents that save the asset must read it again.
+- Reactions to objects that were deleted stay with the record, so undoing brings them back. A board holds up to 5000.
+- Agents need permission to write assets to react. There is no smaller permission for reactions only.
+- An installation with an older version removes reactions from records that it syncs.

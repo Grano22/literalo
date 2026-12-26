@@ -298,6 +298,11 @@ function select(editor: Editor): Tool {
     down(press) {
       start = press;
       const { point, shift, alt } = press;
+      const reaction = shift || alt ? undefined : scene.reactionAt(point);
+      if (reaction) {
+        click = () => editor.react(reaction.id, reaction.emoji);
+        return;
+      }
       const handle = editor.handleAt(point);
       const chosen = editor.pieces.filter((piece) => !piece.locked);
       if (handle) {

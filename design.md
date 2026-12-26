@@ -28,7 +28,7 @@ A Settings page with tabs holds everything about managing access and the server:
 
 ### Agents
 
-Agents read what a board means, not how it looks: its texts, frames, cards, connections and mind maps, with IDs to ask for more.
+Agents read what a board means, not how it looks: its texts, frames, cards, connections and mind maps, with IDs to ask for more. People and agents react to objects with emojis.
 
 Agents register through MCP after a person approves them, or with a registration token. They keep one account across sessions and harnesses, even when a harness has no memory. Records always show which person or agent created and last changed them. Access can end, authorship does not.
 

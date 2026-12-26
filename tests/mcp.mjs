@@ -100,9 +100,9 @@ try {
   );
   assert.equal(issue.status, 201);
   const { id, token } = await issue.json();
-  const call = async (method, params = {}) => {
+  const call = async (method, params = {}, bearer = token) => {
     const headers = {
-      authorization: "Bearer " + token,
+      authorization: "Bearer " + bearer,
       "mcp-protocol-version": "2026-07-28",
       accept: "application/json, text/event-stream",
       "content-type": "application/json",
@@ -298,6 +298,69 @@ try {
     "conflict",
   );
   assert.equal((await read(board, { map: 1 })).result, "conflict");
+  // People and agents react in their own name, and only where they may.
+  const items = async () =>
+    (await (await post("/rpc/list", {}, cookie)).json()).json.items;
+  const reactions = async () =>
+    (await items()).find((x) => x.id === board).reactions;
+  const asPerson = (change, key = randomUUID()) =>
+    post("/rpc/react", { json: { key, id: board, change } }, cookie).then((x) =>
+      x.json(),
+    );
+  const like = { objects: [1, 2], emoji: "👍", on: true };
+  const again = randomUUID();
+  assert.equal((await asPerson(like, again)).json, "saved");
+  assert.equal((await asPerson(like, again)).json, "saved");
+  assert.equal((await asPerson(like)).json, "saved");
+  assert.equal((await reactions()).length, 2);
+  assert.ok((await asPerson({ ...like, emoji: "👍👍" })).json.code);
+  const react = async (rest, tool = call) =>
+    tool("tools/call", {
+      name: "react_to_board_objects",
+      arguments: { requestKey: randomUUID(), id: board, ...rest },
+    });
+  const refused = await react({ objects: [1], emoji: "👍" });
+  assert.match(refused.content[0].text, /no write permission for Asset/);
+  const writer = await (
+    await post(
+      "/service-accounts",
+      {
+        ...{ name: "Critic", projects: [project] },
+        scopes: ["Asset:read", "Asset:write"],
+      },
+      cookie,
+    )
+  ).json();
+  const asWriter = (method, params) => call(method, params, writer.token);
+  const answer = async (rest) =>
+    (await react(rest, asWriter)).structuredContent?.result;
+  assert.equal(await answer({ objects: [1], emoji: "👍" }), "saved");
+  assert.equal(await answer({ objects: [1, 9], emoji: "👍" }), "conflict");
+  assert.equal(
+    (await react({ objects: [1], emoji: "ok" }, asWriter)).isError,
+    true,
+  );
+  assert.match(
+    (await read(board)).outline,
+    /1\. note “Ship” 👍 2 \([^)]+, Critic\)\n/,
+  );
+  // Taking back removes only the own one.
+  assert.equal(await answer({ objects: [1], emoji: "👍", on: false }), "saved");
+  assert.deepEqual(
+    (await reactions()).map((x) => x.object),
+    [1, 2],
+  );
+  // Saving the record neither loses reactions nor brings in others.
+  const record = (await items()).find((x) => x.id === board);
+  const forged = [{ object: 1, emoji: "👎", by: { id: "x", name: "Someone" } }];
+  const changed = { ...record, title: "Plan B", reactions: forged };
+  const renamed = await post(
+    "/rpc/save",
+    { json: { key: randomUUID(), item: changed } },
+    cookie,
+  );
+  assert.equal((await renamed.json()).json, "saved");
+  assert.deepEqual(await reactions(), record.reactions);
   const listed = await call("tools/call", {
     name: "list_assets",
     arguments: { filters: { Origin: "Illustration Designer" } },

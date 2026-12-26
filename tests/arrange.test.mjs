@@ -11,6 +11,7 @@ import {
   lettersAt,
 } from "../features/workspace/web/drawing/pieces.ts";
 import { marksOf } from "../features/workspace/web/drawing/marks.ts";
+import { Reactions } from "../features/workspace/web/drawing/reactions.ts";
 import { toSvg, fromSvg } from "../features/workspace/web/drawing/svg.ts";
 
 // The editor only needs a canvas to paint on, which nobody looks at here.
@@ -25,6 +26,7 @@ const note = (id, x, y, more) => ({
   ...{ id, z: id, x, y, width: 100, height: 100 },
   ...{ type: "note", fill: "#fff1a1", ...more },
 });
+const like = (names, mine = false) => ({ emoji: "👍", names, mine });
 const editorWith = (...pieces) => {
   const editor = new Editor(canvas(), canvas());
   editor.view.width = editor.view.height = 1000;
@@ -54,6 +56,8 @@ test("a group is aligned and spaced as one object", () => {
   editor.go(true);
   editor.go(true);
   expect(at(editor, 3)).toEqual([400, 300]);
+  // One object stayed where it was, and is chosen with the others.
+  expect(editor.selection.size).toBe(4);
   // Alone, its members are meant.
   editor.select([1]);
   editor.align("bottom");
@@ -112,7 +116,7 @@ test("a grid gives every row and column the room it needs", () => {
     { width: 30, height: 40 },
     { width: 20, height: 5 },
   ];
-  expect(inGrid(boxes, 5)).toEqual({
+  expect(inGrid(boxes, 5, 0, 5)).toEqual({
     places: [
       { x: 0, y: 0 },
       { x: 25, y: 0 },
@@ -155,6 +159,7 @@ test("clusters lie apart in named frames, which the next ones replace", () => {
   ]);
   editor.go(true);
   editor.go(true);
+  expect(editor.selection.size).toBe(12);
   expect(editor.scene.all().map(({ x }) => x)).toEqual(
     board.parse(pieces).map(({ x }) => x),
   );
@@ -232,4 +237,73 @@ test("a note keeps room for its text, however many labels it has", () => {
   const marks = marksOf(piece, geometryOf(piece));
   expect(Math.min(...marks.map((x) => x.y))).toBeGreaterThan(40);
   expect(marks.at(-1).text).toMatch(/^\+\d+$/);
+});
+
+test("reactions lie below an object, and a click finds them", () => {
+  const editor = editorWith(note(1, 0, 0), note(2, 0, 300));
+  editor.scene.react(new Map([[1, [like(["Ann", "Bo"])]]]));
+  const [mark] = editor.scene.marks(1);
+  expect(mark.text).toBe("👍 2");
+  expect(mark.y).toBeGreaterThan(100);
+  const point = { x: mark.x + 3, y: mark.y + 3 };
+  expect(editor.scene.reactionAt(point)).toEqual({ id: 1, emoji: "👍" });
+  expect(editor.scene.within({ ...point, width: 1, height: 1 }).length).toBe(1);
+  expect(editor.scene.canUndo).toBe(false);
+  // What covers it is meant instead.
+  editor.scene.commit([note(3, 0, 90)]);
+  expect(editor.scene.reactionAt(point)).toBeUndefined();
+  // Reactions of a deleted object never move to a new one.
+  editor.scene.react(new Map([[70, [like(["Ann"])]]]));
+  expect(editor.scene.marks(1)).toEqual([]);
+  expect(editor.scene.nextId()).toBe(71);
+});
+test("reactions show at once, and wait for objects that are not saved", async () => {
+  const me = { id: "me", name: "Me" };
+  const ann = { id: "ann", name: "Ann" };
+  let known = [{ object: 1, emoji: "👍", by: ann }];
+  const sent = [];
+  const problems = [];
+  let answer = "";
+  const reactions = new Reactions({
+    known: () => known,
+    me: () => me,
+    changed() {},
+    failed: (problem) => problems.push(problem),
+    async send({ objects, emoji, on }) {
+      sent.push([objects, emoji, on]);
+      if (answer) return answer;
+      known = known.filter(
+        (x) => x.by !== me || x.emoji !== emoji || !objects.includes(x.object),
+      );
+      if (on)
+        known.push(...objects.map((object) => ({ object, emoji, by: me })));
+      return "";
+    },
+  });
+  reactions.saved = new Set([1]);
+  reactions.toggle([1, 2], "👍");
+  expect(reactions.all().get(1)).toEqual([like(["Ann", "Me"], true)]);
+  expect(reactions.all().get(2)).toEqual([like(["Me"], true)]);
+  await reactions.send();
+  expect(sent).toEqual([[[1], "👍", true]]);
+  expect(reactions.waiting.map((x) => x.object)).toEqual([2]);
+  expect(reactions.all().get(1)).toEqual([like(["Ann", "Me"], true)]);
+  reactions.saved = new Set([1, 2]);
+  await reactions.send();
+  expect(reactions.waiting).toEqual([]);
+  // All have it, so the next click takes it back. Ann's stays.
+  reactions.toggle([1, 2], "👍");
+  expect(reactions.all().get(1)).toEqual([like(["Ann"])]);
+  expect(reactions.all().get(2)).toBeUndefined();
+  // A click before the answer is there wins.
+  reactions.toggle([1], "👍");
+  await reactions.send();
+  expect(known.filter((x) => x.by === me)).toEqual([
+    { object: 1, emoji: "👍", by: me },
+  ]);
+  answer = "Offline";
+  reactions.toggle([1], "👍");
+  await reactions.send();
+  expect(problems).toEqual(["Offline"]);
+  expect(reactions.all().get(1)).toEqual([like(["Ann", "Me"], true)]);
 });

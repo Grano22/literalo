@@ -40,6 +40,7 @@ import {
 import type { Part } from "./catalog";
 import { ClusterFields, type Clustering } from "./cluster-fields";
 import { Editor, type Edge, type Letters, type Look } from "./editor";
+import { EmojiFields } from "./emoji-fields";
 import {
   figureOf,
   figures,
@@ -69,6 +70,7 @@ import { Figures, Icon, Swatches, type IconName } from "./parts";
 import { boundsOf, cornersOf } from "./path";
 import { lettersAt, spaceOf, toWorld, type Piece } from "./pieces";
 import { listen } from "./pointer";
+import { Reactions, type Chosen } from "./reactions";
 import type { Found } from "./recognize";
 import { fromSvg, read, toSvg, type Board } from "./svg";
 import { faceOf, lineHeight, textWidth, type Align, type Face } from "./text";
@@ -107,6 +109,7 @@ type Menu =
   | "align"
   | "cluster"
   | "label"
+  | "react"
   | "grid"
   | "details"
   | "help";
@@ -119,6 +122,7 @@ type Menu =
     CardPanel,
     ClusterFields,
     DiagramFields,
+    EmojiFields,
     Figures,
     Icon,
     IconPanel,
@@ -332,6 +336,26 @@ export class Designer implements OnInit, OnDestroy {
   private resized = new ResizeObserver(() => this.fit());
   private keeping?: ReturnType<typeof setTimeout>;
   private ready = false;
+  private reactions = new Reactions({
+    known: () => this.record()?.reactions ?? [],
+    me: this.store.me,
+    send: (change) => this.store.react(this.record()?.id ?? "", change),
+    changed: () => {
+      this.editor.scene.react(this.reactions.all());
+      this.keepSoon();
+    },
+    failed: (problem) => this.problem.set(problem),
+  });
+  /** The board as it is saved now. A new one has no record yet. */
+  private record = computed(() => {
+    const id = this.asset()?.id ?? this.made();
+    return this.store.items().find((x) => x.id === id);
+  });
+  /** The ID of a new board, once it is saved. */
+  private made = signal("");
+  private get waiting() {
+    return "literalo-reactions-" + (this.asset()?.id ?? this.project().id);
+  }
   private get draft() {
     return "literalo-drawing-" + (this.asset()?.id ?? this.project().id);
   }
@@ -356,6 +380,7 @@ export class Designer implements OnInit, OnDestroy {
       this.store.items();
       void this.followRecords();
       this.desk?.follow();
+      this.editor.scene.react(this.reactions.all());
       this.revision.update((n) => n + 1);
     });
     try {
@@ -449,6 +474,7 @@ export class Designer implements OnInit, OnDestroy {
     editor.style.part.name = label("Server");
     editor.renderer.addressOf = (asset) => this.pictureOf(asset)?.address;
     editor.renderer.live = this.live;
+    editor.react = (id, emoji) => this.reactions.toggle([id], emoji);
     editor.opened = ({ id }) => this.card.set(id);
     editor.follow = ({ id }) => {
       const piece = scene.get(id);
@@ -477,7 +503,9 @@ export class Designer implements OnInit, OnDestroy {
         const stays =
           this.menu() === "details" ||
           (same &&
-            ["size", "border", "align", "label"].includes(this.menu() ?? ""));
+            ["size", "border", "align", "label", "react"].includes(
+              this.menu() ?? "",
+            ));
         if (!stays) this.menu.set(null);
       }
       this.revision.update((n) => n + 1);
@@ -502,6 +530,7 @@ export class Designer implements OnInit, OnDestroy {
         return;
       }
       this.unfold(board);
+      this.reactions.saved = new Set(board.pieces.map(({ id }) => id));
       editor.use("select");
     }
     try {
@@ -513,6 +542,9 @@ export class Designer implements OnInit, OnDestroy {
         if (board.pieces.length) editor.use("select");
         this.message.set($localize`Your unsaved drawing is back.`);
       }
+      const waiting = JSON.parse(sessionStorage.getItem(this.waiting) ?? "[]");
+      if (Array.isArray(waiting)) this.reactions.waiting = waiting;
+      this.editor.scene.react(this.reactions.all());
     } catch {}
     // Only now the page around the board has its size.
     await new Promise(requestAnimationFrame);
@@ -613,6 +645,7 @@ export class Designer implements OnInit, OnDestroy {
           pieces.flatMap((x) => (x.type !== "link" && x.author) || []),
         ),
       ],
+      reactions: this.reactionsOf(pieces),
       signed: pieces.every((x) => x.type === "link" || x.signed),
       writable: single && !locked,
       noted: of("note", "pad") && !of("shape", "card"),
@@ -1278,6 +1311,35 @@ export class Designer implements OnInit, OnDestroy {
   distribute(across: boolean) {
     this.editor.distribute(across);
   }
+  react(emoji: string) {
+    const ids = this.editor.pieces.filter((x) => x.type !== "link");
+    this.reactions.toggle(
+      ids.map(({ id }) => id),
+      emoji,
+    );
+  }
+  /** Reactions to all chosen objects, each person once. */
+  private reactionsOf(pieces: Piece[]) {
+    const found = new Map<string, Chosen>();
+    const boxed = pieces.filter((x) => x.type !== "link");
+    for (const { id } of boxed)
+      for (const { emoji, names, mine } of this.editor.scene.reactionsOf(id)) {
+        const known = found.get(emoji);
+        if (!known) found.set(emoji, { emoji, names, mine });
+        else {
+          known.names = [...new Set([...known.names, ...names])];
+          known.mine &&= mine;
+        }
+      }
+    // Only what all objects have is taken back by the next click.
+    for (const entry of found.values())
+      entry.mine &&= boxed.every(({ id }) =>
+        this.editor.scene
+          .reactionsOf(id)
+          .some((x) => x.emoji === entry.emoji && x.mine),
+      );
+    return [...found.values()];
+  }
   shared = () => sharedWords(this.current());
   /** The selection with what connected cards say now. */
   private current = () =>
@@ -1629,12 +1691,17 @@ export class Designer implements OnInit, OnDestroy {
       const pieces = scene.all();
       const board = { version: 2, format: format?.id, region, pieces };
       sessionStorage.setItem(this.draft, JSON.stringify(board));
+      const { waiting } = this.reactions;
+      sessionStorage.setItem(this.waiting, JSON.stringify(waiting));
     } catch {}
   }
   /** Asks first when something would be lost. */
   leaving = signal(false);
   close() {
-    const changed = this.unsaved || this.editor.scene.canUndo;
+    const changed =
+      this.unsaved ||
+      this.editor.scene.canUndo ||
+      this.reactions.waiting.length > 0;
     if (changed && !this.leaving()) return this.leaving.set(true);
     this.forget();
     this.closed.emit();
@@ -1645,6 +1712,7 @@ export class Designer implements OnInit, OnDestroy {
     this.keeping = undefined;
     try {
       sessionStorage.removeItem(this.draft);
+      sessionStorage.removeItem(this.waiting);
     } catch {}
   }
   async save(event?: Event) {
@@ -1775,6 +1843,11 @@ export class Designer implements OnInit, OnDestroy {
           },
           file,
         });
+    if (!problem) {
+      if (!asset) this.made.set(this.store.latest);
+      this.reactions.saved = new Set(pieces.map(({ id }) => id));
+      await this.reactions.send();
+    }
     this.busy.set(false);
     this.problem.set(problem);
     if (problem) return;

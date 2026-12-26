@@ -714,15 +714,15 @@ export async function checkNotes(p, shot) {
   await undo();
   await until("no frames", (all) => all.length === 3);
   await act("Align").click();
-  await act("Align top").click();
-  await until("aligned", (all) => new Set(all.map((x) => x.y)).size === 1);
+  await act("Align left").click();
+  await until("aligned", (all) => new Set(all.map((x) => x.x)).size === 1);
   await undo();
   await act("Group").click();
   await until("grouped", ([one]) => one.group);
   await act("Ungroup").click();
   await until("ungrouped", ([one]) => !one.group);
   for (let i = 0; i < 4; i++) await undo();
-  await until("as before", ([one]) => !one.labels && !one.signed);
+  await until("as before", ([one]) => one && !one.labels && !one.signed);
 
   // All three get another font, which is also measured.
   await act("Font").click();
@@ -792,10 +792,32 @@ export async function checkNotes(p, shot) {
   all = await until("empty", (all) => all.every((x) => x.type === "note"));
   assert.deepEqual(all.map((x) => x.text).sort(), ["First", "Second", "Third"]);
 
+  // Everyone can react. What waits for the board is sent when it is saved.
+  await p.keyboard.press(mod + "+a");
+  await act("React").click();
+  await act("👍").click();
+  await designer.getByRole("button", { name: "👍 1", exact: true }).waitFor();
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Escape");
+  const lowest = all.reduce((a, b) => (a.y > b.y ? a : b));
+  await p.mouse.click(
+    left + lowest.x + 12,
+    top + lowest.y + lowest.height + 18,
+  );
+  await shot("board-reactions");
+
   // The saved picture carries its handwriting.
   await designer.getByLabel("Name", { exact: true }).fill("Ideas");
   await button("Save illustration").click();
   await p.getByText("Saved Ideas.").waitFor();
+  const objects = await p.evaluate(async () => {
+    const answer = await fetch("/rpc/list", { method: "POST", body: "{}" });
+    const { items } = (await answer.json()).json;
+    const board = items.find((x) => x.title === "Ideas" && x.file);
+    return board.reactions.map((x) => x.object);
+  });
+  assert.equal(objects.length, 2);
+  assert.ok(!objects.includes(lowest.id));
   const card = p.locator(".asset-card").filter({ hasText: "Ideas" });
   const svg = await card
     .locator("img")

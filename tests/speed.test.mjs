@@ -15,6 +15,7 @@ import { mindMarkup } from "../features/workspace/web/drawing/mind/markup.ts";
 import { piecesOf, rowsOf } from "../features/mcp/server/board.ts";
 import { toSvg } from "../features/workspace/web/drawing/svg.ts";
 import { geometryOf } from "../features/workspace/web/drawing/pieces.ts";
+import { Editor } from "../features/workspace/web/drawing/editor.ts";
 import { Scene } from "../features/workspace/web/drawing/scene.ts";
 
 const median = (run, times = 25) => {
@@ -129,4 +130,38 @@ within("10,000 objects: move one", 0.5, (i) => {
 within("10,000 objects: undo", 8, () => {
   scene.commit([{ ...scene.get(5000), y: scene.get(5000).y + 1 }]);
   scene.undo();
+});
+
+// The editor only needs a canvas to paint on, which nobody looks at here.
+globalThis.requestAnimationFrame ??= () => 1;
+globalThis.HTMLCanvasElement ??= class {};
+const canvas = () => {
+  const own = { width: 0, height: 0, parentElement: {} };
+  return Object.assign(own, { getContext: () => ({ canvas: own }) });
+};
+const editor = new Editor(canvas(), canvas());
+editor.view.width = editor.view.height = 1000;
+editor.scene.load(
+  Array.from({ length: 4000 }, (_, i) => ({
+    ...{ type: "note", id: i + 1, z: i + 1, width: 180, height: 180 },
+    ...{ x: (i % 60) * 200 + ((i * 7) % 40), y: Math.floor(i / 60) * 200 },
+    ...{ fill: "#fff1a1", text: "Note " + i, author: "Person " + (i % 9) },
+    labels: [{ text: "Label " + (i % 5), color: "red" }],
+  })),
+);
+within(
+  "4000 notes: cluster them",
+  90,
+  (i) => {
+    editor.selectAll();
+    editor.cluster(i % 2 ? "author" : "label", [], (key) => key);
+  },
+  5,
+);
+within("4000 notes: a reaction more", 6, (i) => {
+  const all = Array.from({ length: 4000 }, (_, id) => [
+    id + 1,
+    [{ emoji: "👍", names: ["Ann"], mine: id === i }],
+  ]);
+  editor.scene.react(new Map(all));
 });

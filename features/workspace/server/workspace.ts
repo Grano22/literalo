@@ -13,6 +13,7 @@ import {
   type FeaturePatch,
   type HistoryPoint,
   type Item,
+  type ReactionChange,
 } from "../../../packages/shared";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
@@ -99,6 +100,7 @@ export async function workspace(
   type Row = { id: string; body: string; owner: string };
   type Removal = { remove: string; name: string };
   type Patch = { id: string; patch: FeaturePatch };
+  type React = { id: string; react: ReactionChange };
   type Tables = { items: Row; inbox: Row & { result: Result } };
   const db = new Kysely<Tables>({
     dialect: new BunSqliteDialect({ database }),
@@ -210,6 +212,29 @@ export async function workspace(
       history: [...(old.history ?? []), point],
     };
   }
+  /** Returns the board with a reaction more or less, as it is when it fits. */
+  function reacted(
+    old: Item | undefined,
+    { react, changedBy }: React & { changedBy: Author },
+  ): Item | undefined {
+    if (old?.kind !== "Asset" || old.deleted) return;
+    const { objects, emoji, on } = react;
+    const meant = new Set(objects);
+    const known = old.reactions ?? [];
+    const others = known.filter(
+      (x) =>
+        !meant.has(x.object) || x.emoji !== emoji || x.by.id !== changedBy.id,
+    );
+    const had = known.length - others.length;
+    if (had === (on ? meant.size : 0)) return old;
+    const added = on
+      ? [...meant].map((object) => ({ object, emoji, by: changedBy }))
+      : [];
+    const reactions = [...others, ...added];
+    if (on && reactions.length > 5000) return;
+    // An opinion is no change of the board, so its last author stays.
+    return { ...old, reactions, revision: old.revision + 1 };
+  }
   const newPoint = (by?: Author): HistoryPoint => ({
     id: crypto.randomUUID(),
     at: new Date().toISOString(),
@@ -225,8 +250,10 @@ export async function workspace(
         .executeTakeFirstOrThrow();
       if (msg.result !== "pending") return;
       const owner = msg.owner;
-      const request: Item | ((Removal | Patch) & { changedBy: Author }) =
-        JSON.parse(msg.body);
+      const request:
+        Item | ((Removal | Patch | React) & { changedBy: Author }) = JSON.parse(
+        msg.body,
+      );
       if ("remove" in request) {
         const removed = await removeRecord(tx, owner, request);
         await tx
@@ -246,9 +273,13 @@ export async function workspace(
           .executeTakeFirst();
         return row && JSON.parse(row.body);
       }
-      if ("patch" in request) {
-        const next = patched(await get(request.id), request);
-        if (next)
+      if ("patch" in request || "react" in request) {
+        const before = await get(request.id);
+        const next =
+          "patch" in request
+            ? patched(before, request)
+            : reacted(before, request);
+        if (next && next !== before)
           await tx
             .updateTable("items")
             .set({ body: JSON.stringify(next) })
@@ -260,7 +291,7 @@ export async function workspace(
           .set({ result: next ? "saved" : "conflict" })
           .where("id", "=", id)
           .execute();
-        return next ? owner : null;
+        return next && next !== before ? owner : null;
       }
       const x = request;
       const old = await get(x.id),
@@ -299,6 +330,7 @@ export async function workspace(
           ...x,
           // Records from before authors were kept stay without a creator.
           createdBy: old ? old.createdBy : x.changedBy,
+          reactions: old?.reactions,
           history: old
             ? old.history
             : x.kind === "Feature"
@@ -417,15 +449,23 @@ export async function workspace(
       !isVerifiedUser(item.data.Owner)
     )
       return "conflict";
-    // Clients cannot set these. Deleting and history have their own requests.
-    const { storage, createdBy, changedBy, history, deleted, ...record } = item;
+    // Clients cannot set these. Some have requests of their own.
+    const {
+      storage,
+      createdBy,
+      changedBy,
+      history,
+      reactions,
+      deleted,
+      ...record
+    } = item;
     return accept(owner, requestKey, record, by);
   }
   /** Stores a request before it is processed, so none gets lost. */
   async function accept(
     owner: string,
     requestKey: string,
-    request: Omit<Item, "changedBy"> | Removal | Patch,
+    request: Omit<Item, "changedBy"> | Removal | Patch | React,
     by: Author,
   ): Promise<Result> {
     const key = owner + ":" + requestKey;
@@ -478,6 +518,14 @@ export async function workspace(
     change: FeaturePatch,
     by: Author,
   ) => accept(owner, requestKey, { id, patch: change }, by);
+  /** Adds the reaction of a person or an agent to a board, or takes it back. */
+  const react = (
+    owner: string,
+    requestKey: string,
+    id: string,
+    change: ReactionChange,
+    by: Author,
+  ) => accept(owner, requestKey, { id, react: change }, by);
   const busy = (error: unknown): never => {
     throw error instanceof Busy
       ? new ORPCError("SERVICE_UNAVAILABLE", { status: 503 })
@@ -505,6 +553,9 @@ export async function workspace(
       patch: api.patch.handler(({ input, context: { owner, by } }) =>
         patch(owner, input.key, input.id, input.change, by).catch(busy),
       ),
+      react: api.react.handler(({ input, context: { owner, by } }) =>
+        react(owner, input.key, input.id, input.change, by).catch(busy),
+      ),
       remove: api.remove.handler(({ input, context: { owner, by } }) =>
         remove(owner, input.key, input.id, input.name, by).catch(busy),
       ),
@@ -517,6 +568,7 @@ export async function workspace(
     content,
     save,
     patch,
+    react,
     remove,
     start,
     restore: (read: Rows) => restore.immediate(read),

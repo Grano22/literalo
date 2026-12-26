@@ -2,6 +2,7 @@ import type { CardColor, Label } from "../../../../packages/shared/board";
 import { left } from "./pads";
 import type { Box } from "./path";
 import type { Boxed, Geometry } from "./pieces";
+import type { Chosen } from "./reactions";
 import { lineHeight, textWidth, type Face } from "./text";
 
 /** The colors of labels: what lies behind the letters, and the letters. */
@@ -24,14 +25,18 @@ export type Mark = Box & {
   bold?: boolean;
   /** How far the letters are from the left. */
   inset: number;
+  /** The reaction that a click adds or takes back. */
+  emoji?: string;
 };
 type Loose = Omit<Mark, "x" | "y">;
 const none: Mark[] = [];
 const strong: Face = { bold: true };
 
-/** Large objects have large marks, so they can be read from as far. */
-const unitOf = ({ width, height }: Boxed) =>
-  Math.min(3, Math.max(1, Math.min(width, height) / 180));
+/** Large objects have large marks, as large as their words. Frames have not. */
+const unitOf = ({ type, width, height }: Boxed) =>
+  type === "frame"
+    ? 1
+    : Math.min(3, Math.max(1, Math.min(width, height) / 180));
 function clipped(text: string, width: number, size: number, face?: Face) {
   if (textWidth(text, size, face) <= width) return text;
   let end = text.length;
@@ -49,6 +54,19 @@ function pill({ text, color }: Label, unit: number, width: number): Loose {
     height: 19 * unit,
     text: shown,
     ...{ size, inset, fill, color: letters, bold: true },
+  };
+}
+/** An emoji with the number of those who chose it. Own ones look different. */
+function badge({ emoji, names, mine }: Chosen, unit: number): Loose {
+  const size = 14 * unit;
+  const inset = 8 * unit;
+  const text = emoji + " " + names.length;
+  return {
+    width: textWidth(text, size, strong) + inset * 2,
+    height: 26 * unit,
+    ...{ text, size, inset, emoji, bold: true, color: "#17302a" },
+    fill: mine ? "#dff3ee" : "#ffffff",
+    edge: mine ? "#0f968b" : "#bccdc7",
   };
 }
 /** Lays marks side by side, and below each other when they need more room. */
@@ -124,15 +142,28 @@ const marked = (piece: Boxed) =>
 export const footOf = (piece: Boxed) =>
   piece.type === "note" && marked(piece) ? insideOf(piece).height : 0;
 /** Everything small on or below an object. */
-export function marksOf(piece: Boxed, geometry: Geometry): Mark[] {
-  if (!marked(piece)) return none;
-  if (piece.type === "note") return insideOf(piece).marks;
+export function marksOf(
+  piece: Boxed,
+  geometry: Geometry,
+  reactions: Chosen[] = [],
+): Mark[] {
+  if (!marked(piece) && !reactions.length) return none;
   const unit = unitOf(piece);
+  const width = Math.max(piece.width, 140 * unit);
   let top = piece.height + 6 * unit;
   if (piece.type === "pad") top += Math.min(4, left(piece)) * 3;
   if (piece.type === "icon" || piece.type === "image")
     top += geometry.text.length * geometry.size * lineHeight + 4;
-  const { placed } = own(piece, Math.max(piece.width, 140 * unit), Infinity);
-  for (const mark of placed) mark.y += top;
-  return placed;
+  const lowered = (marks: Mark[]) =>
+    marks.map((mark) => ({ ...mark, y: mark.y + top }));
+  const all: Mark[] = [];
+  if (piece.type === "note") all.push(...insideOf(piece).marks);
+  else {
+    const { placed, height } = own(piece, width, Infinity);
+    all.push(...lowered(placed));
+    top += height && height + 6 * unit;
+  }
+  const badges = reactions.map((x) => badge(x, unit));
+  all.push(...lowered(flow(badges, width, 5 * unit, Infinity).placed));
+  return all;
 }

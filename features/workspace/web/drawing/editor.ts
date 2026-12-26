@@ -421,13 +421,14 @@ export class Editor {
         { hand: "grab", text: "text" }[tool as string] ?? "crosshair";
       return;
     }
-    const handle = this.handleAt(point);
+    const reaction = tool === "select" && scene.reactionAt(point);
+    const handle = reaction ? undefined : this.handleAt(point);
     const piece = handle ? undefined : scene.at(point, 8 / view.scale);
     this.cursor =
       tool === "link"
         ? "crosshair"
         : (handle?.cursor ??
-          (this.signed(point) ? "pointer" : undefined) ??
+          (reaction || this.signed(point) ? "pointer" : undefined) ??
           (piece?.type === "pad" && !piece.locked && onSheet(piece, point)
             ? "grab"
             : piece
@@ -851,10 +852,14 @@ export class Editor {
     add: Piece[] = [],
     drop: number[] = [],
   ) {
-    const moved = units.flatMap((unit, i) => {
-      const { x, y } = by(unit, i);
-      return x || y ? this.along(unit).map((piece) => move(piece, x, y)) : [];
-    });
+    const ways = units.map(by);
+    // Undoing selects what a step changed, so those that stay belong to it too.
+    const none = ways.every(({ x, y }) => !x && !y);
+    const moved = none
+      ? []
+      : units.flatMap((unit, i) =>
+          this.along(unit).map((piece) => move(piece, ways[i].x, ways[i].y)),
+        );
     this.scene.commit([...add, ...moved], drop);
     this.select(this.selection);
   }
@@ -924,7 +929,7 @@ export class Editor {
     const units = this.inOrder(this.units());
     const boxes = units.map((x) => this.scene.whole(x));
     const { x, y } = this.scene.whole(units.flat());
-    const { places } = inGrid(boxes, 24);
+    const { places } = inGrid(boxes, 24, 0, 40);
     this.spread(units, (_, i) => ({
       x: x + places[i].x - boxes[i].x,
       y: y + places[i].y - boxes[i].y,
@@ -950,7 +955,7 @@ export class Editor {
     const clusters = clustersOf(units, by, fragments, says).map(
       ([key, units]) => {
         const boxes = units.map((unit) => this.scene.whole(unit));
-        return { key, units, boxes, ...inGrid(boxes, 24) };
+        return { key, units, boxes, ...inGrid(boxes, 24, 0, 40) };
       },
     );
     // Frames need room for their names.
@@ -975,7 +980,8 @@ export class Editor {
           x: at.x - edge,
           y: at.y - edge,
           width: width + edge * 2,
-          height: height + edge * 2,
+          // Reactions can come below the last row.
+          height: height + edge * 2 + 12,
           text: nameOf(key),
           cluster: true,
         });
@@ -1177,6 +1183,8 @@ export class Editor {
     const top = found && scene.at(point);
     return top && top.z > found.z ? undefined : found;
   }
+  /** The page adds the reaction of the person, or takes it back. */
+  react = (_id: number, _emoji: string) => {};
   /** The page opens the address. */
   follow = (_piece: Piece) => {};
   /** Places a mind map, and chooses its center. */

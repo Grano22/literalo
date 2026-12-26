@@ -1244,6 +1244,30 @@
               }
             </div>
           }
+          @if (state.labelled || state.mind) {
+            <div class="board-menu">
+              <button
+                type="button"
+                class="icon-button"
+                title="React"
+                i18n-title
+                aria-label="React"
+                i18n-aria-label
+                [attr.aria-expanded]="menu() === 'react'"
+                (click)="open('react')"
+              >
+                <lit-icon name="react" />
+              </button>
+              @if (menu() === "react") {
+                <div class="board-pop wide">
+                  <lit-emoji-fields
+                    [chosen]="state.reactions"
+                    (pick)="react($event)"
+                  />
+                </div>
+              }
+            </div>
+          }
           @if (state.authors.length) {
             <button
               type="button"

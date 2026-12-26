@@ -7,7 +7,13 @@ export type By = (typeof ways)[number];
 type Size = { width: number; height: number };
 
 /** Lays boxes in rows that are about as many as the columns. */
-export function inGrid(boxes: Size[], gap: number, columns = 0) {
+export function inGrid(
+  boxes: Size[],
+  gap: number,
+  columns = 0,
+  /** The gap between rows. */
+  below = gap,
+) {
   columns ||= Math.ceil(Math.sqrt(boxes.length));
   const wide: number[] = [];
   const high: number[] = [];
@@ -16,11 +22,11 @@ export function inGrid(boxes: Size[], gap: number, columns = 0) {
     wide[column] = Math.max(wide[column] ?? 0, width);
     high[row] = Math.max(high[row] ?? 0, height);
   });
-  const starts = (sizes: number[]) => {
+  const starts = (sizes: number[], gap: number) => {
     let at = 0;
     return sizes.map((size) => (at += size + gap) - size - gap);
   };
-  const [lefts, tops] = [starts(wide), starts(high)];
+  const [lefts, tops] = [starts(wide, gap), starts(high, below)];
   const places = boxes.map((_, i): Point => ({
     x: lefts[i % columns],
     y: tops[Math.floor(i / columns)],

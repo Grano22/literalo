@@ -1,12 +1,14 @@
 import { Grid } from "./grid";
 import { boundsOf, cornersOf, overlap, type Box, type Point } from "./path";
 import { marksOf, type Mark } from "./marks";
+import type { Chosen } from "./reactions";
 import {
   forget,
   inkOf,
   markBox,
   outerOf,
   resolve,
+  toLocal,
   touches,
   type Boxed,
   type Geometry,
@@ -35,6 +37,7 @@ export class Scene {
   private last = 0;
   private highest = 0;
   private lowest = 0;
+  private reactions = new Map<number, Chosen[]>();
   /** Who adds what is new. */
   author = "";
   /** Receives the areas that look different now. */
@@ -61,6 +64,40 @@ export class Scene {
   get = (id?: number | null) => this.entries.get(id ?? 0)?.piece;
   geometry(id: number) {
     return this.entries.get(id)!.geometry;
+  }
+  /** Shows other reactions. Only pieces with a difference are painted. */
+  react(next: Map<number, Chosen[]>) {
+    const before = this.reactions;
+    this.reactions = next;
+    const same = (id: number) =>
+      JSON.stringify(before.get(id)) === JSON.stringify(next.get(id));
+    const pieces = [...new Set([...before.keys(), ...next.keys()])].flatMap(
+      (id) => (same(id) ? [] : (this.get(id) ?? [])),
+    );
+    if (pieces.length) this.apply(pieces, []);
+    // A deleted piece keeps its reactions, so no new one may get its number.
+    for (const id of next.keys()) this.last = Math.max(this.last, id);
+  }
+  reactionsOf(id: number) {
+    return this.reactions.get(id) ?? [];
+  }
+  /** The reaction at a point, unless another piece covers it. */
+  reactionAt(point: Point) {
+    const box = { ...point, width: 0, height: 0 };
+    for (const piece of this.within(box).reverse()) {
+      if (piece.type === "link") continue;
+      const { x, y } = toLocal(piece, point);
+      const mark = this.marks(piece.id).find(
+        (it) =>
+          it.emoji &&
+          x >= it.x &&
+          y >= it.y &&
+          x <= it.x + it.width &&
+          y <= it.y + it.height,
+      );
+      if (mark) return { id: piece.id, emoji: mark.emoji! };
+      if (touches(piece, this.geometry(piece.id), point, 0) === 2) return;
+    }
   }
   /** What is on or below a piece, such as its labels. */
   marks(id: number) {
@@ -244,7 +281,10 @@ export class Scene {
   }
   private put(piece: Piece, areas: Box[]) {
     const geometry = resolve(piece, this.get);
-    const marks = piece.type === "link" ? [] : marksOf(piece, geometry);
+    const marks =
+      piece.type === "link"
+        ? []
+        : marksOf(piece, geometry, this.reactions.get(piece.id));
     const ink = inkOf(piece, geometry, marks);
     this.entries.set(piece.id, { piece, geometry, marks, ink });
     this.grid.add(piece.id, ink);

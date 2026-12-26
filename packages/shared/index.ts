@@ -189,6 +189,24 @@ export function canRepeat(type: (typeof styleTypes)[number]) {
 }
 const author = z.object({ id: z.string(), name: z.string() });
 export type Author = z.infer<typeof author>;
+/** Exactly one emoji. No pattern in the schema, because few clients know it. */
+const emojiPattern = new RegExp("^\\p{RGI_Emoji}$", "v");
+const emoji = z
+  .string()
+  .max(40)
+  .refine((text) => emojiPattern.test(text), "Use one emoji, such as 👍");
+export const isEmoji = (text: string) => emoji.safeParse(text).success;
+const reaction = z.object({ object: z.number().int(), emoji, by: author });
+/** What someone thinks of an object on a board. */
+export type Reaction = z.infer<typeof reaction>;
+export const reactionChange = z.object({
+  /** The IDs of objects on the board. */
+  objects: z.array(z.number().int().min(1)).min(1).max(500),
+  emoji,
+  /** Adds the own reaction, or takes it back. */
+  on: z.boolean(),
+});
+export type ReactionChange = z.infer<typeof reactionChange>;
 export const commitPattern = /^[0-9a-f]{7,64}$/i;
 /** Reports wrong fields. The messages tell agents what to correct. */
 function checkData(
@@ -277,6 +295,8 @@ export const item = z
     changedBy: author.optional(),
     /** Recorded changes of a feature. Only the server adds to it. */
     history: z.array(historyPoint).optional(),
+    /** On objects of a board. Only the server changes them, one by one. */
+    reactions: z.array(reaction).optional(),
     /** Only the place of a deleted record is kept, so sync cannot restore it. */
     deleted: z.literal(true).optional(),
     file: attachment.optional(),
@@ -349,6 +369,10 @@ export const contract = {
   /** Records a change of a feature as a point in its history. */
   patch: oc
     .input(z.object({ key: z.uuid(), id: z.uuid(), change: featurePatch }))
+    .output(z.enum(["saved", "conflict", "pending"])),
+  /** Adds or takes back a reaction to objects on a board. */
+  react: oc
+    .input(z.object({ key: z.uuid(), id: z.uuid(), change: reactionChange }))
     .output(z.enum(["saved", "conflict", "pending"])),
   /** Deletes an asset, or a project with everything in it. The name confirms it. */
   remove: oc

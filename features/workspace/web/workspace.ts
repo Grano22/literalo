@@ -7,6 +7,7 @@ import {
   type Author,
   type FeaturePatch,
   type Item,
+  type ReactionChange,
 } from "../../../packages/shared";
 export const client: ContractRouterClient<typeof contract> = createORPCClient(
   new RPCLink({ url: location.origin + "/rpc" }),
@@ -203,6 +204,22 @@ export class Workspace {
         : $localize`Nothing is new compared to the current state.`;
     } catch {
       return $localize`Could not confirm save. Check the fields and connection, then retry.`;
+    }
+  }
+  /** Adds or takes back a reaction. Returns an empty text when it is kept. */
+  async react(id: string, change: ReactionChange): Promise<string> {
+    const request = { key: crypto.randomUUID(), id, change };
+    const send = () => client.react(request);
+    try {
+      // The same key again, so repeating a lost answer changes nothing twice.
+      let result = await send().catch(send);
+      if (result === "pending") result = await send();
+      await this.refresh();
+      return result === "conflict"
+        ? $localize`This record no longer exists.`
+        : "";
+    } catch {
+      return $localize`Could not keep the reaction. Check the connection, then retry.`;
     }
   }
   /** Deletes a project or an asset. Returns an empty text when it is gone. */

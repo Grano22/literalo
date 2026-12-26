@@ -1,3 +1,4 @@
+import type { Reaction } from "../../../packages/shared";
 import {
   boardFile,
   keptIn,
@@ -41,6 +42,7 @@ export type Question = {
   topic?: number;
   depth?: number;
   places?: boolean;
+  reactions?: Reaction[];
 };
 type Frame = Of<"frame">;
 
@@ -169,7 +171,16 @@ function endsOf({ from, to, heads: [start, end] }: Of<"link">) {
     sign: start && end ? "↔" : start || end ? "→" : "—",
   };
 }
-function wordsOf(piece: Boxed) {
+/** Who chose which emoji, by object. */
+function reactionsOf(reactions: Reaction[] = []) {
+  const found = new Map<number, Map<string, string[]>>();
+  for (const { object, emoji, by } of reactions) {
+    const all = found.get(object) ?? new Map<string, string[]>();
+    found.set(object, all.set(emoji, [...(all.get(emoji) ?? []), by.name]));
+  }
+  return found;
+}
+function wordsOf(piece: Boxed, reactions?: Map<string, string[]>) {
   const text = textOf(piece);
   const words = [
     `${piece.id}.`,
@@ -196,6 +207,8 @@ function wordsOf(piece: Boxed) {
   if (piece.href) words.push(`<${piece.href}>`);
   if (piece.group) words.push(`(group ${piece.group})`);
   if (piece.author) words.push(`(by ${line(piece.author)})`);
+  for (const [emoji, names] of reactions ?? [])
+    words.push(`${emoji} ${names.length} (${names.map(line).join(", ")})`);
   return words.join(" ");
 }
 function pathTo(tree: Tree, id: number) {
@@ -227,10 +240,11 @@ export function rowsOf(pieces: Piece[], ask: Question): string[] {
     const map = byId.get(ask.map);
     return map?.type === "mind" ? mindRows(map, ask, query) : [];
   }
+  const reactions = reactionsOf(ask.reactions);
   const rows: string[] = [];
   const add = (piece: Boxed) => {
     const pad = (text: string) => rows.push("  " + text);
-    rows.push("- " + wordsOf(piece));
+    rows.push("- " + wordsOf(piece, reactions.get(piece.id)));
     if (piece.type === "card" && piece.body) pad("| " + line(piece.body));
     if (piece.type === "pad")
       for (const note of piece.notes) if (note) pad("- " + quoted(note));
@@ -305,6 +319,7 @@ export function objectsOf(pieces: Piece[], ask: Question): object[] {
         }) => ({ ...topic, ...(image && { image: image.asset }) }),
       );
   }
+  const reactions = reactionsOf(ask.reactions);
   return [
     ...boxed.map((piece) => ({
       id: piece.id,
@@ -316,6 +331,9 @@ export function objectsOf(pieces: Piece[], ask: Question): object[] {
       href: piece.href,
       labels: piece.labels?.map((x) => x.text),
       author: piece.author,
+      ...(reactions.has(piece.id) && {
+        reactions: Object.fromEntries(reactions.get(piece.id)!),
+      }),
       ...(piece.type === "card" && {
         body: piece.body,
         status: piece.status,
