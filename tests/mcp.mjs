@@ -208,6 +208,25 @@ try {
         "saved",
       );
   }
+  // Tickets name people and days, and wrong days come back with a reason.
+  const dated = (data) =>
+    call("tools/call", {
+      name: "create_ticket",
+      arguments: {
+        id: randomUUID(),
+        requestKey: randomUUID(),
+        projectId: project,
+        title: "Dated",
+        status: "Review",
+        data,
+      },
+    });
+  const person = { Assignee: "Ada", Owner: "Platform team", Tags: "a, b" };
+  assert.equal(
+    (await dated({ ...person, From: "2027-05-12", To: "2027-06-03" }))
+      .structuredContent.result,
+    "saved",
+  );
   const listing = async (cursor) =>
     (
       await call("tools/call", {

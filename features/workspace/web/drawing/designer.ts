@@ -21,13 +21,19 @@ import { fileAddress } from "../assets/preview";
 import { Staging, toBase64 } from "../assets/staging";
 import { label } from "../labels";
 import { toPath } from "../route";
-import { splitTags } from "../tags";
 import { Workspace } from "../workspace";
 import { addressOf } from "./address";
 import { BulkNotes, type Bulk } from "./bulk";
-import { CardForm, statusOf } from "./card-form";
+import { CardForm } from "./card-form";
 import { CardPanel } from "./card-panel";
-import { cardUi, cardWords, only, type Card, type CardKind } from "./cards";
+import {
+  cardOf,
+  cardUi,
+  cardWords,
+  only,
+  type Card,
+  type CardKind,
+} from "./cards";
 import type { Part } from "./catalog";
 import { Editor, type Edge, type Letters, type Look } from "./editor";
 import {
@@ -303,9 +309,7 @@ export class Designer implements OnInit, OnDestroy {
     // Cards show what their tickets and features say now.
     effect(() => {
       this.store.items();
-      for (const piece of this.editor.scene.all())
-        if (piece.type === "card" && piece.record)
-          this.editor.scene.repaint(piece.id);
+      void this.followRecords();
       this.revision.update((n) => n + 1);
     });
     try {
@@ -437,6 +441,7 @@ export class Designer implements OnInit, OnDestroy {
     this.editor.scene.load(pieces);
     this.editor.format = format;
     if (region) this.editor.region = region;
+    void this.followRecords();
   }
   ngOnDestroy() {
     this.keep();
@@ -761,26 +766,54 @@ export class Designer implements OnInit, OnDestroy {
     const piece = this.editor.scene.get(this.card());
     return piece?.type === "card" ? this.live(piece) : undefined;
   });
-  private lives = new WeakMap<Item, WeakMap<Card, Card>>();
+  private lives = new WeakMap<object, WeakMap<Card, Card>>();
   private recordOf({ record }: Card) {
     return record
       ? this.store.items().find(({ id }) => id === record)
       : undefined;
   }
-  /** A connected card takes title and status from its ticket or feature. */
+  /** A connected card says what its ticket or feature says now. */
   private live = (card: Card): Card => {
+    if (!card.record) return card;
     const item = this.recordOf(card);
-    if (!item) return card;
-    let known = this.lives.get(item);
-    if (!known) this.lives.set(item, (known = new WeakMap()));
+    // Without its record it stands for nothing, and shows no chain.
+    const from = item ?? card;
+    let known = this.lives.get(from);
+    if (!known) this.lives.set(from, (known = new WeakMap()));
     let live = known.get(card);
     if (!live) {
-      const status = statusOf(item).slice(0, 100) || undefined;
-      live = only({ ...card, text: item.title, status }) as Card;
+      const values = item ? cardOf(item) : { record: undefined };
+      live = only({ ...card, ...values }) as Card;
       known.set(card, live);
     }
     return live;
   };
+  private shown = new Map<number, Card>();
+  /** Repaints connected cards, which grow when their records say more. */
+  private async followRecords() {
+    const { scene } = this.editor;
+    for (const piece of scene.all()) {
+      if (piece.type !== "card" || !piece.record) continue;
+      const live = this.live(piece);
+      const before = this.shown.get(piece.id);
+      this.shown.set(piece.id, live);
+      if (before && JSON.stringify(before) === JSON.stringify(live)) continue;
+      scene.repaint(piece.id);
+      const height = await heightOf(cardUi(live), this.stage().nativeElement);
+      const now = scene.get(piece.id);
+      if (now?.type === "card" && now.record && now.height < height)
+        scene.adjust({ ...now, height });
+    }
+  }
+  /** Makes a card independent. It keeps what it says. */
+  detach() {
+    const { one } = this.ui();
+    if (one?.type !== "card") return;
+    this.editor.update(one.id, { ...this.live(one), record: undefined });
+    this.message.set(
+      $localize`Detached. The card no longer follows its ticket or feature.`,
+    );
+  }
   /** The page of the ticket or feature that a card stands for. */
   private pageOf(card: Card) {
     const item = this.recordOf(card);
@@ -802,13 +835,7 @@ export class Designer implements OnInit, OnDestroy {
       kind:
         item.kind === "Feature" ? "feature" : kind === "story" ? kind : "task",
       record: item.id,
-      text: item.title,
-      status: statusOf(item).slice(0, 100),
-      ...(item.data.Tags && {
-        tags: splitTags(item.data.Tags)
-          .slice(0, 30)
-          .map((x) => x.slice(0, 60)),
-      }),
+      ...only(cardOf(item)),
     });
     await this.fitCard(id);
   }
@@ -1309,7 +1336,11 @@ export class Designer implements OnInit, OnDestroy {
     // The picture shows cards as they are now.
     const pieces = scene
       .all()
-      .map((x) => (x.type === "card" ? this.live(x) : x));
+      .map((x) =>
+        x.type === "card" && x.record
+          ? { ...this.live(x), record: x.record }
+          : x,
+      );
     try {
       await Promise.all(
         pieces.flatMap((x) => (x.type === "icon" ? loadIcon(x.icon) : [])),

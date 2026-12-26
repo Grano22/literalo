@@ -10,10 +10,14 @@ import {
 } from "@angular/core";
 import { optionIcon } from "./editor";
 import { label } from "./labels";
+import { Person } from "./person";
+
+let count = 0;
 
 /** A value that is edited where it is shown, and saves by itself. */
 @Component({
   selector: "lit-inline",
+  imports: [Person],
   host: { "(window:beforeunload)": "leave($event)" },
   template: `
     <label class="inline" [class.failed]="problem()">
@@ -45,6 +49,29 @@ import { label } from "./labels";
               </option>
             }
           </select>
+        } @else if (kind() === "day") {
+          <input
+            type="date"
+            class="form-input"
+            [value]="shown()"
+            [attr.aria-label]="name()"
+            [attr.aria-invalid]="!!problem()"
+            (input)="type($any($event.target).value)"
+            (focus)="focused = true"
+            (blur)="focused = false; commit()"
+            (keydown)="key($event)"
+          />
+        } @else if (kind() === "person") {
+          <lit-person
+            [key]="id"
+            [name]="name()"
+            [hint]="hint()"
+            [value]="shown()"
+            (valueChange)="type($event)"
+            (focusin)="focused = true"
+            (focusout)="focused = false; commit()"
+            (keydown)="key($event)"
+          />
         } @else {
           <textarea
             class="form-textarea"
@@ -88,6 +115,8 @@ export class Inline {
   value = input<string>();
   hint = input("");
   options = input<readonly string[]>();
+  kind = input<"text" | "day" | "person">("text");
+  id = "inline-" + ++count;
   /** Enter starts a new line instead of saving. */
   long = input(false);
   required = input(false);

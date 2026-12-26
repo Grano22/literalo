@@ -22,6 +22,7 @@ import {
 import { StyleGuideForm } from "./projects/style-guide";
 import { StyleGuideFields } from "./projects/style-guide-fields";
 import { OwnerPicker } from "./projects/owner";
+import { Person } from "./person";
 import { FeatureCard } from "./features/card";
 import { FeaturePage } from "./features/feature";
 import { Portfolio } from "./projects/portfolio";
@@ -60,6 +61,8 @@ import {
   fields,
   availability,
   choices,
+  days,
+  people,
   statuses,
   threadTypes,
   type Item,
@@ -80,6 +83,7 @@ import {
     OwnerPicker,
     FeatureCard,
     FeaturePage,
+    Person,
     Portfolio,
     StyleGuideFields,
     Assets,
@@ -430,8 +434,13 @@ export class App {
     });
   }
   setOwner(id?: string) {
-    if (id) this.draft.data.Owner = id;
-    else delete this.draft.data.Owner;
+    this.setData("Owner", id);
+  }
+  days = days;
+  people = people;
+  setData(field: string, value?: string) {
+    if (value?.trim()) this.draft.data[field] = value.trim();
+    else delete this.draft.data[field];
   }
   formats = formats;
   async attach(input: HTMLInputElement) {

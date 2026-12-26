@@ -33,6 +33,21 @@ export async function checkTicket(p, shot) {
     0,
   );
 
+  // People, times and tags.
+  await page.getByRole("combobox", { name: "Assignee" }).fill("Ada Lovelace");
+  await page.getByRole("combobox", { name: "Owner" }).fill("Platform team");
+  await p.getByText("Saved · Assignee").waitFor();
+  await page.getByLabel("From", { exact: true }).fill("2027-05-12");
+  await p.getByText("Saved · Owner").waitFor();
+  await page.getByLabel("To", { exact: true }).fill("2027-05-01");
+  await p.getByText("Saved · From").waitFor();
+  await page.getByLabel("Tags").fill("offline,");
+  await page.getByText("The end is before the start.").waitFor();
+  await page.getByLabel("To", { exact: true }).fill("2027-06-03");
+  await page.getByLabel("Tags").focus();
+  await p.getByText("Saved · To").waitFor();
+  await page.locator(".tag-chip", { hasText: "offline" }).waitFor();
+
   // A failed comment keeps its text, and a repeated one is added once.
   const comment = page.getByLabel("Add a comment");
   await comment.fill("Tested on a train");

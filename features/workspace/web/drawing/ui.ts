@@ -551,6 +551,7 @@ export const styles = `
 .ui .ticket{display:flex;flex-direction:column;gap:9px;outline:var(--edge);outline-offset:var(--inset);border-radius:12px;background:var(--bg);overflow:hidden;padding:14px 15px}
 .ui .ticket>div{flex:none}.ui .ticket>.push{flex:1;margin-top:-9px}.ui .marked{padding-right:22px}
 .ui .kind{display:flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--main);color:var(--on)}.ui .kind svg{width:14px;height:14px}
+.ui .linked{display:flex;align-items:center;gap:4px;border-radius:999px;background:var(--main);color:var(--on);font-size:11px;font-weight:600;line-height:16px;margin-left:auto;padding:2px 8px}.ui .linked svg{width:12px;height:12px}
 .ui .strong,.ui .person{font-weight:600}
 .ui .heading{font-size:15px;font-weight:600;line-height:21px}
 .ui .about{font-size:13px;line-height:19px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}

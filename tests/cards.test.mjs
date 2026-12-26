@@ -5,7 +5,10 @@ import {
 } from "../features/workspace/web/drawing/address.ts";
 import {
   cardKinds,
+  cardOf,
   cardUi,
+  only,
+  ticketFields,
   timeOf,
 } from "../features/workspace/web/drawing/cards.ts";
 import { board, geometryOf } from "../features/workspace/web/drawing/pieces.ts";
@@ -74,6 +77,28 @@ test("what is empty takes no room", () => {
     expect(markup).toContain("Untitled");
     expect(markup).not.toMatch(/class="(chip|tag|people|wrap)|undefined/);
   }
+});
+test("a connected card is filled in and shows a chain", () => {
+  const record = "3a4f0c1e-5b7d-4c2a-9e61-0d8b7f6a5c43";
+  const data = {
+    Status: "Review",
+    Assignee: "Ada",
+    From: "2027-05-12",
+    Tags: "a, b,",
+  };
+  const values = cardOf({ kind: "Ticket", title: "Pay", data });
+  expect(only(values)).toEqual({
+    text: "Pay",
+    status: "Review",
+    assignee: "Ada",
+    from: "2027-05-12",
+    tags: ["a", "b"],
+  });
+  expect(only(ticketFields(values))).toEqual({ ...data, Tags: "a, b" });
+  const [connected] = board.parse([{ ...card, ...only(values), record }]);
+  expect(markupOf(cardUi(connected))).toMatch(/class="linked".*#3a4f0c1e/);
+  const { record: _, ...own } = connected;
+  expect(markupOf(cardUi(own))).not.toContain("linked");
 });
 test("a time can miss one end", () => {
   expect(timeOf({})).toBe("");

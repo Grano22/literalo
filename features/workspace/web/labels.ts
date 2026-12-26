@@ -1,8 +1,11 @@
-import { choices, type Item, type Kind } from "../../../packages/shared";
+import { choices, days, type Item, type Kind } from "../../../packages/shared";
 
 // Stored values stay in English. Only their display text is translated.
 const text: Record<string, string> = {
   Owner: $localize`Owner`,
+  Assignee: $localize`Assignee`,
+  From: $localize`From`,
+  To: $localize`To`,
   Description: $localize`Description`,
   Category: $localize`Category`,
   Type: $localize`Type`,
@@ -219,6 +222,11 @@ const text: Record<string, string> = {
 export const label = (value: string) => text[value] ?? value;
 export function display(field: string, value: string) {
   if (choices[field]) return label(value);
+  if (days.includes(field) && value)
+    return new Date(value).toLocaleDateString(document.documentElement.lang, {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    });
   return field === "Availability"
     ? value.split(", ").map(label).join(", ")
     : value;

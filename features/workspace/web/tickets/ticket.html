@@ -159,6 +159,35 @@
           }
         </select>
       </label>
+      @for (field of people; track field) {
+        <lit-inline
+          kind="person"
+          [name]="label(field)"
+          [value]="item.data[field]"
+          [hint]="examples[field === 'Owner' ? 'Ticket owner' : field]"
+          [save]="edits.save[field]"
+        />
+      }
+      <div class="ticket-days">
+        <lit-inline
+          kind="day"
+          [name]="label('From')"
+          [value]="item.data['From']"
+          [check]="fromCheck"
+          [save]="edits.save['From']"
+        />
+        <lit-inline
+          kind="day"
+          [name]="label('To')"
+          [value]="item.data['To']"
+          [check]="toCheck"
+          [save]="edits.save['To']"
+        />
+      </div>
+      <lit-tags
+        [value]="item.data['Tags']"
+        (valueChange)="edits.set('Tags', $event)"
+      />
       <lit-inline
         [name]="label('Readiness')"
         [options]="choices['Readiness']"

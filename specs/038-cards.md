@@ -26,7 +26,7 @@ Product managers who plan on the board and want to see the work itself there, no
 ## Decisions and open questions
 
 - Tasks and stories are both tickets. Tickets have no type, so the board alone knows which one a card is.
-- Tickets have no assignee, owner, dates, labels or tags. A card keeps these itself, also when it is connected. Decide whether tickets should get these fields.
+- Tickets have no assignee, owner, dates, labels or tags. A card keeps these itself, also when it is connected. Changed in [039](039-ticket-people-and-times.md): tickets have all of them but labels.
 - Assignee and owner are names. Accounts are suggested, but teams and people without an account can be entered. Only the name is stored, because pictures are downloaded and shared.
 - The text of a connected ticket stays in the ticket. The card has a text of its own.
 

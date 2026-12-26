@@ -1306,7 +1306,36 @@ export async function checkCards(p, shot) {
   await tools.getByRole("button", { name: "Card", exact: true }).click();
   await panel.getByRole("searchbox").fill("guests answer");
   await panel.locator(".board-list button").first().click();
-  await until("from the list", (all) => all[2]?.record === story.record);
+  const [, , third] = await until(
+    "from the list",
+    (all) => all[2]?.record === story.record,
+  );
+  assert.equal(third.text, "Guests answer invitations");
+  // What changes on the card changes the ticket, and the other card with it.
+  await toolbar.getByRole("button", { name: "Edit card" }).click();
+  await form.getByText("Connected", { exact: true }).waitFor();
+  await form.getByLabel("Assignee").fill("Grace Hopper");
+  await form.getByLabel("From").fill("2027-05-12");
+  await form.getByLabel("Tags").fill("guests");
+  await save();
+  const { data } = await ticket();
+  assert.deepEqual(
+    [data.Assignee, data.From, data.Tags, data.Status],
+    ["Grace Hopper", "2027-05-12", "guests", "Review"],
+  );
+  // The other card got more to say, so it is higher now.
+  await until("grown", (all) => all[1].height > story.height);
+  // A detached card keeps its values, and leaves the ticket alone.
+  await toolbar.getByRole("button", { name: "Detach", exact: true }).click();
+  await until(
+    "detached",
+    (all) => !all[2].record && all[2].assignee === "Grace Hopper",
+  );
+  await toolbar.getByRole("button", { name: "Edit card" }).click();
+  await form.getByLabel("Title").fill("On its own");
+  await save();
+  await until("its own title", (all) => all[2].text === "On its own");
+  assert.equal((await ticket()).title, "Guests answer invitations");
 
   // Sticky notes take links and borders too.
   await tools.getByRole("button", { name: "Sticky note", exact: true }).click();

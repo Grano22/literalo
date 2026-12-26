@@ -135,3 +135,21 @@ lit-ticket {
   max-width: 100%;
   font-size: 14px;
 }
+.ticket-days {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+lit-ticket .portfolio-side lit-tags {
+  display: block;
+  margin-bottom: 14px;
+}
+lit-person .form-input,
+.ticket-days .form-input {
+  width: 100%;
+}
+.editor-person label {
+  display: block;
+  margin-bottom: 6px;
+}

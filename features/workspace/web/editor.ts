@@ -2,6 +2,8 @@ export const topicHint = $localize`What is this about, and what should be decide
 export const examples: Record<string, string> = {
   Description: $localize`What does it do, and who is it for?`,
   "Asset description": $localize`What does it show, and where is it used?`,
+  Assignee: $localize`Who works on it`,
+  "Ticket owner": $localize`Who answers for it`,
   Author: $localize`Person or company to name`,
   Source: $localize`Address or place it comes from`,
   Category: $localize`e.g. Developer tools`,

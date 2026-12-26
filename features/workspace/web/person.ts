@@ -1,6 +1,6 @@
 import { Component, input, model, signal } from "@angular/core";
 import type { FormValueControl } from "@angular/forms/signals";
-import type { OwnerAccount } from "../workspace";
+import type { OwnerAccount } from "./workspace";
 
 /** A name. Accounts are suggested, but teams and guests fit as well. */
 @Component({
@@ -14,6 +14,8 @@ import type { OwnerAccount } from "../workspace";
       maxlength="120"
       [id]="key()"
       [attr.list]="key() + '-names'"
+      [attr.aria-label]="name() || null"
+      [placeholder]="hint()"
       [value]="value()"
       (input)="type(field.value)"
     />
@@ -26,6 +28,8 @@ import type { OwnerAccount } from "../workspace";
 })
 export class Person implements FormValueControl<string> {
   key = input.required<string>();
+  name = input("");
+  hint = input("");
   value = model("");
   names = signal<string[]>([]);
   private timer?: ReturnType<typeof setTimeout>;

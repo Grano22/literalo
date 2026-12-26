@@ -130,6 +130,10 @@ export class Scene {
       if (!this.open.has(id)) this.open.set(id, this.get(id));
     this.apply(put, drop);
   }
+  /** A change that nobody made by hand, so it cannot be undone. */
+  adjust(piece: Piece) {
+    this.apply([piece], []);
+  }
   /** For what changed without the piece, such as a text being edited. */
   repaint(id: number) {
     const entry = this.entries.get(id);

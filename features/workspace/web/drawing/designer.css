@@ -637,6 +637,19 @@ lit-card-panel {
 .board-dialog.card-dialog [readonly] {
   background: #eef3f0;
 }
+.card-connected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-connected span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #087568;
+  font-size: 14px;
+  font-weight: 600;
+}
 .card-pair {
   display: grid;
   grid-template-columns: 1.2fr 1fr 1fr;

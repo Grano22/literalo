@@ -858,6 +858,10 @@
             >
               <lit-icon name="open" />
             </a>
+            <button type="button" (click)="detach()">
+              <lit-icon name="detach" />
+              <ng-container i18n>Detach</ng-container>
+            </button>
           }
           @if (state.linkable) {
             <div class="board-menu">

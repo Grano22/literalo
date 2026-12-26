@@ -31,7 +31,7 @@
 - Any signed-in person can make the server fetch a public HTTPS address on port 443. Installations that must not reach the internet need a setting to turn this off.
 - Illustrations keep their shapes as JSON in the `metadata` of the SVG file. Files that people downloaded stay editable only while this format is read. Version 2 has pieces, format and region. The first version is still read.
 - The names of figures, formats, fonts, icons and interface components are stored in these files. An icon that a later version of its set drops is shown as missing.
-- Cards store the kinds custom, feature, task and story, the names of their label colors, people as names, and the ID of their ticket or feature. Whoever downloads an illustration can read these. Decide whether tickets should get an assignee, owner, dates and tags of their own, so cards do not keep them alone.
+- Cards store the kinds custom, feature, task and story, the names of their label colors, people as names, and the ID of their ticket or feature. Whoever downloads an illustration can read these. Assignee and Owner of a ticket are names too, while the Owner of a project is an account. Decide whether tickets should name accounts, for example for a list of one's own work.
 - An illustration names its pictures by asset and also holds a copy of each. The copy does not change when the asset does, until the illustration is saved again. Renaming one breaks the drawings that use it.
 - The names of diagram types are stored with the assets and used by agents. Renaming one needs a migration.
 - An asset counts as an architecture diagram as soon as it has a diagram type.

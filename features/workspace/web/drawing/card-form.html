@@ -53,6 +53,17 @@
           }
         </select>
       </label>
+      @if (connected()) {
+        <div class="card-connected">
+          <span>
+            <lit-icon name="web" />
+            <ng-container i18n>Connected</ng-container>
+          </span>
+          <button type="button" class="soft" (click)="detach()" i18n>
+            Detach
+          </button>
+        </div>
+      }
     }
     <!-- The title of a connected card is changed where the record is. -->
     <label
@@ -69,12 +80,12 @@
       <p id="card-ruled" class="hint">
         @if (isTicket()) {
           <ng-container i18n
-            >The title comes from the ticket. A new status changes the ticket
-            too.</ng-container
+            >The title comes from the ticket. What you change here changes the
+            ticket too, except text and labels.</ng-container
           >
         } @else {
           <ng-container i18n
-            >Title and status come from the feature.</ng-container
+            >Title, status and tags come from the feature.</ng-container
           >
         }
       </p>
@@ -182,7 +193,11 @@
         }
       </div>
     </div>
-    <lit-tags [(value)]="tags" />
+    @if (connected() && !isTicket()) {
+      <!-- They belong to the feature. -->
+    } @else {
+      <lit-tags [(value)]="tags" />
+    }
     <label
       ><ng-container i18n>Link</ng-container>
       <input

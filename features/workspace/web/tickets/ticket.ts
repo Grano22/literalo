@@ -1,17 +1,23 @@
 import { Component, computed, inject, input, output } from "@angular/core";
-import { choices, statuses, type Item } from "../../../../packages/shared";
+import {
+  choices,
+  people,
+  statuses,
+  type Item,
+} from "../../../../packages/shared";
 import { Comments } from "../comments";
 import { Copy } from "../copy";
 import { examples, optionIcon } from "../editor";
 import { Inline } from "../inline";
 import { label, nameHints } from "../labels";
 import { NoticeBar, RecordEdits } from "../record-edits";
+import { Tags } from "../tags";
 import { Workspace } from "../workspace";
 
 /** One page for a ticket: its stage, texts, details and comments. */
 @Component({
   selector: "lit-ticket",
-  imports: [Comments, Copy, Inline, NoticeBar],
+  imports: [Comments, Copy, Inline, NoticeBar, Tags],
   templateUrl: "./ticket.html",
 })
 export class TicketPage {
@@ -21,6 +27,11 @@ export class TicketPage {
   openDiscussion = output<string>();
   edits = new RecordEdits(this.store, () => this.ticket());
   label = label;
+  people = people;
+  private order = (from = "", to = "") =>
+    from && to && to < from ? $localize`The end is before the start.` : "";
+  fromCheck = (day: string) => this.order(day, this.ticket().data["To"]);
+  toCheck = (day: string) => this.order(this.ticket().data["From"], day);
   choices = choices;
   examples = examples;
   optionIcon = optionIcon;

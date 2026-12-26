@@ -10,9 +10,11 @@ import { z } from "zod";
 import {
   availability,
   choices,
+  days,
   fields,
   item,
   licenses,
+  people,
   statuses,
   featurePatch,
   type Author,
@@ -29,7 +31,11 @@ const fieldHelp = (kind: Kind) =>
     .map((name) => {
       if (name === "Availability")
         return `${name} (comma-separated: ${availability.join(", ")})`;
-      if (name === "Owner") return `${name} (account ID of a person)`;
+      if (kind === "Project" && name === "Owner")
+        return `${name} (account ID of a person)`;
+      if (people.includes(name)) return `${name} (name of a person or team)`;
+      if (days.includes(name)) return `${name} (day, such as 2027-05-12)`;
+      if (name === "Tags") return `${name} (comma-separated)`;
       if (name === "Feature")
         return `${name} (ID of a feature in the same project)`;
       if (kind === "Asset" && name === "License")

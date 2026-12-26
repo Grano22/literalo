@@ -9,8 +9,7 @@ import {
 import type { Item } from "../../../../packages/shared";
 import { label } from "../labels";
 import { Workspace } from "../workspace";
-import { statusOf } from "./card-form";
-import { cardKinds, cardWords, signs, type CardKind } from "./cards";
+import { cardKinds, cardOf, cardWords, signs, type CardKind } from "./cards";
 
 /** Chooses the kind of the next card, or brings a ticket or feature. */
 @Component({
@@ -87,7 +86,7 @@ export class CardPanel {
   bring = output<Item>();
   label = label;
   signs = signs;
-  statusOf = statusOf;
+  statusOf = (item: Item) => cardOf(item).status;
   most = 40;
   kinds = cardKinds.map((id) => ({ id, name: cardWords[id] }));
   query = signal("");

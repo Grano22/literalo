@@ -52,6 +52,11 @@ export const fields = {
   ],
   Ticket: [
     "Status",
+    "Assignee",
+    "Owner",
+    "From",
+    "To",
+    "Tags",
     "Feature",
     "Readiness",
     "Shipped",
@@ -76,6 +81,10 @@ export const fields = {
   Comment: [],
 };
 export type Kind = keyof typeof fields;
+/** Fields that hold a day. */
+export const days = ["From", "To"];
+/** Fields of tickets that name a person, a team or an agent. */
+export const people = ["Assignee", "Owner"];
 /** The first one is the default, also for records without a type. */
 export const threadTypes = [
   "General",
@@ -208,9 +217,15 @@ function checkData(
       );
     else if (key === "Last change" && !commitPattern.test(value))
       problem("Use a git commit hash of 7 to 64 characters", "data", key);
+    else if (days.includes(key) && !z.iso.date().safeParse(value).success)
+      problem("Use a day like 2027-05-12", "data", key);
+    else if (kind === "Ticket" && people.includes(key) && value.length > 120)
+      problem("Use a name of up to 120 characters", "data", key);
     else if (key === "Feature" && !z.uuid().safeParse(value).success)
       problem("Use the ID of a feature in the same project", "data", key);
   }
+  if (data.From && data.To && data.To < data.From)
+    problem("To must not be before From", "data", "To");
 }
 const historyPoint = z.object({
   id: z.uuid(),

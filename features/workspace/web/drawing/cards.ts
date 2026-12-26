@@ -1,3 +1,4 @@
+import type { Item } from "../../../../packages/shared";
 import type { Of } from "./pieces";
 import type { Tree, Ui } from "./ui";
 
@@ -37,6 +38,9 @@ export const signs: Record<CardKind | "from", { d: string; color: string }> = {
   story: { d: "M6 3h12v18l-6-5-6 5z", color: "#087568" },
   from: { d: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", color: "" },
 };
+/** Marks what is connected to a ticket or feature. */
+const chain =
+  "M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500";
 /** How far a status is, from what happens to it. */
 const tones: Record<string, CardColor> = {
   "In Study": "purple",
@@ -50,6 +54,42 @@ const tones: Record<string, CardColor> = {
   Released: "green",
   Stable: "green",
 };
+/** What a card takes from the ticket or feature that it stands for. */
+export function cardOf({ kind, title, data }: Item) {
+  const ticket = kind === "Ticket";
+  const status = ticket
+    ? data.Status
+    : (data["Development status"] ?? data.State);
+  const tags = (data.Tags ?? "").split(",").flatMap((x) => x.trim() || []);
+  return {
+    text: title,
+    status: status?.slice(0, 100),
+    tags: tags.slice(0, 30).map((x) => x.slice(0, 60)),
+    // Only tickets know these, so the card of a feature keeps its own.
+    ...(ticket && {
+      from: data.From,
+      to: data.To,
+      assignee: data.Assignee,
+      owner: data.Owner,
+    }),
+  };
+}
+/** The fields of a ticket that a card can change. */
+export const ticketFields = ({
+  status,
+  tags,
+  from,
+  to,
+  assignee,
+  owner,
+}: Partial<Card>): Record<string, string | undefined> => ({
+  Status: status,
+  Assignee: assignee,
+  Owner: owner,
+  From: from,
+  To: to,
+  Tags: tags?.join(", "),
+});
 /** The words on cards. The page replaces them with those of its language. */
 export const cardWords = {
   custom: "Card",
@@ -104,7 +144,8 @@ function view(card: Card): Tree {
       "row small-gap" + (card.href ? " marked" : ""),
       el("kind", { d: signs[kind].d }),
       el("small muted strong", cardWords[kind]),
-      !!card.record && el("small muted", "#" + card.record.slice(0, 8)),
+      !!card.record &&
+        el("linked", { d: chain }, "#" + card.record.slice(0, 8)),
     ),
     !!labels?.length &&
       el("wrap", ...labels.map((x) => el("chip " + x.color, x.text))),

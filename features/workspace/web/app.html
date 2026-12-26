@@ -587,12 +587,32 @@
               }
             } @else if (f === "Tags") {
               <lit-tags class="col-span-full" [(value)]="draft.data[f]" />
-            } @else if (f === "Owner") {
+            } @else if (f === "Owner" && draft.kind === "Project") {
               <lit-owner
                 class="col-span-full"
                 [value]="draft.data[f]"
                 (changed)="setOwner($event)"
               />
+            } @else if (people.includes(f)) {
+              <div class="editor-person">
+                <label [for]="'editor-' + f">{{ label(f) }}</label>
+                <lit-person
+                  [key]="'editor-' + f"
+                  [value]="draft.data[f] ?? ''"
+                  (valueChange)="setData(f, $event)"
+                />
+              </div>
+            } @else if (days.includes(f)) {
+              <label
+                >{{ label(f) }}
+                <input
+                  type="date"
+                  class="form-input"
+                  [value]="draft.data[f] ?? ''"
+                  [min]="f === 'To' ? (draft.data['From'] ?? '') : ''"
+                  (input)="setData(f, $any($event.target).value)"
+                />
+              </label>
             } @else if (f === "Thread type") {
               <fieldset class="col-span-full">
                 <legend>{{ label(f) }}</legend>
