@@ -172,6 +172,44 @@ try {
       x.id === project && x.title === "Edited in east" && x.storage === "both",
   );
   await waitFor(east, (x) => x.id === globalProject && x.storage === "both");
+  // Assets stay without content in lists, also after someone opened them.
+  const drawing = Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>");
+  const asset = randomUUID();
+  assert.equal(
+    await west.save({
+      id: asset,
+      kind: "Asset",
+      parent: project,
+      revision: 0,
+      title: "Drawing",
+      data: { License: "Own work" },
+      file: {
+        name: "drawing.svg",
+        type: "image/svg+xml",
+        content: drawing.toString("base64"),
+      },
+    }),
+    "saved",
+  );
+  const arrived = await waitFor(east, (x) => x.id === asset);
+  const opened = await east.attachment(asset, arrived.file.blob);
+  assert.equal(opened.headers.get("content-type"), "image/svg+xml");
+  assert.equal(opened.headers.get("content-disposition"), "attachment");
+  assert.deepEqual(Buffer.from(await opened.arrayBuffer()), drawing);
+  assert.equal((await east.anonymous(asset, arrived.file.blob)).status, 401);
+  const same = await waitFor(east, (x) => x.id === asset);
+  assert.equal(same.file.content, "");
+  assert.equal(await east.save({ ...same, title: "Renamed" }), "saved");
+  const back = await waitFor(
+    west,
+    (x) => x.id === asset && x.title === "Renamed",
+  );
+  assert.deepEqual(
+    Buffer.from(
+      await (await west.attachment(asset, back.file.blob)).arrayBuffer(),
+    ),
+    drawing,
+  );
   assert.equal((await east.anonymousSettings()).status, 401);
   const scope = project;
   const draft = {

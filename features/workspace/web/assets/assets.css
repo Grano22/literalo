@@ -1,0 +1,177 @@
+lit-library,
+lit-asset {
+  display: block;
+}
+.asset-add.over {
+  outline: 3px dashed #0f968b;
+  outline-offset: 3px;
+}
+.asset-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+}
+.asset-way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.asset-way :is(h3, p),
+.asset-staging h3 {
+  margin: 0;
+}
+.asset-way label {
+  width: 100%;
+}
+.asset-problems {
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+.asset-staging {
+  border-top: 1px solid #d5e0db;
+  margin-top: 18px;
+  padding-top: 18px;
+}
+.asset-staging ul {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  max-height: 420px;
+  overflow: auto;
+}
+.asset-staging li {
+  display: grid;
+  grid-template-columns: 52px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 4px;
+}
+.asset-staging lit-preview {
+  height: 48px;
+}
+.asset-staging lit-preview svg {
+  width: 24px;
+}
+.asset-rights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+  margin: 0 0 16px;
+}
+lit-license {
+  display: grid;
+  gap: 10px;
+}
+lit-license [hidden] {
+  display: none;
+}
+/* The pattern shows where a picture is transparent. */
+lit-preview {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: repeating-conic-gradient(#eef2f0 0 25%, #ffffff 0 50%) 0 0 / 20px
+    20px;
+  color: #46615a;
+}
+lit-preview img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  object-fit: contain;
+}
+.asset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+}
+.asset-grid .empty {
+  grid-column: 1 / -1;
+}
+.asset-card {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  width: 100%;
+  height: 100%;
+  align-content: start;
+  border-radius: 18px;
+  padding: 12px;
+  text-align: left;
+}
+.asset-card lit-preview {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 4px;
+}
+.asset-card strong {
+  overflow-wrap: anywhere;
+}
+.asset-license,
+.asset-gap {
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 3px 9px;
+}
+.asset-license {
+  background: #e4f3ed;
+  color: #075b50;
+}
+.asset-gap {
+  background: #fdf0cf;
+  color: #7a4a00;
+}
+p.asset-gap {
+  padding: 9px 12px;
+}
+.asset-view lit-preview {
+  min-height: 260px;
+  max-height: 62vh;
+  margin: 14px 0;
+}
+.asset-view lit-preview img {
+  max-height: 62vh;
+}
+.asset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.asset-actions span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hero-actions {
+  margin-top: 14px;
+}
+lit-library .asset-add .form-input {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-top: 4px;
+}
+.asset-staging li .form-input {
+  margin-top: 0;
+}
+.asset-rights {
+  align-items: start;
+}
+.asset-rights legend {
+  margin-bottom: 8px;
+}
+.asset-add > [role="status"]:not(:empty) {
+  margin: 14px 0 0;
+}
+.asset-card strong {
+  font-size: 16px;
+  letter-spacing: normal;
+}

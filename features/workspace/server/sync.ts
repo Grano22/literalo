@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import type { SyncConfig, SyncTarget } from "./sync-settings";
 import {
   item,
-  maxFileSize,
+  maxAssetSize,
   type HistoryPoint,
   type Item,
 } from "../../../packages/shared";
@@ -217,6 +217,7 @@ export function workspaceSync(
       !hasPending.get(owner, record.id)
         ? "both"
         : "internal";
+    if (record.kind === "Asset") return record;
     for (const file of files(record)) {
       if (file.blob && !file.content) {
         const local = localBlob.get(file.blob);
@@ -251,12 +252,12 @@ export function workspaceSync(
     const bytes = await downloads.run(() =>
       target.storage(async () => {
         const size = await object.size;
-        if (size < 1 || size > maxFileSize)
+        if (size < 1 || size > maxAssetSize)
           throw Error("Invalid attachment size");
         return object.bytes();
       }),
     );
-    if (bytes.length > maxFileSize || hash(bytes) !== key)
+    if (bytes.length > maxAssetSize || hash(bytes) !== key)
       throw Error("Attachment checksum mismatch");
     cache.run(key, bytes);
     changed(owner);

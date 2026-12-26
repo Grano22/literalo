@@ -198,7 +198,7 @@ export class Workspace {
       return $localize`Could not confirm save. Check the fields and connection, then retry.`;
     }
   }
-  /** Returns an empty text when the project is deleted. */
+  /** Deletes a project or an asset. Returns an empty text when it is gone. */
   async remove(id: string, name: string): Promise<string> {
     try {
       const request = { key: crypto.randomUUID(), id, name };
@@ -209,9 +209,9 @@ export class Workspace {
         ? ""
         : result === "pending"
           ? $localize`Still queued. Check again in a moment.`
-          : $localize`The project changed. Check its name and try again.`;
+          : $localize`It changed in the meantime. Check its name and try again.`;
     } catch {
-      return $localize`Could not delete the project. Check the connection, then retry.`;
+      return $localize`Could not delete it. Check the connection, then retry.`;
     }
   }
   private listen() {

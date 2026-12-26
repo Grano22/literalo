@@ -16,6 +16,7 @@ import {
 } from "../../../packages/shared";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 export async function workspace(
   directory: string,
@@ -118,7 +119,7 @@ export async function workspace(
       .where("id", "=", id)
       .executeTakeFirstOrThrow();
   /** Keeps where a record was and who made it, but none of its content. */
-  async function removeProject(
+  async function removeRecord(
     tx: Transaction<Tables>,
     owner: string,
     { remove, name, changedBy }: Removal & { changedBy: Author },
@@ -130,11 +131,11 @@ export async function workspace(
         .where("owner", "=", owner)
         .execute()
     ).map((row): Item => JSON.parse(row.body));
-    const project = rows.find((row) => row.id === remove);
+    const record = rows.find((row) => row.id === remove);
     if (
-      project?.kind !== "Project" ||
-      project.deleted ||
-      project.title.trim() !== name.trim()
+      (record?.kind !== "Project" && record?.kind !== "Asset") ||
+      record.deleted ||
+      record.title.trim() !== name.trim()
     )
       return false;
     const inside = new Set([remove]);
@@ -227,7 +228,7 @@ export async function workspace(
       const request: Item | ((Removal | Patch) & { changedBy: Author }) =
         JSON.parse(msg.body);
       if ("remove" in request) {
-        const removed = await removeProject(tx, owner, request);
+        const removed = await removeRecord(tx, owner, request);
         await tx
           .updateTable("inbox")
           .set({ result: removed ? "saved" : "conflict" })
@@ -266,7 +267,17 @@ export async function workspace(
         parent = await get(x.parent),
         source = await get(x.source ?? null),
         feature = await get(x.data.Feature ?? null);
+      if (x.kind === "Asset" && x.file) {
+        // Lists leave the content out, so it returns only when it is new.
+        if (x.file.content)
+          x.file.blob = createHash("sha256")
+            .update(Buffer.from(x.file.content, "base64"))
+            .digest("hex");
+        else if (x.file.blob === old?.file?.blob) x.file = old?.file;
+        else delete x.file;
+      }
       const valid =
+        (x.kind !== "Asset" || !!x.file) &&
         (old
           ? old.revision === x.revision &&
             !old.deleted &&
@@ -326,7 +337,8 @@ export async function workspace(
   }
   // Old keys only serve retries, which the revision check also stops.
   const forget = database.query(
-    "DELETE FROM inbox WHERE result<>'pending' AND rowid<(SELECT max(rowid)-1000 FROM inbox)",
+    `DELETE FROM inbox WHERE result<>'pending' AND (rowid<(SELECT max(rowid)-1000 FROM inbox)
+      OR (length(body)>100000 AND rowid<(SELECT max(rowid)-20 FROM inbox)))`,
   );
   async function start() {
     new Worker<string>("inbox", async (job) => processMessage(job.data), {
@@ -375,7 +387,12 @@ export async function workspace(
   async function list(owner: string) {
     const rows = await db
       .selectFrom("items")
-      .select("body")
+      // Assets are many and large. Their content has its own address.
+      .select(
+        sql<string>`iif(json_extract(body,'$.kind')='Asset',json_replace(body,'$.file.content',''),body)`.as(
+          "body",
+        ),
+      )
       .where("owner", "=", owner)
       .orderBy(sql`rowid`, "desc")
       .execute();
@@ -430,7 +447,22 @@ export async function workspace(
     }
     return "pending";
   }
-  /** Deletes a project and everything in it, when the name matches. */
+  /** Reads one file of a record from here or from the external storage. */
+  async function content(owner: string, id: string, hash: string) {
+    const row = await db
+      .selectFrom("items")
+      .select("body")
+      .where("owner", "=", owner)
+      .where("id", "=", id)
+      .executeTakeFirst();
+    const { file }: Partial<Item> = row ? JSON.parse(row.body) : {};
+    const own = file?.blob === hash ? file : undefined;
+    const bytes = own?.content
+      ? Buffer.from(own.content, "base64")
+      : await sync?.download(owner, id, hash);
+    return bytes && { bytes, type: own?.type };
+  }
+  /** Deletes an asset, or a project with all in it, when the name matches. */
   const remove = (
     owner: string,
     requestKey: string,
@@ -481,6 +513,7 @@ export async function workspace(
     handler,
     events,
     list,
+    content,
     save,
     patch,
     remove,
@@ -513,13 +546,15 @@ export async function workspace(
       return settings.handle(request, projects);
     },
     async attachment(owner: string, id: string, hash: string) {
-      if (!sync) return new Response(null, { status: 404 });
       try {
-        const bytes = await sync.download(owner, id, hash);
-        return bytes
-          ? new Response(Buffer.from(bytes), {
+        const found = await content(owner, id, hash);
+        return found
+          ? new Response(Buffer.from(found.bytes), {
               headers: {
-                "Content-Type": "application/octet-stream",
+                // Pictures need their type. As an attachment none is opened.
+                "Content-Type": found.type?.startsWith("image/")
+                  ? found.type
+                  : "application/octet-stream",
                 "Content-Disposition": "attachment",
               },
             })

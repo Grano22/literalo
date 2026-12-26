@@ -1,5 +1,6 @@
 import { checkEditor, checkStoredAssets } from "./editor-smoke.mjs";
 import { checkBoard } from "./board-smoke.mjs";
+import { checkAssets } from "./asset-smoke.mjs";
 import { checkThreads } from "./thread-smoke.mjs";
 import { checkFeature } from "./feature-smoke.mjs";
 import { checkPortfolio } from "./portfolio-smoke.mjs";
@@ -333,6 +334,7 @@ try {
     await tab.getByText("Restricted", { exact: true }).waitFor();
     await tab.close();
     await checkFeature(p, shot);
+    await checkAssets(p, shot);
     await click("Discussions");
     await create("+ New Discussion", "Ideas");
     await checkThreads(p, shot);

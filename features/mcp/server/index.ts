@@ -12,6 +12,7 @@ import {
   choices,
   fields,
   item,
+  licenses,
   statuses,
   featurePatch,
   type Author,
@@ -31,6 +32,8 @@ const fieldHelp = (kind: Kind) =>
       if (name === "Owner") return `${name} (account ID of a person)`;
       if (name === "Feature")
         return `${name} (ID of a feature in the same project)`;
+      if (kind === "Asset" && name === "License")
+        return `${name} (such as ${licenses.join(", ")})`;
       if (name === "Last change") return `${name} (git commit hash)`;
       const values = choices[name]?.join(" | ");
       const required = name === "Status" ? "required: " : "";
@@ -76,6 +79,11 @@ type Workspace = {
   ): Promise<string>;
   list(owner: string): Promise<Item[]>;
   save(owner: string, key: string, item: Item, by: Author): Promise<string>;
+  content(
+    owner: string,
+    id: string,
+    hash: string,
+  ): Promise<{ bytes: Uint8Array } | undefined>;
 };
 const listInput = z.object({
   projectId: z.uuid().optional(),
@@ -90,7 +98,7 @@ const listInput = z.object({
   cursor: z.string().optional(),
 });
 const workflow =
-  "Projects hold features, tickets and discussions. Discussions and tickets hold comments. Tickets can name their feature. After you changed a feature in the code, record it with patch_feature. A result of saved means done, pending means repeat the same call, conflict comes with a reason. Look with the list tools before you create something, create the project first, and tell the user when a permission is missing.";
+  "Projects hold features, tickets, discussions and assets. Discussions and tickets hold comments. Tickets can name their feature. After you changed a feature in the code, record it with patch_feature. A result of saved means done, pending means repeat the same call, conflict comes with a reason. Look with the list tools before you create something, create the project first, and tell the user when a permission is missing.";
 const remember =
   "Note the account ID where you will find it again: in this conversation, in your memory if you have one, or in the agent file of the project (AGENTS.md, CLAUDE.md or similar) if the user agrees. It is not a secret.";
 function offset(cursor?: string) {
@@ -123,6 +131,8 @@ function allowed(principal: Principal, row: Item, items: Map<string, Item>) {
 function overview({ assets, file, ...row }: Item) {
   return {
     ...row,
+    // Kept without its content, so the record can be saved again.
+    ...(row.kind === "Asset" ? { file } : {}),
     attachments: [
       ...(file ? [file.name] : []),
       ...Object.values(assets ?? {}).flatMap((files) =>
@@ -307,6 +317,21 @@ export function workspaceMcp(
           async (input) => {
             const { byId } = await readRows();
             const row = byId.get(input.id);
+            const file = kind === "Asset" ? row?.file : undefined;
+            if (
+              row &&
+              file?.blob &&
+              input.includeFiles &&
+              allowed(principal, row, byId)
+            ) {
+              const found = await workspace.content(
+                principal.owner,
+                row.id,
+                file.blob,
+              );
+              if (found)
+                file.content = Buffer.from(found.bytes).toString("base64");
+            }
             return {
               item:
                 row?.kind === kind && allowed(principal, row, byId)
@@ -325,6 +350,9 @@ export function workspaceMcp(
             name +
             ". Create new UUIDs for id and requestKey, and keep them when retrying. Use revision 0 for creation and the current revision for updates. An update replaces the whole record. parent is " +
             parentHelp(kind) +
+            (kind === "Asset"
+              ? ". file holds name, type and base64 content of up to 2 MiB. To change only the details, send file as you received it, with its blob and empty content. Never guess a license: leave it out when you do not know it"
+              : "") +
             ". Fields in data: " +
             fieldHelp(kind),
           z.object({ requestKey: z.uuid(), record: item }),
@@ -444,7 +472,7 @@ export function workspaceMcp(
     if (principal.scopes.includes("Project:delete"))
       tool(
         "delete_project",
-        "Delete a project with all its features, tickets and discussions. This cannot be undone. Ask the user first, and pass the exact project name to confirm.",
+        "Delete a project with all its features, tickets, discussions and assets. This cannot be undone. Ask the user first, and pass the exact project name to confirm.",
         z.object({
           requestKey: z.uuid(),
           id: z.uuid(),

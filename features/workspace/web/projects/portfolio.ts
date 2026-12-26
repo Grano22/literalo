@@ -56,9 +56,11 @@ export class Portfolio {
       features: count("Feature"),
       tickets: count("Ticket"),
       discussions: count("Discussion"),
+      assets: count("Asset"),
     };
   });
   deleted = output<string>();
+  openAssets = output();
   removing = signal(false);
   confirmation = signal("");
   confirmed = computed(

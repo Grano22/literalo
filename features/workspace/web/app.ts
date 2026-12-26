@@ -32,6 +32,8 @@ import {
   type Attachment,
   type AssetKey,
 } from "../../../packages/shared";
+import { AssetPage } from "./assets/asset";
+import { Library } from "./assets/library";
 import { Breadcrumbs, type Crumb } from "./breadcrumbs";
 import { fromPath, settingsPath, toPath } from "./route";
 import { Copy } from "./copy";
@@ -80,6 +82,8 @@ import {
     Portfolio,
     StyleGuideFields,
     Assets,
+    AssetPage,
+    Library,
     Breadcrumbs,
     Copy,
     ThreadType,
@@ -94,6 +98,8 @@ import {
 export class App {
   store = inject(Workspace);
   pages = pages;
+  /** Assets are a part of the portfolio, so the menu does not list them. */
+  menu = pages.slice(0, 5);
   emptyPages = emptyPages;
   newKind = newKind;
   editKind = editKind;
@@ -102,7 +108,14 @@ export class App {
   label = label;
   display = display;
   fileStorage = fileStorage;
-  kinds: Kind[] = ["Project", "Project", "Feature", "Ticket", "Discussion"];
+  kinds: Kind[] = [
+    "Project",
+    "Project",
+    "Feature",
+    "Ticket",
+    "Discussion",
+    "Asset",
+  ];
   page = 0;
   selected = "";
   ready = signal(false);
@@ -269,6 +282,11 @@ export class App {
   }
   select(id: string) {
     this.visit(toPath({ page: 1, project: id, record: "" }));
+  }
+  removedAsset(title: string) {
+    this.go(5);
+    history.replaceState(null, "", this.path);
+    this.notice.set($localize`Deleted ${title}:name:.`);
   }
   notice = signal("");
   removed(title: string) {

@@ -12,6 +12,7 @@ export const kinds: Record<string, string> = {
   Feature: $localize`Feature`,
   Ticket: $localize`Ticket`,
   Discussion: $localize`Discussion`,
+  Asset: $localize`Asset`,
   Comment: $localize`Comment`,
 };
 const actions: Record<string, string> = {

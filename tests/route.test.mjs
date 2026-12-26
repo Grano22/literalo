@@ -11,6 +11,7 @@ test("every page has an address that leads back to it", () => {
     { page: 2, project, record },
     { page: 3, project, record },
     { page: 4, project, record: "" },
+    { page: 5, project, record },
   ])
     expect(fromPath(toPath(route))).toEqual(route);
 });

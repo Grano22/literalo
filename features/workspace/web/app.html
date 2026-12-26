@@ -20,11 +20,13 @@
   <header>
     <strong>◩ Literalo</strong>
     <nav aria-label="Workspace" i18n-aria-label>
-      @for (p of pages; track p; let i = $index) {
+      @for (p of menu; track p; let i = $index) {
         <button
           [disabled]="i > 0 && !project"
           [attr.aria-current]="
-            page === i && account.screen() !== 'preferences' ? 'page' : null
+            (page === 5 ? 1 : page) === i && account.screen() !== 'preferences'
+              ? 'page'
+              : null
           "
           (click)="go(i)"
         >
@@ -115,7 +117,7 @@
           <lit-breadcrumbs [items]="crumbs" (go)="visit($event)" />
           <h1 tabindex="-1">{{ pages[page] }}</h1>
         </div>
-        @if (page !== 1 && !open) {
+        @if (page !== 1 && page !== 5 && !open) {
           <button class="primary create-button" (click)="edit()">
             <svg
               aria-hidden="true"
@@ -132,7 +134,7 @@
           </button>
         }
       </div>
-      @if (page !== 1 && !open) {
+      @if (page !== 1 && page !== 5 && !open) {
         <div class="tools">
           @if (undo(); as prior) {
             @if (page === 3 && prior.parent === selected) {
@@ -219,7 +221,11 @@
       @let rows = records;
       @if (page === 1) {
         @if (project; as current) {
-          <lit-portfolio [project]="current" (deleted)="removed($event)" />
+          <lit-portfolio
+            [project]="current"
+            (deleted)="removed($event)"
+            (openAssets)="go(5)"
+          />
         }
       } @else if (open?.kind === "Ticket") {
         <lit-ticket
@@ -227,6 +233,10 @@
           (openFeature)="openFeature($event)"
           (openDiscussion)="openDiscussion($event)"
         />
+      } @else if (open?.kind === "Asset") {
+        <lit-asset [asset]="open" (deleted)="removedAsset($event)" />
+      } @else if (page === 5) {
+        <lit-library [project]="selected" (view)="go(5, $event)" />
       } @else if (open) {
         <lit-feature
           [feature]="open"

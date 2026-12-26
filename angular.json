@@ -23,7 +23,8 @@
               "features/workspace/web/features/feature.css",
               "features/workspace/web/board.css",
               "features/workspace/web/tickets/ticket.css",
-              "features/workspace/web/threads.css"
+              "features/workspace/web/threads.css",
+              "features/workspace/web/assets/assets.css"
             ],
             "optimization": {
               "styles": { "inlineCritical": false },

@@ -70,6 +70,10 @@ Accessible from the top menu. The dashboard that provides info about:
 
 It's default page if embedded binary started in the project dir, if not then `Projects` page.
 
+### Assets
+
+The portfolio leads to the assets of the product: pictures, icons, fonts and documents. They are uploaded, fetched from a URL or imported from a ZIP file, and each keeps its license, author, source and origin. Assets with incomplete rights are marked.
+
 ### Features Portfolio
 
 Each feature has its own page with its current state, connected tickets and history. Editing a value corrects the current state. Recording a change sets a new state together with a git commit and a note, and adds a point to a timeline that shows when and how often the feature changed.

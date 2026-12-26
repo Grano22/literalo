@@ -2,7 +2,7 @@ import { appPath } from "../../../packages/shared";
 
 /** Where the application is. `page` is the position in the page list. */
 export type Route = { page: number; project: string; record: string };
-const sections = ["", "", "features", "tickets", "discussions"];
+const sections = ["", "", "features", "tickets", "discussions", "assets"];
 export const settingsPath = "/settings";
 
 export function toPath({ page, project, record }: Route) {

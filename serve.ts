@@ -1,5 +1,6 @@
 import { workspaceMcp } from "./features/mcp/server";
 import { syncSettings, workspace } from "./features/workspace/server";
+import { assets } from "./features/assets/server";
 import { accounts } from "./features/accounts/server";
 import { guarded, offerRecovery } from "./features/recovery/server";
 import { maxBody, preferSurvival, traffic } from "./features/traffic/server";
@@ -31,6 +32,7 @@ recovery?.merge(
   (read) => identity.restore(read) + workspaces.restore(read),
 );
 await workspaces.start();
+const fetchAsset = assets();
 const gate = traffic(() => {
   console.error("Memory is exhausted. Stopping to protect the data.");
   // Without a goodbye the recovery helper treats this as a crash.
@@ -147,6 +149,8 @@ async function route(req: Request, path: string, user: User | null) {
       return new Response(null, { status: 413 });
     return identity.handle(req, path);
   }
+  if (path === "/assets/fetch")
+    return owner ? fetchAsset(req, owner) : new Response(null, { status: 401 });
   const attachment = /^\/attachments\/([a-f0-9-]{36})\/([a-f0-9]{64})$/.exec(
     path,
   );

@@ -615,7 +615,64 @@ try {
     await ask("list_discussions", { filters: { "Thread type": "migration" } }),
   );
   assert.equal(found.items.length, 1);
-  console.log("Agents record changes, connect tickets and start threads");
+  const curator = await (
+    await boss.post("/service-accounts", {
+      name: "Curator",
+      ...access,
+      scopes: ["Asset:read", "Asset:write"],
+    })
+  ).json();
+  const library = await connect(origin, {
+    requestInit: { headers: { Authorization: "Bearer " + curator.token } },
+  });
+  const useAsset = async (name, args) =>
+    (await library.client.callTool({ name, arguments: args })).content[0].text;
+  const picture = Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>");
+  const asset = {
+    ...project("Compass icon"),
+    kind: "Asset",
+    parent: home1.id,
+    data: { License: "MIT" },
+    file: {
+      name: "compass.svg",
+      type: "image/svg+xml",
+      content: picture.toString("base64"),
+    },
+  };
+  const saveAsset = (record) =>
+    useAsset("save_asset", { requestKey: randomUUID(), record });
+  assert.match(
+    await saveAsset({ ...asset, file: undefined }),
+    /Assets need a file/,
+  );
+  assert.match(await saveAsset(asset), /"saved"/);
+  const getAsset = async (includeFiles) =>
+    JSON.parse(await useAsset("get_asset", { id: asset.id, includeFiles }))
+      .item;
+  const stored = await getAsset(false);
+  assert.equal(stored.file.content, "");
+  assert.match(
+    await saveAsset({ ...stored, attachments: undefined, title: "Compass" }),
+    /"saved"/,
+  );
+  assert.match(
+    await saveAsset({
+      ...stored,
+      attachments: undefined,
+      revision: 2,
+      file: { ...stored.file, blob: "0".repeat(64) },
+    }),
+    /"conflict"/,
+    "content that was never sent is refused",
+  );
+  assert.deepEqual(
+    Buffer.from((await getAsset(true)).file.content, "base64"),
+    picture,
+    "details change without sending the file again",
+  );
+  console.log(
+    "Agents record changes, connect tickets, start threads and keep assets",
+  );
 
   // Deleting needs the exact name, and for agents its own permission.
   const doomed = project("Doomed");

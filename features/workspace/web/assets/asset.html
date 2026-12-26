@@ -1,0 +1,129 @@
+@let item = asset();
+<div class="portfolio">
+  <div class="portfolio-main">
+    <section class="panel asset-view">
+      <lit-inline
+        class="hero-title"
+        name="Name"
+        i18n-name
+        [bare]="true"
+        [required]="true"
+        [limit]="2000"
+        [value]="item.title"
+        [hint]="nameHint"
+        [save]="edits.saveTitle"
+      />
+      <lit-preview
+        [type]="item.file?.type ?? ''"
+        [address]="fileAddress(item)"
+      />
+      <div class="asset-actions">
+        <span>{{ kindOfFile(item.file?.type) }} · {{ item.file?.name }}</span>
+        <button
+          type="button"
+          (click)="store.download(item.file!, item.id)"
+          i18n
+        >
+          Download
+        </button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2 i18n>About</h2>
+      <lit-inline
+        [name]="label('Description')"
+        [long]="true"
+        [value]="item.data['Description']"
+        [hint]="examples['Asset description']"
+        [save]="edits.save['Description']"
+      />
+      <lit-tags
+        [value]="item.data['Tags']"
+        (valueChange)="edits.set('Tags', $event)"
+      />
+    </section>
+  </div>
+  <aside class="portfolio-side" aria-label="Asset details" i18n-aria-label>
+    <section class="panel history">
+      <h2 i18n>Rights</h2>
+      @if (gap(); as missing) {
+        <p class="asset-gap">
+          @if (missing === "License") {
+            <ng-container i18n
+              >! License missing. Check it before you use this
+              asset.</ng-container
+            >
+          } @else {
+            <ng-container i18n
+              >! This license asks you to name the author.</ng-container
+            >
+          }
+        </p>
+      }
+      <lit-license
+        [value]="item.data['License']"
+        (changed)="edits.set('License', $event)"
+      />
+      <lit-inline
+        [name]="label('Author')"
+        [value]="item.data['Author']"
+        [hint]="examples['Author']"
+        [save]="edits.save['Author']"
+      />
+      <lit-inline
+        [name]="label('Source')"
+        [value]="item.data['Source']"
+        [hint]="examples['Source']"
+        [save]="edits.save['Source']"
+      />
+      <div class="details-foot">
+        @if (item.data["Origin"]; as origin) {
+          <p>{{ label("Origin") }}: {{ label(origin) }}</p>
+        }
+        @if (item.createdBy) {
+          <p i18n>Created by {{ item.createdBy.name }}</p>
+        }
+        @if (item.changedBy) {
+          <p i18n>Last changed by {{ item.changedBy.name }}</p>
+        }
+        @if (item.storage) {
+          <p>
+            @if (item.storage === "both") {
+              <ng-container i18n>◉ Internal and external</ng-container>
+            } @else {
+              <ng-container i18n>● Internal</ng-container>
+            }
+          </p>
+        }
+      </div>
+    </section>
+    <section class="panel">
+      <p role="alert">{{ problem() }}</p>
+      @if (removing()) {
+        <p i18n>Delete this asset? This cannot be undone.</p>
+        <div class="asset-actions">
+          <button type="button" (click)="removing.set(false)" i18n>Keep</button>
+          <button
+            type="button"
+            class="danger-button solid"
+            [disabled]="deleting()"
+            (click)="remove()"
+            i18n
+          >
+            Delete asset
+          </button>
+        </div>
+      } @else {
+        <button
+          type="button"
+          class="danger-button"
+          (click)="removing.set(true)"
+          i18n
+        >
+          Delete asset…
+        </button>
+      }
+    </section>
+  </aside>
+</div>
+<lit-notice [edits]="edits" />

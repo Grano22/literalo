@@ -32,6 +32,11 @@
       [value]="item.data['Tags']"
       (valueChange)="edits.set('Tags', $event)"
     />
+    <div class="hero-actions">
+      <button type="button" (click)="openAssets.emit()">
+        <ng-container i18n>View assets</ng-container> · {{ inside().assets }}
+      </button>
+    </div>
   </div>
 </section>
 <div class="portfolio">
@@ -215,8 +220,8 @@
     <form (submit)="remove($event)">
       <p i18n>
         This also deletes features: {{ inside().features }}, tickets:
-        {{ inside().tickets }}, discussions: {{ inside().discussions }}. It
-        cannot be undone.
+        {{ inside().tickets }}, discussions: {{ inside().discussions }}, assets:
+        {{ inside().assets }}. It cannot be undone.
       </p>
       <label
         ><ng-container i18n

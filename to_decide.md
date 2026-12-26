@@ -27,3 +27,5 @@
 - Discussions without a thread type count as General. The names of the types are stored as they are, so renaming one needs a migration.
 - Comments belong to a discussion or a ticket. They store no time, so their order is the order of creation on this installation.
 - Addresses like `/projects/<id>/tickets/<id>` are public promises now: people and agents save them. Keep old ones working when pages move.
+- Lists return assets with a hash and empty content. Clients that save a whole record send both back unchanged.
+- Any signed-in person can make the server fetch a public HTTPS address on port 443. Installations that must not reach the internet need a setting to turn this off.

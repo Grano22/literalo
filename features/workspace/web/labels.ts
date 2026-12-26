@@ -8,6 +8,23 @@ const text: Record<string, string> = {
   Type: $localize`Type`,
   License: $localize`License`,
   Tags: $localize`Tags`,
+  Author: $localize`Author`,
+  Source: $localize`Source`,
+  Origin: $localize`Origin`,
+  Upload: $localize`Upload`,
+  "Own work": $localize`Own work`,
+  "Public domain": $localize`Public domain`,
+  "CC0 1.0": $localize`CC0 1.0`,
+  "CC BY 4.0": $localize`CC BY 4.0`,
+  "CC BY-SA 4.0": $localize`CC BY-SA 4.0`,
+  "CC BY-ND 4.0": $localize`CC BY-ND 4.0`,
+  "CC BY-NC 4.0": $localize`CC BY-NC 4.0`,
+  "CC BY-NC-SA 4.0": $localize`CC BY-NC-SA 4.0`,
+  "Commercial license": $localize`Commercial license`,
+  "All rights reserved": $localize`All rights reserved`,
+  "Web address": $localize`Web address`,
+  "ZIP archive": $localize`ZIP archive`,
+  "Illustration Designer": $localize`Illustration Designer`,
   Alpha: $localize`Alpha`,
   Beta: $localize`Beta`,
   Stable: $localize`Stable`,
@@ -88,6 +105,7 @@ export const pages = [
   $localize`Features`,
   $localize`Tickets`,
   $localize`Discussions`,
+  $localize`Assets`,
 ];
 export const emptyPages = [
   $localize`No projects yet`,
@@ -95,12 +113,14 @@ export const emptyPages = [
   $localize`No features yet`,
   $localize`No tickets yet`,
   $localize`No discussions yet`,
+  $localize`No assets yet`,
 ];
 export const newKind: Record<Kind, string> = {
   Project: $localize`New Project`,
   Feature: $localize`New Feature`,
   Ticket: $localize`New Ticket`,
   Discussion: $localize`New Discussion`,
+  Asset: $localize`New Asset`,
   Comment: $localize`New Comment`,
 };
 export const editKind: Record<Kind, string> = {
@@ -108,6 +128,7 @@ export const editKind: Record<Kind, string> = {
   Feature: $localize`Edit Feature`,
   Ticket: $localize`Edit Ticket`,
   Discussion: $localize`Edit Discussion`,
+  Asset: $localize`Edit Asset`,
   Comment: $localize`Edit Comment`,
 };
 export const nameHints: Record<Kind, string> = {
@@ -115,6 +136,7 @@ export const nameHints: Record<Kind, string> = {
   Feature: $localize`Enter a feature name`,
   Ticket: $localize`Enter a ticket name`,
   Discussion: $localize`Enter a discussion name`,
+  Asset: $localize`Enter an asset name`,
   Comment: $localize`Write a reply…`,
 };
 export function fileStorage(file: NonNullable<Item["file"]>) {
@@ -127,6 +149,7 @@ export const spoken = {
   status: (title: string) => $localize`Status of ${title}:title:`,
   remove: (name: string) => $localize`Remove ${name}:name:`,
   download: (name: string) => $localize`Download ${name}:name:`,
+  nameOf: (file: string) => $localize`Name of ${file}:file:`,
   view: (name: string) => $localize`View ${name}:name:`,
   disconnect: (name: string) => $localize`Disconnect ${name}:name:`,
   copy: (name: string) => $localize`Copy ${name}:name:`,

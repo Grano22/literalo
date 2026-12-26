@@ -1,5 +1,7 @@
 import { oc } from "@orpc/contract";
 import { z } from "zod";
+import { assetFormats, maxAssetSize } from "./files.ts";
+export * from "./files.ts";
 
 /** Addresses of the browser application. The server answers with its page. */
 export const appPath =
@@ -61,6 +63,7 @@ export const fields = {
     "Tradeoffs",
   ],
   Discussion: ["Thread type", "Description"],
+  Asset: ["License", "Author", "Source", "Origin", "Description", "Tags"],
   Comment: [],
 };
 export type Kind = keyof typeof fields;
@@ -73,9 +76,17 @@ export const threadTypes = [
   "Market analysis",
   "Technology research",
 ] as const;
+/** How an asset came to the product. */
+export const origins = [
+  "Upload",
+  "Web address",
+  "ZIP archive",
+  "Illustration Designer",
+] as const;
 export const choices: Record<string, readonly string[]> = {
   Status: statuses,
   "Thread type": threadTypes,
+  Origin: origins,
   State: ["Stable", "Experimental"],
   Type: ["Open source", "Proprietary internal tool", "SaaS", "Paid app"],
   Readiness: [
@@ -111,14 +122,20 @@ export function acceptsAsset(key: AssetKey, type: string) {
 }
 const attachment = z.object({
   name: z.string().min(1).max(255),
-  type: z.enum(formats),
-  content: z.string().max(700000).base64(),
+  type: z.enum(assetFormats),
+  content: z
+    .string()
+    .max(Math.ceil(maxAssetSize / 3) * 4)
+    .base64(),
   blob: z
     .string()
     .regex(/^[a-f0-9]{64}$/)
     .optional(),
 });
 export type Attachment = z.infer<typeof attachment>;
+const byteSize = ({ content }: Attachment) =>
+  (content.length * 3) / 4 -
+  (content.endsWith("==") ? 2 : content.endsWith("=") ? 1 : 0);
 function assetList(key: AssetKey) {
   return z
     .array(
@@ -126,13 +143,7 @@ function assetList(key: AssetKey) {
         (file) =>
           acceptsAsset(key, file.type) &&
           (file.content.length > 0 || !!file.blob) &&
-          (file.content.length * 3) / 4 -
-            (file.content.endsWith("==")
-              ? 2
-              : file.content.endsWith("=")
-                ? 1
-                : 0) <=
-            maxFileSize,
+          byteSize(file) <= maxFileSize,
       ),
     )
     .max(key === "Pictures" ? pictureLimit : 1)
@@ -252,7 +263,14 @@ export const item = z
       })
       .optional(),
     id: z.uuid(),
-    kind: z.enum(["Project", "Feature", "Ticket", "Discussion", "Comment"]),
+    kind: z.enum([
+      "Project",
+      "Feature",
+      "Ticket",
+      "Discussion",
+      "Asset",
+      "Comment",
+    ]),
     parent: z.uuid().nullable(),
     source: z.uuid().optional(),
     title: z.string().trim().min(1).max(2000),
@@ -269,6 +287,21 @@ export const item = z
       );
     if ((x.assets || x.styleGuide) && x.kind !== "Project")
       problem("Only projects have assets and a style guide");
+    if (x.kind === "Asset") {
+      if (!x.deleted && !x.file?.content && !x.file?.blob)
+        problem(
+          "Assets need a file with name, type and base64 content",
+          "file",
+        );
+    } else if (
+      x.file &&
+      (!formats.some((type) => type === x.file?.type) ||
+        x.file.content.length > 700000)
+    )
+      problem(
+        "Use a file of up to 512 KiB of type " + formats.join(", "),
+        "file",
+      );
     if (x.source && x.kind !== "Ticket")
       problem("Only tickets have a source", "source");
     if (x.kind === "Ticket" && !x.data.Status)
@@ -287,7 +320,7 @@ export const contract = {
   patch: oc
     .input(z.object({ key: z.uuid(), id: z.uuid(), change: featurePatch }))
     .output(z.enum(["saved", "conflict", "pending"])),
-  /** Deletes a project with everything in it. The name confirms it. */
+  /** Deletes an asset, or a project with everything in it. The name confirms it. */
   remove: oc
     .input(
       z.object({ key: z.uuid(), id: z.uuid(), name: z.string().max(2000) }),

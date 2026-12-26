@@ -1,0 +1,195 @@
+<section
+  class="panel asset-add"
+  [class.over]="over()"
+  (dragover)="$event.preventDefault(); over.set(true)"
+  (dragleave)="over.set(false)"
+  (drop)="drop($event)"
+>
+  <h2 i18n>Add assets</h2>
+  <div class="asset-ways">
+    <div class="asset-way">
+      <h3 i18n>From this device</h3>
+      <p class="hint" i18n>
+        Drop pictures, SVG, PDF, fonts, text or a ZIP file here. Up to 2 MiB
+        each, 20 MiB for a ZIP file.
+      </p>
+      <input
+        hidden
+        #picker
+        type="file"
+        multiple
+        aria-label="Files"
+        i18n-aria-label
+        [accept]="accept"
+        (change)="choose(picker)"
+      />
+      <button
+        type="button"
+        class="primary"
+        [disabled]="staging.busy()"
+        (click)="picker.click()"
+        i18n
+      >
+        Choose files
+      </button>
+    </div>
+    <form class="asset-way" (submit)="fetch($event, address)">
+      <h3 i18n>From the web</h3>
+      <label
+        ><span i18n>Address of the file</span>
+        <input
+          #address
+          class="form-input"
+          type="url"
+          name="address"
+          autocomplete="off"
+          placeholder="https://"
+        />
+      </label>
+      <button [disabled]="staging.busy()" i18n>Fetch</button>
+    </form>
+  </div>
+  <p role="status">
+    @if (staging.busy()) {
+      <ng-container i18n>Working…</ng-container>
+    } @else {
+      {{ message() }}
+    }
+  </p>
+  <div role="alert">
+    @if (staging.problems().length) {
+      <ul class="asset-problems">
+        @for (problem of staging.problems(); track $index) {
+          <li>{{ problem }}</li>
+        }
+      </ul>
+    }
+  </div>
+  @if (staging.files().length) {
+    <form class="asset-staging" (submit)="save($event)">
+      <h3 i18n>Ready to add · {{ staging.files().length }}</h3>
+      <ul>
+        @for (file of staging.files(); track file.key) {
+          <li>
+            <lit-preview
+              [type]="file.type"
+              [address]="'data:' + file.type + ';base64,' + file.content"
+            />
+            <div>
+              <input
+                #title
+                class="form-input"
+                maxlength="200"
+                [attr.aria-label]="spoken.nameOf(file.name)"
+                [value]="file.title"
+                (input)="staging.rename(file.key, title.value)"
+              />
+              @if (file.problem) {
+                <span role="alert">{{ file.problem }}</span>
+              }
+            </div>
+            <small>{{ kindOfFile(file.type) }}</small>
+            <button
+              type="button"
+              [disabled]="staging.busy()"
+              [attr.aria-label]="spoken.remove(file.name)"
+              (click)="staging.drop(file.key)"
+            >
+              ×
+            </button>
+          </li>
+        }
+      </ul>
+      <fieldset class="asset-rights">
+        <legend i18n>Rights for all of them</legend>
+        <lit-license [value]="license()" (changed)="license.set($event)" />
+        <label
+          >{{ label("Author") }}
+          <input
+            #by
+            class="form-input"
+            name="author"
+            maxlength="500"
+            [value]="author()"
+            (input)="author.set(by.value)"
+          />
+        </label>
+        <label
+          >{{ label("Source") }}
+          <input
+            #from
+            class="form-input"
+            name="source"
+            maxlength="2000"
+            placeholder="https://"
+            [value]="source()"
+            (input)="source.set(from.value)"
+          />
+        </label>
+      </fieldset>
+      <button class="primary" [disabled]="staging.busy()" i18n>
+        Add to assets
+      </button>
+    </form>
+  }
+</section>
+@if (all().length) {
+  <div class="tools">
+    <input
+      #search
+      type="search"
+      class="form-input"
+      aria-label="Search assets"
+      i18n-aria-label
+      placeholder="Search…"
+      i18n-placeholder
+      [value]="query()"
+      (input)="query.set(search.value)"
+    />
+    @if (gaps() || onlyGaps()) {
+      <button
+        type="button"
+        [attr.aria-pressed]="onlyGaps()"
+        (click)="onlyGaps.set(!onlyGaps())"
+        i18n
+      >
+        Rights incomplete · {{ gaps() }}
+      </button>
+    }
+  </div>
+}
+<ul class="asset-grid">
+  @for (item of shown(); track item.id) {
+    <li>
+      <button type="button" class="asset-card" (click)="view.emit(item.id)">
+        <lit-preview
+          [type]="item.file?.type ?? ''"
+          [address]="fileAddress(item)"
+        />
+        <strong>{{ item.title }}</strong>
+        <small>{{ kindOfFile(item.file?.type) }}</small>
+        @if (gap(item); as missing) {
+          <span class="asset-gap">
+            @if (missing === "License") {
+              <ng-container i18n>! License missing</ng-container>
+            } @else {
+              <ng-container i18n>! Author missing</ng-container>
+            }
+          </span>
+        } @else {
+          <span class="asset-license">{{ label(item.data["License"]) }}</span>
+        }
+      </button>
+    </li>
+  } @empty {
+    <li class="empty">
+      <h2>
+        @if (all().length) {
+          <ng-container i18n>No matches</ng-container>
+        } @else {
+          <ng-container i18n>No assets yet</ng-container>
+        }
+      </h2>
+    </li>
+  }
+</ul>

@@ -7,6 +7,7 @@ export const kinds = [
   "Feature",
   "Ticket",
   "Discussion",
+  "Asset",
   "Comment",
 ] as const;
 /** Deleting a project is a permission of its own. Writing never includes it. */
