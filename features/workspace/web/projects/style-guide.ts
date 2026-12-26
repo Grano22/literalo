@@ -12,7 +12,7 @@ import {
   hexPattern,
   styleTypes,
   type StyleEntry,
-} from "../packages/shared";
+} from "../../../../packages/shared";
 
 type Row = {
   type: StyleEntry["type"];

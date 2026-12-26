@@ -1,4 +1,5 @@
 @import "tailwindcss" source("./");
+@source "../features";
 @plugin "@tailwindcss/forms" {
   strategy: "class";
 }

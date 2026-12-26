@@ -6,7 +6,7 @@ import {
   pictureLimit,
   type AssetKey,
   type Attachment,
-} from "../packages/shared";
+} from "../../../../packages/shared";
 
 @Component({
   selector: "lit-assets",

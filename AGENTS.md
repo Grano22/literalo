@@ -89,3 +89,5 @@ Use JS modern features such as:
 - If the user asks only to note an idea, keep it proposed. For implementation requests, continue through code and tests in the same turn. Add or update tests for acceptance criteria and run relevant checks.
 - Update the spec and index with actual status, verification commands and outstanding gaps. Record implicit contracts in to_decide.md.
 - Commit each completed change separately after verification. Use `feat(id): short description` with the corresponding specification number, for example `feat(003): style forms and mark required fields`. Stage only the files for that change.
+
+- Keep server and browser code in `features/<feature>/{server,web}`. Compose features through public entry points and run `npm run check` to enforce import boundaries.

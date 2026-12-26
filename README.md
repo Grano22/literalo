@@ -22,7 +22,7 @@ Set server environment variables as shown in [.env.example](.env.example). Regis
 
 ### Email delivery
 
-[Mustache templates](accounts/templates.ts) render HTML and plain text. SQLite triggers write creation and password notifications in the same transaction as the account change. Verification and reset callbacks also enqueue messages. The embedded worker leases up to three pending messages at a time and retries with backoff and jitter. An expired lease is eligible for recovery after restart. The worker deletes a message only after SMTP accepts it. This provides at-least-once handoff while the service runs and SMTP eventually succeeds. A crash after acceptance can produce a duplicate with the same Message-ID. Recipient inbox delivery depends on the mail provider.
+[Mustache templates](features/accounts/server/templates.ts) render HTML and plain text. SQLite triggers write creation and password notifications in the same transaction as the account change. Verification and reset callbacks also enqueue messages. The embedded worker leases up to three pending messages at a time and retries with backoff and jitter. An expired lease is eligible for recovery after restart. The worker deletes a message only after SMTP accepts it. This provides at-least-once handoff while the service runs and SMTP eventually succeeds. A crash after acceptance can produce a duplicate with the same Message-ID. Recipient inbox delivery depends on the mail provider.
 
 Run `task test:accounts` with Chrome, Docker and free port 4398 for the isolated authentication, email, migration, access-control and retry tests. It uses synthetic addresses and leaves test messages in the development inbox.
 

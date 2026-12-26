@@ -10,5 +10,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"]
   },
   "angularCompilerOptions": { "strictTemplates": true },
-  "include": ["web/**/*.ts", "packages/**/*.ts", "*.ts"]
+  "include": ["web/**/*.ts", "features/**/*.ts", "packages/**/*.ts", "*.ts"]
 }
