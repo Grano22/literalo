@@ -1,6 +1,23 @@
+import {
+  devices,
+  formats,
+  patterns,
+  protocols,
+  signIn,
+  type Row,
+  type Rows,
+} from "./protocols";
+
 /** A part of an architecture: its name, its icon and maybe a tile behind. */
-export type Part = { name: string; icon: string; tile?: string };
-export type PartGroup = { id: string; parts: Part[] };
+export type Part = {
+  name: string;
+  icon: string;
+  tile?: string;
+  /** Other words that find it. */
+  also?: string;
+};
+/** Spoken names are words, so the page translates them. */
+export type PartGroup = { id: string; parts: Part[]; spoken?: true };
 
 const aws: [string, string][] = [
   ["Lambda", "lambda"],
@@ -60,14 +77,17 @@ const aws: [string, string][] = [
   ["Glacier", "glacier"],
   ["Timestream", "timestream"],
 ];
-const tiled = (tile: string, rows: [string, string][]): Part[] =>
-  rows.map(([name, icon]) => ({
+const tiled = (tile: string, rows: Row[]): Part[] =>
+  rows.map(([name, icon, also]) => ({
     name,
+    ...(also && { also }),
     icon: icon.includes(":") ? icon : "lucide:" + icon,
     // Logos have their own colors.
     ...(!icon.startsWith("logos:") && { tile }),
   }));
-const universal: [string, [string, string][]][] = [
+const joined = (groups: Rows) =>
+  groups.flatMap(([tile, rows]) => tiled(tile, rows));
+const universal: Rows = [
   [
     "#0f766e",
     [
@@ -157,8 +177,14 @@ const universal: [string, [string, string][]][] = [
 export const catalog: PartGroup[] = [
   {
     id: "Universal",
-    parts: universal.flatMap(([tile, rows]) => tiled(tile, rows)),
+    spoken: true,
+    parts: joined(universal),
   },
+  { id: "Protocols", parts: joined(protocols) },
+  { id: "Sign-in", parts: joined(signIn) },
+  { id: "Patterns", spoken: true, parts: joined(patterns) },
+  { id: "Data formats", parts: joined(formats) },
+  { id: "Devices", spoken: true, parts: joined(devices) },
   {
     id: "AWS",
     parts: [
@@ -272,8 +298,74 @@ export const catalog: PartGroup[] = [
       ["Cloudflare Workers", "cloudflare-workers-icon"],
       ["GitHub", "github-icon"],
       ["GitLab", "gitlab"],
+      ["MariaDB", "mariadb-icon"],
+      ["Cassandra", "cassandra"],
+      ["CouchDB", "couchdb-icon"],
+      ["ClickHouse", "clickhouse-icon"],
+      ["Snowflake", "snowflake-icon"],
+      ["Databricks", "databricks-icon"],
+      ["Supabase", "supabase-icon"],
+      ["Airflow", "airflow-icon"],
+      ["dbt", "dbt-icon"],
+      ["Envoy", "envoy-icon"],
+      ["Linkerd", "linkerd"],
+      ["Consul", "consul"],
+      ["Vault", "vault-icon"],
+      ["Helm", "helm"],
+      ["Ansible", "ansible"],
+      ["Pulumi", "pulumi-icon"],
+      ["GitHub Actions", "github-actions"],
+      ["CircleCI", "circleci"],
+      ["OpenTelemetry", "opentelemetry-icon"],
+      ["Datadog", "datadog-icon"],
+      ["Sentry", "sentry-icon"],
+      ["New Relic", "new-relic-icon"],
+      ["LaunchDarkly", "launchdarkly-icon"],
+      ["Auth0", "auth0-icon"],
+      ["Okta", "okta-icon"],
+      ["Let’s Encrypt", "letsencrypt"],
+      ["Vercel", "vercel-icon"],
+      ["Netlify", "netlify-icon"],
+      ["Heroku", "heroku-icon"],
+      ["DigitalOcean", "digital-ocean-icon"],
+      ["Stripe", "stripe"],
+      ["Twilio", "twilio-icon"],
+      ["SendGrid", "sendgrid-icon"],
+      ["Slack", "slack-icon"],
+      ["Jira", "jira"],
+      ["Confluence", "confluence"],
+      ["Notion", "notion-icon"],
+      ["Linear", "linear-icon"],
+      ["Figma", "figma"],
+      ["OpenAI", "openai-icon"],
+      ["Claude", "claude-icon"],
+      ["Hugging Face", "hugging-face-icon"],
+      ["LangChain", "langchain-icon"],
+      ["Node.js", "nodejs-icon"],
+      ["Bun", "bun"],
+      ["Deno", "deno"],
+      ["TypeScript", "typescript-icon"],
+      ["JavaScript", "javascript"],
+      ["Python", "python"],
+      ["Java", "java"],
+      ["Rust", "rust"],
+      ["Ruby", "ruby"],
+      [".NET", "dotnet"],
+      ["Kotlin", "kotlin-icon"],
+      ["Swift", "swift"],
+      ["React", "react"],
+      ["Angular", "angular-icon"],
+      ["Vue", "vue"],
+      ["Svelte", "svelte-icon"],
+      ["Next.js", "nextjs-icon"],
+      ["Spring", "spring-icon"],
+      ["Django", "django-icon"],
+      ["FastAPI", "fastapi-icon"],
+      ["Laravel", "laravel"],
+      ["NestJS", "nestjs"],
     ].map(([name, icon]) => ({ name, icon: "logos:" + icon })),
   },
 ];
-/** Universal names are words, so the page translates them. */
-export const spokenParts = catalog[0].parts.map(({ name }) => name);
+export const spokenParts = catalog
+  .filter(({ spoken }) => spoken)
+  .flatMap(({ parts }) => parts.map(({ name }) => name));

@@ -878,6 +878,33 @@ export async function checkIcons(p, shot) {
   await part("Lambda").click();
   await p.mouse.click(left, top);
   await until("clicked", (all) => all[1]?.icon === "logos:aws-lambda");
+  // The caption of the next ones is chosen first, that of others later.
+  await panel.getByRole("combobox", { name: "Library" }).selectOption("");
+  await find.fill("server-sent");
+  await panel.getByRole("button", { name: "Top", exact: true }).click();
+  await panel.getByText("Ribbon", { exact: true }).click();
+  await panel.getByRole("button", { name: "Green", exact: true }).click();
+  await part("SSE").focus();
+  await p.keyboard.press("Enter");
+  const sse = (all) => all.find((x) => x.text === "SSE");
+  await until("caption", (all) => {
+    const { ribbon, above } = sse(all) ?? {};
+    return ribbon === "#087568" && above;
+  });
+  await act("Caption").click();
+  await toolbar.getByRole("button", { name: "Bottom", exact: true }).click();
+  await until("caption below", (all) => !sse(all).above);
+  const shown = toolbar.getByRole("checkbox", { name: "Show the caption" });
+  await shown.uncheck();
+  await until("no caption", (all) => sse(all).bare);
+  await shown.check();
+  await toolbar.getByRole("button", { name: "Blue", exact: true }).click();
+  await until("other ribbon", (all) => sse(all).ribbon === "#1f5fbf");
+  await shot("designer-captions");
+  await toolbar.getByRole("button", { name: "Delete", exact: true }).click();
+  await until("removed", (all) => all.length === 2);
+  await panel.getByText("Ribbon", { exact: true }).click();
+  await panel.getByRole("button", { name: "No ribbon", exact: true }).click();
   await panel.getByRole("combobox", { name: "Library" }).selectOption("");
   await find.fill("bigquery");
   await part("BigQuery").focus();

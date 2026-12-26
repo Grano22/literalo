@@ -63,6 +63,9 @@ type Entry = { key: string; name: string; part: Part };
         <option [value]="x.id">{{ x.name }}</option>
       }
     </select>
+    @if (!all()) {
+      <ng-content />
+    }
     <ul class="part-list" [class.named]="!all()">
       @for (x of shown(); track x.key) {
         <li>
@@ -163,18 +166,28 @@ export class IconPanel {
     const query = this.query().trim();
     if (!this.all()) {
       const words = query.toLowerCase().split(/\s+/);
-      return catalog
-        .filter(({ id }) => !this.group() || id === this.group())
-        .flatMap(({ id, parts }) =>
-          parts.map((part) => {
-            const name = id === "Universal" ? label(part.name) : part.name;
-            return { key: id + part.name, name, group: id, part };
-          }),
-        )
-        .filter(({ name, group }) =>
-          words.every((x) => (group + " " + name).toLowerCase().includes(x)),
-        )
-        .map(({ key, name, part }) => ({ key, name, part: { ...part, name } }));
+      const rank = (name: string) =>
+        query && !name.toLowerCase().startsWith(words[0]) ? 1 : 0;
+      return (
+        catalog
+          .filter(({ id }) => !this.group() || id === this.group())
+          .flatMap(({ id, parts, spoken }) =>
+            parts.map((part) => {
+              const name = spoken ? label(part.name) : part.name;
+              const texts = [id, label(id), name, part.name, part.also];
+              const all = texts.join(" ").toLowerCase();
+              return { key: id + part.name, name, all, part };
+            }),
+          )
+          .filter(({ all }) => words.every((x) => all.includes(x)))
+          // Names come before what is only found by other words.
+          .sort((a, b) => rank(a.name) - rank(b.name))
+          .map(({ key, name, part }) => ({
+            key,
+            name,
+            part: { ...part, name },
+          }))
+      );
     }
     // One of each set in turn, so that no set hides the others.
     const lists = (this.names.value() ?? []).map(({ id, names }) =>

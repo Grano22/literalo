@@ -8,6 +8,7 @@ import {
   type Drawn,
 } from "./correct";
 import { clustersOf, inGrid, type By } from "./arrange";
+import type { Caption, Picture } from "./caption";
 import { cardSize, only, type Card } from "./cards";
 import { figures, type Figure } from "./figures";
 import { onFont } from "./fonts";
@@ -86,6 +87,7 @@ export type Style = {
   size: number;
   /** The icon that is added next, and its label. */
   part: { icon: string; tile?: string; name?: string };
+  caption: Caption;
   figure: string;
   route: Of<"link">["route"];
   heads: [boolean, boolean];
@@ -96,6 +98,7 @@ export type Style = {
 const letters = ["size", "font", "bold", "italic", "align"] as const;
 /** Text that lies in a box can also be at its top or bottom. */
 const boxed = [...letters, "vertical"] as const;
+const caption = ["ribbon", "above", "bare"] as const;
 const hasBorder = ({ type }: Piece) => type === "note" || type === "card";
 /** Whether a piece can be without something. */
 const optional = (piece: Piece, key: keyof Look) =>
@@ -111,8 +114,8 @@ const styled = {
   card: ["color", "stroke", "dash", "fill"],
   pad: ["fill", "letterColor", ...boxed],
   text: ["color", ...letters],
-  icon: ["color", "letterColor", ...letters],
-  image: ["letterColor", ...letters],
+  icon: ["color", "letterColor", ...letters, ...caption],
+  image: ["letterColor", ...letters, ...caption],
   ui: ["color", "dark"],
   frame: [],
   mind: [],
@@ -121,7 +124,8 @@ const styled = {
 export type Look = Letters &
   Partial<
     Pick<Style, "color" | "stroke" | "dash" | "fill" | "route" | "heads">
-  > & { dark?: true };
+  > &
+  Caption & { dark?: true };
 export type Edge = "left" | "center" | "right" | "top" | "middle" | "bottom";
 const everything = new Set(figures.map(({ id }) => id));
 
@@ -151,6 +155,7 @@ export class Editor {
     letters: { note: {}, text: {}, shape: {} },
     size: 20,
     part: { icon: "lucide:server", tile: "#c2560c", name: "Server" },
+    caption: {},
     figure: "Shapes/Rectangle",
     route: "elbow",
     heads: [false, true],
@@ -643,6 +648,9 @@ export class Editor {
       vertical,
       size,
       dark,
+      ribbon,
+      above,
+      bare,
       ...rest
     } = look;
     const bordered = this.pieces.filter(hasBorder);
@@ -668,8 +676,27 @@ export class Editor {
       if (kind !== "note" && kind !== "icon" && kind !== "image" && size)
         style.size = size;
     }
+    // Neither a new component nor a changed one should look like a stranger.
+    if (this.pieces.some(({ type }) => type === "icon"))
+      for (const key of caption)
+        if (key in look)
+          style.caption = only({ ...style.caption, [key]: look[key] });
     // The border of a note is no wish for the next line.
     if (bordered.length < this.pieces.length) Object.assign(style, rest);
+  }
+  /** Shows the captions of pictures or hides them. Without words they get some. */
+  caption(shown: boolean, nameOf: (piece: Picture) => string) {
+    this.change((piece) => {
+      if (!isPicture(piece)) return piece;
+      const { bare: _, ...rest } = piece;
+      if (!shown) return piece.text ? { ...rest, bare: true } : piece;
+      return { ...rest, text: piece.text || nameOf(piece) };
+    });
+    if (this.pieces.some(({ type }) => type === "icon"))
+      this.style.caption = only({
+        ...this.style.caption,
+        bare: !shown || undefined,
+      });
   }
   remove(ids: Iterable<number> = this.selection) {
     const gone = new Set(
@@ -1260,6 +1287,10 @@ export class Editor {
     if (piece.type === "card") {
       this.scene.settle();
       return this.opened(piece);
+    }
+    if (isPicture(piece) && piece.bare) {
+      const { bare: _, ...shown } = piece;
+      this.scene.live([shown]);
     }
     this.writing = this.renderer.editing = id;
     this.hovered = undefined;

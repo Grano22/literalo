@@ -26,6 +26,8 @@ import { Workspace } from "../workspace";
 import { addressOf } from "./address";
 import { sharedWords, type By } from "./arrange";
 import { BulkNotes, type Bulk } from "./bulk";
+import { captionOf, type Caption } from "./caption";
+import { CaptionFields } from "./caption-fields";
 import { CardForm } from "./card-form";
 import { CardPanel } from "./card-panel";
 import {
@@ -68,7 +70,7 @@ import { fieldFace } from "./mind/session";
 import { Minimap } from "./minimap";
 import { Figures, Icon, Swatches, type IconName } from "./parts";
 import { boundsOf, cornersOf } from "./path";
-import { lettersAt, spaceOf, toWorld, type Piece } from "./pieces";
+import { isPicture, lettersAt, spaceOf, toWorld, type Piece } from "./pieces";
 import { listen } from "./pointer";
 import { Reactions, type Chosen } from "./reactions";
 import type { Found } from "./recognize";
@@ -110,6 +112,7 @@ type Menu =
   | "cluster"
   | "label"
   | "react"
+  | "caption"
   | "grid"
   | "details"
   | "help";
@@ -118,6 +121,7 @@ type Menu =
   selector: "lit-designer",
   imports: [
     BulkNotes,
+    CaptionFields,
     CardForm,
     CardPanel,
     ClusterFields,
@@ -503,7 +507,7 @@ export class Designer implements OnInit, OnDestroy {
         const stays =
           this.menu() === "details" ||
           (same &&
-            ["size", "border", "align", "label", "react"].includes(
+            ["size", "border", "align", "label", "react", "caption"].includes(
               this.menu() ?? "",
             ));
         if (!stays) this.menu.set(null);
@@ -616,6 +620,13 @@ export class Designer implements OnInit, OnDestroy {
         box.y -= by + 24;
         box.height += by + 24;
       }
+    // So do captions above their pictures.
+    if (box && one && single && isPicture(one)) {
+      const caption = one.above && captionOf(one, scene.geometry(one.id));
+      const by = caption ? -caption.y * view.scale : 0;
+      box.y -= by;
+      box.height += by;
+    }
     const correctable = editor.correctable;
     const shown = new Set(
       correctable.map((x) => (x.type === "shape" ? x.figure : "link")),
@@ -697,6 +708,10 @@ export class Designer implements OnInit, OnDestroy {
         letterColor: find("letterColor"),
       } as Letters,
       linked: of("link"),
+      caption: of("icon", "image") && {
+        shown: pieces.some((x) => isPicture(x) && !!x.text && !x.bare),
+        value: { ribbon: find("ribbon"), above: find("above") } as Caption,
+      },
       themed: of("ui"),
       dark: !!find("dark"),
       boxes: pieces.filter((x) => x.type !== "link").length,
@@ -1376,6 +1391,13 @@ export class Designer implements OnInit, OnDestroy {
         words: $localize`Everything else`,
       }[by]
     );
+  }
+  /** How the caption of the next component looks. */
+  setCaption(look: Caption) {
+    this.set({ caption: only({ ...this.editor.style.caption, ...look }) });
+  }
+  showCaption(on: boolean) {
+    this.editor.caption(on, (piece) => this.nameOf(piece));
   }
   mark(label: Label, on: boolean) {
     this.editor.mark(label, on);

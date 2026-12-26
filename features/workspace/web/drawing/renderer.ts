@@ -1,5 +1,6 @@
 import { cornersOf, type Box, type Point } from "./path";
 import { iconPicture, loadIcon } from "./icons";
+import { captionOf, roundness, type Picture } from "./caption";
 import { cardUi, type Card } from "./cards";
 import type { Mark } from "./marks";
 import { left, under } from "./pads";
@@ -357,10 +358,12 @@ export class Renderer {
         return data && iconPicture(data, piece);
       };
       this.picture(context, piece, iconKey(piece), source);
+      this.ribbon(context, piece, geometry);
       if (words) this.words(context, piece, geometry);
     } else if (piece.type === "image") {
       const source = async () => this.addressOf(piece.asset);
       this.picture(context, piece, piece.asset, source);
+      this.ribbon(context, piece, geometry);
       if (words) this.words(context, piece, geometry);
     } else if (piece.type === "ui" || piece.type === "card") {
       const ui = piece.type === "ui" ? piece : cardUi(this.live(piece));
@@ -446,6 +449,19 @@ export class Renderer {
     context.strokeStyle = "white";
     context.lineWidth = 1.8;
     context.stroke(arrow());
+  }
+  /** The color behind a caption. */
+  private ribbon(
+    context: CanvasRenderingContext2D,
+    piece: Picture,
+    geometry: Geometry,
+  ) {
+    const box = piece.ribbon && captionOf(piece, geometry);
+    if (!box) return;
+    context.fillStyle = piece.ribbon!;
+    context.beginPath();
+    context.roundRect(box.x, box.y, box.width, box.height, roundness);
+    context.fill();
   }
   /** What is seen while a picture is on its way. */
   private gap(

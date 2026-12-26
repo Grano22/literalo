@@ -425,7 +425,16 @@
               [color]="state.style.color"
               (pick)="pickPart($event)"
               (insert)="insertPart($event)"
-            />
+            >
+              <lit-caption-fields
+                [open]="false"
+                [shown]="!state.style.caption.bare"
+                [value]="state.style.caption"
+                [colors]="fills()"
+                (toggle)="setCaption({ bare: $event ? undefined : true })"
+                (change)="setCaption($event)"
+              />
+            </lit-icon-panel>
           </section>
         }
         @case ("image") {
@@ -971,6 +980,33 @@
                     [boxed]="state.boxed"
                     [usual]="state.one?.type === 'text' ? 'left' : 'center'"
                     [colors]="state.one?.type === 'text' ? undefined : colors()"
+                    (change)="restyle($event)"
+                  />
+                </div>
+              }
+            </div>
+          }
+          @if (state.caption; as caption) {
+            <div class="board-menu">
+              <button
+                type="button"
+                class="icon-button"
+                title="Caption"
+                i18n-title
+                aria-label="Caption"
+                i18n-aria-label
+                [attr.aria-expanded]="menu() === 'caption'"
+                (click)="open('caption')"
+              >
+                <lit-icon name="caption" />
+              </button>
+              @if (menu() === "caption") {
+                <div class="board-pop">
+                  <lit-caption-fields
+                    [shown]="caption.shown"
+                    [value]="caption.value"
+                    [colors]="fills()"
+                    (toggle)="showCaption($event)"
                     (change)="restyle($event)"
                   />
                 </div>

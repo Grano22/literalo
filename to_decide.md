@@ -49,3 +49,4 @@
 - Reactions to objects that were deleted stay with the record, so undoing brings them back. A board holds up to 5000.
 - Agents need permission to write assets to react. There is no smaller permission for reactions only.
 - An installation with an older version removes reactions from records that it syncs.
+- Older versions of Literalo cannot open boards with ribbons, captions at the top or hidden captions. Hidden captions keep their words in the file, and agents read them.

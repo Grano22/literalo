@@ -81,6 +81,19 @@ const letters = {
 const letterColor = color.optional();
 /** Where text is in its box, from top to bottom. Usually in the middle. */
 const vertical = z.enum(["top", "middle", "bottom"]).optional();
+/** The words that belong to a picture. */
+const caption = {
+  text: words.optional(),
+  size: size.optional(),
+  ...letters,
+  letterColor,
+  /** The color behind the words. */
+  ribbon: color.optional(),
+  /** The caption is above the picture, not below. */
+  above: z.literal(true).optional(),
+  /** The words are kept, but not shown. */
+  bare: z.literal(true).optional(),
+};
 const end = z.strictObject({
   x: spot,
   y: spot,
@@ -151,22 +164,14 @@ const piece = z.discriminatedUnion("type", [
     color: color.optional(),
     /** A colored square behind the icon, which is white then. */
     tile: color.optional(),
-    /** The label below. */
-    text: words.optional(),
-    size: size.optional(),
-    ...letters,
-    letterColor,
+    ...caption,
   }),
   z.strictObject({
     ...box,
     type: z.literal("image"),
     /** The asset that holds the picture. */
     asset: z.uuid(),
-    /** The caption below. */
-    text: words.optional(),
-    size: size.optional(),
-    ...letters,
-    letterColor,
+    ...caption,
   }),
   z.strictObject({
     ...box,

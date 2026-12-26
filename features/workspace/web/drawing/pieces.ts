@@ -13,11 +13,13 @@ import {
   cornersOf,
   flatten,
   grown,
+  holds,
   place,
   rotate,
   type Box,
   type Point,
 } from "./path";
+import { captionOf, captionSpace } from "./caption";
 import { loadFont } from "./fonts";
 import { inkColor, readable } from "./colors";
 import { footOf, type Mark } from "./marks";
@@ -54,15 +56,14 @@ const room: Record<string, number> = {
   Heart: 0.6,
   Cloud: 0.66,
 };
-/** Pictures have their text below and keep their proportions. */
+/** Pictures have their text beside them and keep their proportions. */
 export const isPicture = (piece: Piece): piece is Of<"icon"> | Of<"image"> =>
   piece.type === "icon" || piece.type === "image";
 /** How wide the text of a piece may get before it breaks. */
 export function spaceOf(piece: Boxed) {
   if (piece.type === "note" || piece.type === "pad")
     return piece.width * partOf(piece);
-  if (piece.type === "icon") return Math.max(110, piece.width * 1.7);
-  if (piece.type === "image") return Math.max(110, piece.width);
+  if (isPicture(piece)) return captionSpace(piece);
   if (piece.type !== "shape") return piece.width;
   return Math.max(piece.width * partOf(piece), 20);
 }
@@ -96,12 +97,25 @@ export function lettersAt(piece: Lettered, geometry: Geometry) {
   const way = "vertical" in piece ? piece.vertical : undefined;
   const center = (height + top) / 2;
   let middle = center + (way === "top" ? -free : way === "bottom" ? free : 0);
-  if (isPicture(piece)) middle = piece.height + 6 + high / 2;
+  if (isPicture(piece)) {
+    const { y, height } = captionOf(
+      piece,
+      geometry,
+      Math.max(1, geometry.text.length),
+    )!;
+    middle = y + height / 2;
+  }
+  const behind = isPicture(piece)
+    ? geometry.text.length
+      ? piece.ribbon
+      : undefined
+    : geometry.closed && "fill" in piece
+      ? piece.fill
+      : undefined;
   const color =
     piece.type === "text"
       ? piece.color
-      : (piece.letterColor ??
-        readable(geometry.closed && "fill" in piece ? piece.fill : undefined));
+      : (piece.letterColor ?? readable(behind));
   return { align, x, middle, color };
 }
 /** The height of the text, or of one line while there is none. */
@@ -132,7 +146,7 @@ function build(piece: Boxed): Geometry {
     if (words) text = wrap(words, spaceOf(piece), size, piece);
   } else if (isPicture(piece)) {
     size = piece.size ?? 15;
-    if (words) text = wrap(words, spaceOf(piece), size, piece);
+    if (words && !piece.bare) text = wrap(words, spaceOf(piece), size, piece);
   } else if (piece.type === "text") {
     size = piece.size;
     text = piece.fixed ? wrap(words, width, size, piece) : words.split("\n");
@@ -221,24 +235,17 @@ function ownInk(piece: Piece, geometry: Geometry): Box {
     const box = grown(outerOf(piece), 2);
     return { ...box, y: box.y - 30, height: box.height + 30 };
   }
-  if (isPicture(piece) && high) {
-    // The label is often wider than the picture and lies below it.
-    const wide = Math.max(
-      piece.width,
-      ...geometry.text.map((x) => textWidth(x, geometry.size, piece)),
-    );
-    const { x, y, width, height } = piece;
-    const whole = {
-      x: x - (spaceOf(piece) - width) / 2 - 2,
-      y,
-      width: Math.max(wide, spaceOf(piece)) + 4,
-      height: height + high + 10,
-    };
-    const center = centerOf(piece);
-    return grown(
-      boundsOf(cornersOf(whole).map((x) => rotate(x, center, piece.angle))),
-      2,
-    );
+  const caption = isPicture(piece) && captionOf(piece, geometry);
+  if (caption) {
+    // It is often wider than the picture. Letters can start at its sides.
+    const wide = Math.max(caption.width, spaceOf(piece));
+    const x = (piece.width - wide) / 2;
+    const corners = cornersOf({ ...caption, x, width: wide });
+    const all = [
+      ...corners.map((p) => toWorld(piece, p)),
+      ...cornersOf(outerOf(piece)),
+    ];
+    return grown(boundsOf(all), 4);
   }
   const over = Math.max(0, (high - piece.height) / 2);
   // The sign of its link stands beside a text.
@@ -304,7 +311,13 @@ export function touches(
     const edge = Math.min(x, y, width - x, height - y);
     return edge <= slack ? 2 : 0;
   }
-  if (!inside) return 0;
+  if (!inside) {
+    const caption = isPicture(piece) && captionOf(piece, geometry);
+    return caption &&
+      holds(grown(caption, slack), { x, y, width: 0, height: 0 })
+      ? 2
+      : 0;
+  }
   if (piece.type === "mind") {
     // Between its topics a map lets others through.
     const { scale = 1 } = piece;

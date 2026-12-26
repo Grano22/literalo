@@ -48,3 +48,4 @@
 | [043 Text and lines on the board](043-text-and-lines.md) | Implemented |
 | [044 Arrange, label and cluster objects](044-arrange-and-label.md) | Implemented |
 | [045 Reactions on the board](045-reactions.md) | Implemented |
+| [046 Captions and protocol components](046-captions-and-protocols.md) | Implemented |

@@ -9,6 +9,7 @@ import {
 import { boundsOf, cornersOf, flatten } from "./path";
 import { iconMarkup, iconOf } from "./icons";
 import type { Embedded } from "./images";
+import { captionOf, roundness } from "./caption";
 import { cardUi } from "./cards";
 import { mindMarkup } from "./mind/markup";
 import { marksOf } from "./marks";
@@ -17,6 +18,7 @@ import { shade } from "./peel";
 import {
   board,
   inkOf,
+  isPicture,
   lettersAt,
   signAt,
   signSize,
@@ -80,6 +82,10 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
     if (images.has(piece.asset))
       body = `<use href="#picture-${piece.asset}" transform="scale(${Math.round(by * 1e4) / 1e4})"/>`;
   }
+  const ribbon = isPicture(piece) && piece.ribbon;
+  const box = ribbon && captionOf(piece, geometry);
+  if (box)
+    body += `<rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.width)}" height="${round(box.height)}" rx="${roundness}" fill="${ribbon}"/>`;
   if (piece.type === "mind") body = mindMarkup(piece, images);
   if (piece.type === "ui") body = markupOf(piece);
   else if (piece.type === "card") body = markupOf(cardUi(piece));

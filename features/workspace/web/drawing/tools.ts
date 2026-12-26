@@ -627,7 +627,7 @@ export const createTools = (editor: Editor): Record<ToolId, Tool> => {
           icon,
           color: editor.style.color,
           ...(tile && { tile }),
-          ...(name && { text: name }),
+          ...(name && { text: name, ...editor.style.caption }),
         };
       },
     ),

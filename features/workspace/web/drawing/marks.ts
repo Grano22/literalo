@@ -1,9 +1,10 @@
 import type { CardColor, Label } from "../../../../packages/shared/board";
+import { captionOf } from "./caption";
 import { left } from "./pads";
 import type { Box } from "./path";
 import type { Boxed, Geometry } from "./pieces";
 import type { Chosen } from "./reactions";
-import { lineHeight, textWidth, type Face } from "./text";
+import { textWidth, type Face } from "./text";
 
 /** The colors of labels: what lies behind the letters, and the letters. */
 export const labelColors: Record<CardColor, [string, string]> = {
@@ -152,8 +153,10 @@ export function marksOf(
   const width = Math.max(piece.width, 140 * unit);
   let top = piece.height + 6 * unit;
   if (piece.type === "pad") top += Math.min(4, left(piece)) * 3;
-  if (piece.type === "icon" || piece.type === "image")
-    top += geometry.text.length * geometry.size * lineHeight + 4;
+  if ((piece.type === "icon" || piece.type === "image") && !piece.above) {
+    const caption = captionOf(piece, geometry);
+    if (caption) top += caption.height + 4;
+  }
   const lowered = (marks: Mark[]) =>
     marks.map((mark) => ({ ...mark, y: mark.y + top }));
   const all: Mark[] = [];
