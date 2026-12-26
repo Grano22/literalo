@@ -349,16 +349,65 @@ export async function accounts(
     } else return new Response(null, { status: 405 });
     return Response.json({});
   }
+  const canSignIn = `(EXISTS(SELECT 1 FROM account a WHERE a.userId=u.id AND (a.password IS NOT NULL OR a.providerId<>'credential'))
+    OR EXISTS(SELECT 1 FROM passkey p WHERE p.userId=u.id))`;
+  const invitation = z.union([
+    z.object({ renew: z.string().min(1).max(128) }),
+    z.object({
+      name: z.string().trim().min(1).max(100),
+      email: z.email().max(254),
+    }),
+  ]);
+  /** Creates a person, who chooses a password with a link that works once. */
+  async function invite(body: unknown) {
+    const input = invitation.safeParse(body);
+    if (!input.success) return new Response(null, { status: 400 });
+    let id: string;
+    if ("renew" in input.data) {
+      // Never for people who already sign in, because it sets a password.
+      const row = db
+        .query<{ id: string }, [string]>(
+          `SELECT id FROM "user" u WHERE id=? AND NOT ${canSignIn}`,
+        )
+        .get(input.data.renew);
+      if (!row) return new Response(null, { status: 404 });
+      id = row.id;
+    } else {
+      const { name } = input.data;
+      const email = input.data.email.toLowerCase();
+      if (await ctx.internalAdapter.findUserByEmail(email))
+        return new Response(null, { status: 409 });
+      id = (
+        await ctx.internalAdapter.createUser(
+          // The administrator vouches for the address.
+          { name, email, emailVerified: true },
+          { method: "admin" },
+        )
+      ).id;
+    }
+    const token = random();
+    await ctx.internalAdapter.createVerificationValue({
+      identifier: "reset-password:" + token,
+      value: id,
+      expiresAt: new Date(Date.now() + 3 * 86_400_000),
+    });
+    return Response.json(
+      { link: origin + "/#invite=" + token },
+      { status: 201 },
+    );
+  }
   /** The administrator sees everyone, other people see themselves. */
   function people(user: Person) {
     return db
-      .query<Person & { verified: number }, [string, number]>(
-        'SELECT id,name,email,emailVerified AS verified FROM "user" WHERE id=? OR ?=1 ORDER BY createdAt',
+      .query<Person & { verified: number; invited: number }, [string, number]>(
+        `SELECT id,name,email,emailVerified AS verified,NOT ${canSignIn} AS invited
+         FROM "user" u WHERE id=? OR ?=1 ORDER BY createdAt`,
       )
       .all(user.id, Number(user.id === admin.id))
       .map((row) => ({
         ...row,
         verified: !!row.verified,
+        invited: !!row.invited,
         admin: row.id === admin.id,
         self: row.id === user.id,
       }));
@@ -441,9 +490,11 @@ export async function accounts(
     if (path === "/people") {
       const user = await session(req);
       if (!user) return new Response(null, { status: 401 });
-      return req.method === "GET"
-        ? Response.json(people(user))
-        : new Response(null, { status: 405 });
+      if (req.method === "GET") return Response.json(people(user));
+      if (req.method !== "POST") return new Response(null, { status: 405 });
+      return user.id === admin.id
+        ? invite(await req.json().catch(() => null))
+        : new Response(null, { status: 403 });
     }
     if (path.startsWith("/.well-known/")) return forward(req);
     if (path === "/email-settings") {

@@ -504,6 +504,72 @@ try {
   assert.equal(await page.getByText("You are acting as").count(), 0);
   console.log("Acting as a member is visible, limited and reversible");
 
+  // The administrator creates accounts for people.
+  assert.equal(
+    (await person.post("/people", { name: "X", email: "x@literalo.test" }))
+      .status,
+    403,
+  );
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "New account", exact: true }).click();
+  const invitation = page.locator("lit-accounts form");
+  await invitation.getByLabel("Name", { exact: true }).fill("Ada");
+  await invitation
+    .getByLabel("Email", { exact: true })
+    .fill("Ada@literalo.test");
+  await page.getByRole("button", { name: "Create account" }).click();
+  const link = await page.getByLabel(/Send this link/).inputValue();
+  await page.getByText("Has not chosen a password yet").waitFor();
+  await page.getByLabel(/Send this link/).evaluate((input) => {
+    input.value = "hidden";
+  });
+  await shot(page, "new-account");
+  assert.equal(
+    (await boss.post("/people", { name: "Ada", email: "ada@literalo.test" }))
+      .status,
+    409,
+  );
+  const ada = await (await browser.newContext()).newPage();
+  ada.setDefaultTimeout(5000);
+  await ada.goto(link);
+  await ada.getByText("Choose a password to finish your account.").waitFor();
+  const choice = randomUUID();
+  await ada.locator("input[type=password]").first().fill(choice);
+  await ada.locator("form button.primary, form button[type=submit]").click();
+  let entered = 0;
+  for (let i = 0; i < 40 && entered !== 200; i++) {
+    entered = await server.client().signIn("ada@literalo.test", choice);
+    if (entered !== 200) await ada.waitForTimeout(100);
+  }
+  assert.equal(entered, 200, "the person signs in with the chosen password");
+  const token = link.split("#invite=")[1];
+  const reused = await boss.post("/api/auth/reset-password", {
+    token,
+    newPassword: randomUUID(),
+  });
+  assert.equal(reused.status, 400, "the link works once");
+  const adaId = (await (await boss.call("/people")).json()).find(
+    ({ email }) => email === "ada@literalo.test",
+  );
+  assert.equal(adaId.invited, false);
+  assert.equal(
+    (await boss.post("/people", { renew: adaId.id })).status,
+    404,
+    "links never replace a chosen password",
+  );
+  assert.equal(
+    (await boss.post("/impersonate", { user: adaId.id })).status,
+    200,
+  );
+  assert.equal(
+    (await boss.post("/people", { name: "Y", email: "y@literalo.test" }))
+      .status,
+    403,
+    "nobody is added while acting as someone",
+  );
+  await boss.call("/impersonate", { method: "DELETE" });
+  console.log("New people choose their own password");
+
   // The settings tab.
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("tab", { name: "Self-registration" }).click();

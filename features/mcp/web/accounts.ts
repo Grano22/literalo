@@ -24,6 +24,8 @@ type Person = {
   name: string;
   email: string;
   verified: boolean;
+  /** Has not chosen a password yet. */
+  invited: boolean;
   admin: boolean;
   self: boolean;
 };
@@ -38,16 +40,64 @@ type Person = {
           <h2 i18n>Accounts</h2>
           <p i18n>People, service accounts and registered agents.</p>
         </div>
-        <button
-          type="button"
-          [attr.aria-expanded]="creating()"
-          (click)="creating.set(!creating())"
-          i18n
-        >
-          New service account
-        </button>
+        <div class="flex flex-wrap gap-2">
+          @if (canActAs()) {
+            <button
+              type="button"
+              [attr.aria-expanded]="creating() === 'person'"
+              (click)="toggle('person')"
+              i18n
+            >
+              New account
+            </button>
+          }
+          <button
+            type="button"
+            [attr.aria-expanded]="creating() === 'service'"
+            (click)="toggle('service')"
+            i18n
+          >
+            New service account
+          </button>
+        </div>
       </div>
-      @if (creating()) {
+      @if (creating() === "person") {
+        <form class="settings-panel" (submit)="invite($event)">
+          <p class="settings-note" i18n>
+            For a person with their own workspace. They choose a password with a
+            link that you send them.
+          </p>
+          <div class="settings-grid">
+            <label
+              ><ng-container i18n>Name</ng-container>
+              <input
+                class="form-input"
+                name="name"
+                required
+                maxlength="100"
+                autocomplete="off"
+                placeholder="Ada Lovelace"
+                i18n-placeholder
+            /></label>
+            <label
+              ><ng-container i18n>Email</ng-container>
+              <input
+                class="form-input"
+                name="email"
+                type="email"
+                required
+                maxlength="254"
+                autocomplete="off"
+                placeholder="ada@example.com"
+                i18n-placeholder
+            /></label>
+          </div>
+          <button type="submit" class="primary mt-4" [disabled]="busy()" i18n>
+            Create account
+          </button>
+        </form>
+      }
+      @if (creating() === "service") {
         <form class="settings-panel" (submit)="create($event)">
           <label
             ><ng-container i18n>Name</ng-container>
@@ -74,6 +124,20 @@ type Person = {
             class="form-input"
             readonly
             [value]="token()"
+            (focus)="$any($event.target).select()"
+          />
+        </label>
+      }
+      @if (link()) {
+        <label class="settings-panel"
+          ><ng-container i18n
+            >Send this link to the person. It works once, for 3 days, and is
+            shown only now.</ng-container
+          >
+          <input
+            class="form-input"
+            readonly
+            [value]="link()"
             (focus)="$any($event.target).select()"
           />
         </label>
@@ -124,9 +188,27 @@ type Person = {
                 {{ person.email }}
                 @if (!person.verified) {
                   · <ng-container i18n>Email not verified</ng-container>
+                } @else if (person.invited && !person.admin) {
+                  ·
+                  <ng-container i18n
+                    >Has not chosen a password yet</ng-container
+                  >
                 }
               </p>
             </div>
+            @if (
+              canActAs() && person.verified && person.invited && !person.admin
+            ) {
+              <button
+                type="button"
+                [disabled]="busy()"
+                (click)="send({ renew: person.id })"
+                [attr.aria-label]="labels.link(person.name)"
+                i18n
+              >
+                New link
+              </button>
+            }
             @if (canActAs() && person.verified && !person.admin) {
               <button
                 type="button"
@@ -249,6 +331,7 @@ export class Accounts {
   reach = reach;
   expiry = expiry;
   labels = {
+    link: (name: string) => $localize`New link for ${name}:name:`,
     actAs: (name: string) => $localize`Act as ${name}:name:`,
     test: (name: string) => $localize`Test MCP as ${name}:name:`,
     revoke: (name: string) => $localize`Revoke ${name}:name:`,
@@ -257,7 +340,8 @@ export class Accounts {
   people = signal<Person[]>([]);
   services = signal<Service[]>([]);
   projects = signal<Project[]>([]);
-  creating = signal(false);
+  creating = signal<"person" | "service" | "">("");
+  link = signal("");
   /** Inactive accounts stay, because records name them as authors. */
   all = signal(false);
   query = signal("");
@@ -319,7 +403,44 @@ export class Accounts {
     this.error.set(missing(grant));
     if (this.error()) return;
     await this.change(grant);
-    if (this.token()) this.creating.set(false);
+    if (this.token()) this.creating.set("");
+  }
+  toggle(form: "person" | "service") {
+    this.creating.set(this.creating() === form ? "" : form);
+    this.token.set("");
+    this.link.set("");
+    this.error.set("");
+  }
+  invite(event: SubmitEvent) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget as HTMLFormElement);
+    return this.send(Object.fromEntries(data));
+  }
+  async send(body: object) {
+    this.busy.set(true);
+    this.error.set("");
+    this.link.set("");
+    try {
+      const response = await fetch("/people", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (response.ok) {
+        this.link.set((await response.json()).link);
+        this.creating.set("");
+        await this.load();
+      } else
+        this.error.set(
+          response.status === 409
+            ? $localize`An account with this email already exists.`
+            : $localize`Could not create the account. Check the name and email.`,
+        );
+    } catch {
+      this.error.set($localize`Could not reach Literalo. Try again.`);
+    } finally {
+      this.busy.set(false);
+    }
   }
   async actAs(user: string) {
     this.busy.set(true);

@@ -25,3 +25,4 @@
 | [019 Overload protection and recovery files](019-overload-and-recovery.md) | Implemented |
 | [020 Agent self-registration](020-agent-registration.md) | Implemented |
 | [021 Project page](021-project-page.md) | Implemented |
+| [022 New accounts](022-new-accounts.md) | Implemented |

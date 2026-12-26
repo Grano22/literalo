@@ -151,7 +151,11 @@ export class Account {
         );
       }
     }
-    if (params.has("reset")) {
+    if (params.has("invite")) {
+      this.token = params.get("invite")!;
+      this.notice.set($localize`Choose a password to finish your account.`);
+      this.screen.set("reset");
+    } else if (params.has("reset")) {
       this.token = params.get("reset")!;
       this.screen.set("reset");
     } else if (info.setup && params.has("setup")) {

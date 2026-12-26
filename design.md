@@ -18,7 +18,7 @@ Each project may have an Owner selected from verified workspace accounts. The pr
 
 ### Accounts
 
-Users can upload an avatar. With an account sync key, users, passwords, passkeys, service accounts and avatars are shared between installations through the external database.
+The administrator can create accounts for people, who choose their own password with a link that works once. Users can upload an avatar. With an account sync key, users, passwords, passkeys, service accounts and avatars are shared between installations through the external database.
 
 ### Settings
 
