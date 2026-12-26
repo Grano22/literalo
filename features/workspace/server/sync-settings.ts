@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { SQL, S3Client } from "bun";
-import type { Database } from "bun:sqlite";
+import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { z } from "zod";
 export const targetSchema = z.object({
   database: z
@@ -10,6 +11,11 @@ export const targetSchema = z.object({
       ["postgres:", "postgresql:"].includes(new URL(value).protocol),
     ),
   namespace: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),
+  // 32 random bytes. Turns on account sync for the global target.
+  accountsKey: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/)
+    .optional(),
   s3: z
     .object({
       endpoint: z.url().refine((value) => {
@@ -40,7 +46,10 @@ const safeDatabase = (value: string) => {
   const url = new URL(value);
   return url.protocol + "//" + url.host + url.pathname;
 };
-export function syncSettings(db: Database) {
+export type SyncSettings = ReturnType<typeof syncSettings>;
+export function syncSettings(directory: string) {
+  const db = new Database(join(directory, "workspaces.sqlite"));
+  db.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000");
   db.exec(
     "CREATE TABLE IF NOT EXISTS sync_settings(scope TEXT PRIMARY KEY, target TEXT)",
   );
@@ -102,6 +111,7 @@ export function syncSettings(db: Database) {
             ? "file"
             : "default",
         namespace: target?.namespace ?? "",
+        accounts: !!target?.accountsKey,
         database: target ? safeDatabase(target.database) : "",
         s3: target?.s3
           ? {
@@ -129,6 +139,7 @@ export function syncSettings(db: Database) {
     scope: z.string(),
     database: z.string().max(4096),
     namespace: z.string(),
+    accountsKey: z.string().optional(),
     s3: z
       .object({
         endpoint: z.string(),
@@ -186,6 +197,10 @@ export function syncSettings(db: Database) {
           : {
               database: edit.database || previous?.database,
               namespace: edit.namespace,
+              accountsKey:
+                scope === "global" && edit.accountsKey !== undefined
+                  ? edit.accountsKey || previous?.accountsKey
+                  : undefined,
               s3,
             },
       );
@@ -193,7 +208,7 @@ export function syncSettings(db: Database) {
         return Response.json(
           {
             error:
-              "Enter a PostgreSQL connection URL, namespace and complete S3 settings if enabled.",
+              "Enter a PostgreSQL connection URL, namespace, and complete S3 and account settings if enabled.",
           },
           { status: 400 },
         );

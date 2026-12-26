@@ -35,22 +35,28 @@
           Admin settings
         </button>
       }
-      <button type="button" (click)="account.settings()">
-        <svg
-          aria-hidden="true"
-          class="mr-2 inline-block"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="round"
+      <button type="button" class="user-button" (click)="account.settings()">
+        @if (account.avatarUrl(); as url) {
+          <img class="avatar" [src]="url" alt="" />
+        } @else {
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          >
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" />
+          </svg>
+        }
+        <span
+          ><span class="sr-only" i18n>Account settings for </span
+          >{{ account.info()?.user?.name }}</span
         >
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21a8 8 0 0 1 16 0" /></svg
-        ><span class="sr-only" i18n>Account settings for </span
-        >{{ account.info()?.user?.name }}
       </button>
     </div>
   </header>
@@ -58,6 +64,7 @@
     <lit-admin-settings>
       <lit-email-settings email />
       <lit-email-outbox outbox />
+      <lit-account-sync accounts />
     </lit-admin-settings>
   }
   <main [hidden]="account.screen() === 'admin'">

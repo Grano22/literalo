@@ -83,6 +83,7 @@ const tabs = [
                 }
                 @case ("sync") {
                   <lit-sync-settings />
+                  <ng-content select="[accounts]" />
                 }
               }
             </div>

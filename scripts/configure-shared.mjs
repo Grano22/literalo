@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseEnv } from "node:util";
 import { spawnSync } from "node:child_process";
@@ -36,30 +36,44 @@ NODE_ENV=development
 );
 const endpoint = "http://127.0.0.1:19200";
 const bucket = "literalo-shared";
-initialize(
-  "sync.settings.json",
-  JSON.stringify(
-    {
-      global: {
-        database:
-          "postgres://literalo:" +
-          encodeURIComponent(password) +
-          "@127.0.0.1:5644/literalo",
-        namespace: "shared-" + secret(10),
-        s3: {
-          endpoint,
-          bucket,
-          region: "us-east-1",
-          accessKeyId: storage.RUSTFS_ACCESS_KEY,
-          secretAccessKey: storage.RUSTFS_SECRET_KEY,
+const accountsKey = randomBytes(32).toString("base64url");
+const settings = JSON.parse(
+  initialize(
+    "sync.settings.json",
+    JSON.stringify(
+      {
+        global: {
+          database:
+            "postgres://literalo:" +
+            encodeURIComponent(password) +
+            "@127.0.0.1:5644/literalo",
+          namespace: "shared-" + secret(10),
+          accountsKey,
+          s3: {
+            endpoint,
+            bucket,
+            region: "us-east-1",
+            accessKeyId: storage.RUSTFS_ACCESS_KEY,
+            secretAccessKey: storage.RUSTFS_SECRET_KEY,
+          },
         },
+        projects: {},
       },
-      projects: {},
-    },
-    null,
-    2,
-  ) + "\n",
+      null,
+      2,
+    ) + "\n",
+  ),
 );
+if (settings.global && !settings.global.accountsKey) {
+  // Folders created before account sync existed get a key once.
+  settings.global.accountsKey = accountsKey;
+  const path = join(shared, "sync.settings.json");
+  writeFileSync(path + ".new", JSON.stringify(settings, null, 2) + "\n", {
+    mode: 0o600,
+  });
+  renameSync(path + ".new", path);
+  console.log("Added an account sync key to sync.settings.json");
+}
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, {

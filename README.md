@@ -73,9 +73,19 @@ Use [sync.settings.example.json](sync.settings.example.json) as the template for
 - Configure the same namespace, database and bucket on each replica. Use a distinct namespace for each workspace or project target. Imported and pulled records belong to the initial administrator on that installation.
 - Use an existing bucket. With an S3 target, records and attachment metadata travel through PostgreSQL and attachment bytes travel through the bucket. Without an S3 target, PostgreSQL carries inline attachments.
 - Records pull in the background. Opening a remote-only attachment fetches and caches its bytes. The labels show whether the current version is internal, external, or both. Local writes remain available while services are offline.
-- The latest remote commit wins concurrent edits of one record. Prior publications remain in PostgreSQL. Account IDs and credentials are installation-local, and target changes do not migrate an existing journal or bucket.
+- The latest remote commit wins concurrent edits of one record. Prior publications remain in PostgreSQL. Accounts stay on each installation unless account sync is enabled. Target changes do not migrate an existing journal or bucket.
 
 For local integration testing, run `task test:sync` with Docker Compose and AWS CLI installed. It provisions the test bucket, runs two replicas, briefly stops the Compose PostgreSQL service, restarts a replica, then brings PostgreSQL back and checks that queued changes arrive. RustFS uses port 9100, its console uses 9101 and PostgreSQL uses 5544. The example credentials are for those loopback development services.
+
+### Account sync
+
+Add `accountsKey` to the `global` target to sync verified users, passwords, passkeys, linked providers, service accounts and avatars. Records are encrypted with this key before they leave the installation. Use the same key, database and namespace everywhere, and store the key safely. `task shared` adds one to `../literalo-shared/sync.settings.json` when it is missing. You can also generate one in **Admin settings → External sync**, or run:
+
+```sh
+openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
+```
+
+A new installation started with this file fetches the external administrator and skips setup, so sign in with the existing password. The database must be reachable for that first start. Later starts work offline. Installations that already have different administrators are not merged. Sessions, email links and OAuth tokens never leave an installation. Member projects are not synced yet.
 
 ## Administrator settings
 

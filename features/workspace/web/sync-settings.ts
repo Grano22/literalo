@@ -11,6 +11,7 @@ type Target = {
   scope: string;
   source: string;
   namespace: string;
+  accounts: boolean;
   database: string;
   lastTest: TestResult | null;
   s3: {
@@ -29,6 +30,8 @@ type Settings = {
 const empty = {
   database: "",
   namespace: "",
+  useAccounts: false,
+  accountsKey: "",
   useS3: false,
   endpoint: "",
   bucket: "",
@@ -88,6 +91,18 @@ const empty = {
                 <dt i18n>Workspace namespace</dt>
                 <dd>{{ target()?.namespace }}</dd>
               </div>
+              @if (selected() === "global") {
+                <div>
+                  <dt i18n>Account sync</dt>
+                  <dd>
+                    @if (target()?.accounts) {
+                      <ng-container i18n>On</ng-container>
+                    } @else {
+                      <ng-container i18n>Off</ng-container>
+                    }
+                  </dd>
+                </div>
+              }
               @if (target()?.s3; as s3) {
                 <div>
                   <dt i18n>S3 endpoint</dt>
@@ -132,6 +147,43 @@ const empty = {
                   [formField]="fields.namespace"
                   placeholder="my-workspace"
               /></label>
+              @if (selected() === "global") {
+                <label class="switch-row col-span-full">
+                  <span i18n>Sync accounts, passwords and passkeys</span>
+                  <input
+                    class="form-switch"
+                    type="checkbox"
+                    role="switch"
+                    [formField]="fields.useAccounts"
+                  />
+                </label>
+                @if (model().useAccounts) {
+                  <div class="col-span-full">
+                    <label
+                      ><ng-container i18n>Account sync key</ng-container>
+                      <input
+                        class="form-input"
+                        [type]="generated() ? 'text' : 'password'"
+                        autocomplete="off"
+                        spellcheck="false"
+                        [formField]="fields.accountsKey"
+                        [placeholder]="target()?.accounts ? keepKey : ''"
+                    /></label>
+                    <p class="settings-note" i18n>
+                      Encrypts accounts before they leave this installation. Use
+                      the same key everywhere and store it safely.
+                    </p>
+                    <button
+                      type="button"
+                      class="mt-2"
+                      (click)="generateKey()"
+                      i18n
+                    >
+                      Generate key
+                    </button>
+                  </div>
+                }
+              }
               <label class="switch-row col-span-full">
                 <span i18n>Store attachments in S3 or RustFS</span>
                 <input
@@ -277,6 +329,8 @@ export class SyncSettings {
   notice = signal("");
   urlHint = "postgresql://…";
   keepUrl = $localize`Leave blank to keep saved URL`;
+  keepKey = $localize`Leave blank to keep saved key`;
+  generated = signal(false);
   keepSecret = $localize`Leave blank to keep saved secret`;
   error = signal("");
   model = signal({ ...empty });
@@ -302,17 +356,29 @@ export class SyncSettings {
 
   select(scope: string) {
     this.selected.set(scope);
+    this.generated.set(false);
     const target =
       this.settings()?.targets.find((entry) => entry.scope === scope) ?? null;
     this.target.set(target);
     this.fields().reset({
       ...empty,
       namespace: target?.namespace ?? "",
+      useAccounts: !!target?.accounts,
       useS3: !!target?.s3,
       ...target?.s3,
     });
     this.error.set("");
     this.notice.set("");
+  }
+
+  generateKey() {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const accountsKey = btoa(String.fromCharCode(...bytes))
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replaceAll("=", "");
+    this.generated.set(true);
+    this.model.update((model) => ({ ...model, accountsKey }));
   }
 
   async submit(action: "save" | "reset" | "disable" | "test") {
@@ -321,7 +387,8 @@ export class SyncSettings {
     this.error.set("");
     this.notice.set("");
     const scope = this.selected();
-    const { database, namespace, useS3, ...s3 } = this.model();
+    const { database, namespace, useAccounts, accountsKey, useS3, ...s3 } =
+      this.model();
     try {
       const response = await fetch("/sync-settings", {
         method: "POST",
@@ -331,6 +398,7 @@ export class SyncSettings {
           scope,
           database,
           namespace,
+          accountsKey: useAccounts ? accountsKey : undefined,
           s3: useS3 ? s3 : undefined,
         }),
       });
@@ -338,7 +406,7 @@ export class SyncSettings {
       if (!response.ok) {
         this.error.set(
           response.status === 400
-            ? $localize`Enter a PostgreSQL connection URL, namespace and complete S3 settings if enabled.`
+            ? $localize`Enter a PostgreSQL connection URL, namespace, and complete S3 and account settings if enabled.`
             : $localize`Could not update sync settings.`,
         );
         return;

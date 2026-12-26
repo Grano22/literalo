@@ -114,10 +114,29 @@ try {
   try {
     await click("Account settings for Administrator");
     await p.getByRole("heading", { name: "Passkeys" }).waitFor();
+    const picture = p.getByLabel("Profile picture", { exact: true });
+    await picture.setInputFiles({
+      name: "fake.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("not an image"),
+    });
+    await p.getByText(/Could not use this picture/).waitFor();
+    await picture.setInputFiles({
+      name: "me.png",
+      mimeType: "image/png",
+      buffer: await p.screenshot(),
+    });
+    await p.getByRole("button", { name: "Remove picture" }).waitFor();
+    const avatar = p.locator("img.avatar-large");
+    assert.equal(
+      await avatar.evaluate((e) => e.decode().then(() => e.naturalWidth)),
+      256,
+    );
     await p.getByText("Service accounts", { exact: true }).waitFor();
     assert.equal(await p.locator("lit-sync-settings").count(), 0);
     assert.equal(await p.locator("lit-email-settings").count(), 0);
     await click("Back to workspace");
+    await p.locator("header img.avatar").waitFor();
     await click("Admin settings");
     const adminTab = (name) => p.getByRole("tab", { name, exact: true });
     const panel = p.getByRole("tabpanel");
@@ -135,6 +154,15 @@ try {
       .waitFor();
     await panel.getByRole("switch", { name: /Store attachments/ }).check();
     await panel.getByLabel("Bucket").waitFor();
+    await panel
+      .getByRole("switch", { name: "Sync accounts, passwords and passkeys" })
+      .check();
+    await click("Generate key");
+    await p.waitForFunction(() =>
+      [...document.querySelectorAll("lit-sync-settings input")].some((input) =>
+        /^[\w-]{43}$/.test(input.value),
+      ),
+    );
     await shot("sync-edit");
     await click("Projects");
     await click("+ New Project");

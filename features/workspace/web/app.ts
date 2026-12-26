@@ -4,6 +4,7 @@ import { Workspace, client, type OwnerAccount } from "./workspace";
 import {
   Account,
   AccountPanel,
+  AccountSync,
   EmailOutbox,
   EmailSettings,
 } from "../../accounts/web";
@@ -54,6 +55,7 @@ import {
     AdminSettings,
     EmailSettings,
     EmailOutbox,
+    AccountSync,
     ServiceAccounts,
     AccountPanel,
     FormField,

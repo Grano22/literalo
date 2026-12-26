@@ -905,3 +905,38 @@ footer .primary {
     flex-wrap: wrap;
   }
 }
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #dfefe6;
+  color: #075b50;
+}
+.avatar-large {
+  width: 72px;
+  height: 72px;
+  font-size: 28px;
+  font-weight: 700;
+}
+.avatar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.account-panel .avatar-row button {
+  width: auto;
+  margin: 0;
+  font-size: 14px;
+}
+.user-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

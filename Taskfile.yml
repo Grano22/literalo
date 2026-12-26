@@ -124,7 +124,7 @@ tasks:
       - docker compose --profile sync up -d --wait sync-db rustfs
 
   test:sync:
-    desc: Verify two replicas, lazy RustFS access and PostgreSQL outage recovery
+    desc: Verify workspace and account sync between installations, including outages and tampering
     deps: [sync:services]
     env:
       AWS_ACCESS_KEY_ID: literalo-dev
@@ -134,3 +134,4 @@ tasks:
     cmds:
       - aws --endpoint-url http://127.0.0.1:9100 s3api head-bucket --bucket literalo-sync || aws --endpoint-url http://127.0.0.1:9100 s3api create-bucket --bucket literalo-sync
       - npm run test:sync
+      - npm run test:account-sync

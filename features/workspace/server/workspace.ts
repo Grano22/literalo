@@ -1,4 +1,4 @@
-import { syncSettings } from "./sync-settings";
+import type { SyncSettings } from "./sync-settings";
 import { workspaceSync } from "./sync";
 import { Database } from "bun:sqlite";
 import { Kysely, sql } from "kysely";
@@ -14,6 +14,8 @@ export async function workspace(
   directory: string,
   adminId: string,
   isVerifiedUser: (id: string) => boolean,
+  settings: SyncSettings,
+  formerAdmins: string[],
 ) {
   // A separate file prevents old single-user executables from reading member data.
   const database = new Database(join(directory, "workspaces.sqlite"));
@@ -63,13 +65,28 @@ export async function workspace(
     })
     .immediate();
   if (importLegacy) database.exec("DETACH DATABASE legacy");
+  database
+    .transaction(() => {
+      for (const former of formerAdmins)
+        for (const table of ["items", "inbox", "sync_installation"])
+          if (
+            database
+              .query(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+              )
+              .get(table)
+          )
+            database
+              .query(`UPDATE OR IGNORE ${table} SET owner=? WHERE owner=?`)
+              .run(adminId, former);
+    })
+    .immediate();
   type Result = "saved" | "conflict" | "pending";
   type Row = { id: string; body: string; owner: string };
   const db = new Kysely<{ items: Row; inbox: Row & { result: Result } }>({
     dialect: new BunSqliteDialect({ database }),
   });
   const events = new EventTarget();
-  const settings = syncSettings(database);
   const sync = workspaceSync(
     database,
     adminId,

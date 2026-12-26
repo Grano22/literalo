@@ -20,3 +20,4 @@
 | [014 Local server lifecycle](014-local-processes.md) | Implemented |
 | [015 Admin settings page](015-administration.md) | Implemented |
 | [016 Localization](016-localization.md) | Implemented, English only |
+| [017 Account sync and avatars](017-account-sync.md) | Implemented |

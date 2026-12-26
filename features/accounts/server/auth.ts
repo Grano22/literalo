@@ -8,10 +8,16 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { mailOutbox } from "./mail";
+import { avatars } from "./avatar";
+import { accountSync, WrongKey, type AccountTarget } from "./sync";
 
 const random = () => randomBytes(32).toString("base64url");
 const env = process.env;
-export async function accounts(directory: string, origin: string) {
+export async function accounts(
+  directory: string,
+  origin: string,
+  target?: AccountTarget,
+) {
   const db = new Database(join(directory, "accounts.sqlite"));
   db.exec(
     "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS installation(id INTEGER PRIMARY KEY CHECK(id=1),secret TEXT NOT NULL,adminEmail TEXT NOT NULL)",
@@ -24,11 +30,13 @@ export async function accounts(directory: string, origin: string) {
     random(),
     initial,
   );
-  const { secret, adminEmail } = db
-    .query<{ secret: string; adminEmail: string }, []>(
-      "SELECT * FROM installation",
-    )
-    .get()!;
+  const installation = () =>
+    db
+      .query<{ secret: string; adminEmail: string }, []>(
+        "SELECT * FROM installation",
+      )
+      .get()!;
+  const { secret } = installation();
   const google = !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
   const sso = !!(
     env.OIDC_DISCOVERY_URL &&
@@ -123,6 +131,155 @@ export async function accounts(directory: string, origin: string) {
   await migrations.runMigrations();
   const mail = mailOutbox(db, delivery.active);
   const ctx = await auth.$context;
+  const avatar = avatars(db);
+  const hasPassword = (id: string) =>
+    !!db
+      .query("SELECT 1 FROM account WHERE providerId='credential' AND userId=?")
+      .get(id);
+  // Records of an unused placeholder follow the administrator that replaced it.
+  db.exec("CREATE TABLE IF NOT EXISTS former_admins(id TEXT PRIMARY KEY)");
+  const { accountsKey } = target ?? {};
+  const sync =
+    target && accountsKey
+      ? accountSync({ ...target, accountsKey }, async () => {
+          if (!initialized()) return false;
+          const holder = await sync!.claimAdmin({
+            userId: admin.id,
+            email: adminEmail,
+          });
+          if (holder.userId === admin.id) return true;
+          sync!.refuse();
+          return false;
+        })
+      : undefined;
+  if (sync) {
+    let mark = 0;
+    const verified = (column: string) => (row: Record<string, unknown>) =>
+      !!db
+        .query("SELECT 1 FROM user WHERE id=? AND emailVerified=1")
+        .get(String(row[column]));
+    sync.replicate(
+      db,
+      [
+        {
+          table: "user",
+          key: "id",
+          columns: [
+            "id",
+            "name",
+            "email",
+            "emailVerified",
+            "createdAt",
+            "updatedAt",
+          ],
+          watch: ["name", "email", "emailVerified"],
+          ready: verified("id"),
+        },
+        {
+          // OAuth tokens are encrypted for this installation and stay here.
+          table: "account",
+          key: "id",
+          columns: [
+            "id",
+            "accountId",
+            "providerId",
+            "userId",
+            "scope",
+            "password",
+            "createdAt",
+            "updatedAt",
+          ],
+          watch: ["password"],
+          ready: verified("userId"),
+        },
+        {
+          table: "passkey",
+          key: "id",
+          columns: [
+            "id",
+            "name",
+            "publicKey",
+            "userId",
+            "credentialID",
+            "counter",
+            "deviceType",
+            "backedUp",
+            "transports",
+            "createdAt",
+            "aaguid",
+          ],
+          watch: ["name", "counter"],
+          ready: verified("userId"),
+        },
+        {
+          table: "avatar",
+          key: "userId",
+          columns: ["userId", "type", "content", "version"],
+          watch: ["version"],
+          ready: verified("userId"),
+        },
+      ],
+      {
+        // The installation where a change was made already sent its email.
+        before() {
+          mark =
+            db
+              .query<{ last: number | null }, []>(
+                "SELECT max(rowid) AS last FROM email_outbox",
+              )
+              .get()?.last ?? 0;
+        },
+        after() {
+          db.query("DELETE FROM email_outbox WHERE rowid>?").run(mark);
+        },
+        row(table, row) {
+          if (table !== "account" || !row) return;
+          const old = db
+            .query<{ password: string | null }, [string]>(
+              "SELECT password FROM account WHERE id=?",
+            )
+            .get(String(row.id));
+          if (old && old.password !== row.password)
+            db.query("DELETE FROM session WHERE userId=?").run(
+              String(row.userId),
+            );
+        },
+      },
+    );
+    const local = db
+      .query<{ id: string }, [string]>("SELECT id FROM user WHERE email=?")
+      .get(installation().adminEmail);
+    if (!local || !hasPassword(local.id)) {
+      try {
+        const external = await sync.claimed();
+        if (external) {
+          db.transaction(() => {
+            if (local && local.id !== external.userId) {
+              db.query("INSERT OR IGNORE INTO former_admins VALUES(?)").run(
+                local.id,
+              );
+              db.query("DELETE FROM user WHERE id=?").run(local.id);
+            }
+            db.query("UPDATE installation SET adminEmail=?").run(
+              external.email,
+            );
+          }).immediate();
+          await sync.bootstrap();
+          if (!hasPassword(external.userId))
+            throw Error("The external administrator is incomplete");
+          console.log("Using the administrator from the external database");
+        }
+      } catch (error) {
+        throw Error(
+          error instanceof WrongKey
+            ? "The accountsKey does not match the accounts in the external database."
+            : "Could not fetch accounts from the external database. Check that it is running, or remove accountsKey to set up a separate administrator.",
+          { cause: error },
+        );
+      }
+    }
+  }
+  const { adminEmail } = installation();
   const admin =
     (await ctx.internalAdapter.findUserByEmail(adminEmail))?.user ??
     (await ctx.internalAdapter.createUser(
@@ -132,10 +289,7 @@ export async function accounts(directory: string, origin: string) {
   db.exec(
     "CREATE UNIQUE INDEX IF NOT EXISTS one_password ON account(userId) WHERE providerId='credential'",
   );
-  const initialized = () =>
-    !!db
-      .query("SELECT 1 FROM account WHERE providerId='credential' AND userId=?")
-      .get(admin.id);
+  const initialized = () => hasPassword(admin.id);
   let setup = initialized() ? null : random();
   async function session(req: Request) {
     const current = await auth.api.getSession({ headers: req.headers });
@@ -178,6 +332,18 @@ export async function accounts(directory: string, origin: string) {
         ? delivery.handle(req)
         : new Response(null, { status: 403 });
     }
+    if (path === "/account-sync") {
+      const user = await session(req);
+      if (!user) return new Response(null, { status: 401 });
+      if (user.id !== admin.id) return new Response(null, { status: 403 });
+      return Response.json(sync ? sync.status() : null);
+    }
+    if (path === "/account/avatar") {
+      const user = await session(req);
+      return user
+        ? avatar.handle(req, user.id)
+        : new Response(null, { status: 401 });
+    }
     if (path === "/accounts/search") {
       if (req.method !== "GET") return new Response(null, { status: 405 });
       if (!(await session(req))) return new Response(null, { status: 401 });
@@ -203,6 +369,7 @@ export async function accounts(directory: string, origin: string) {
               name: user.name,
               email: user.email,
               admin: user.id === admin.id,
+              avatar: avatar.version(user.id),
             }
           : null,
       });
@@ -222,6 +389,15 @@ export async function accounts(directory: string, origin: string) {
       setup = null;
       try {
         const password = await ctx.password.hash(result.data);
+        if (sync) {
+          const holder = await sync
+            .claimAdmin({ userId: admin.id, email: adminEmail })
+            .catch(() => null);
+          if (holder?.userId !== admin.id) {
+            setup = key;
+            return new Response(null, { status: holder ? 409 : 503 });
+          }
+        }
         await ctx.internalAdapter.linkAccount({
           providerId: "credential",
           userId: admin.id,
@@ -271,7 +447,13 @@ export async function accounts(directory: string, origin: string) {
     headers.set("x-literalo-ip", "127.0.0.1");
     return auth.handler(new Request(req, { headers }));
   }
+  sync?.start();
   return {
+    replicate: sync?.replicate,
+    formerAdmins: db
+      .query<{ id: string }, []>("SELECT id FROM former_admins")
+      .all()
+      .map(({ id }) => id),
     handle,
     session,
     adminId: admin.id,

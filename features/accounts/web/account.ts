@@ -12,7 +12,13 @@ import {
 import { createAuthClient } from "better-auth/client";
 import { passkeyClient } from "@better-auth/passkey/client";
 
-type User = { id: string; name: string; email: string; admin: boolean };
+type User = {
+  id: string;
+  name: string;
+  email: string;
+  admin: boolean;
+  avatar: string | null;
+};
 type Info = {
   user: User | null;
   google: boolean;
@@ -36,6 +42,7 @@ const headings = {
 };
 type Screen = keyof typeof headings;
 class RateLimited extends Error {}
+class AdminExists extends Error {}
 async function request(path: string, body?: object) {
   const response = await fetch(
     path.startsWith("/") ? path : "/api/auth/" + path,
@@ -48,8 +55,38 @@ async function request(path: string, body?: object) {
       : {},
   );
   if (response.status === 429) throw new RateLimited();
+  if (path === "/account/setup" && response.status === 409)
+    throw new AdminExists();
   if (!response.ok) throw Error("Request failed");
   return response.json();
+}
+// Re-encoding also removes location and camera metadata.
+async function squareImage(file: File) {
+  const source = await createImageBitmap(file);
+  const side = Math.min(source.width, source.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  canvas
+    .getContext("2d")!
+    .drawImage(
+      source,
+      (source.width - side) / 2,
+      (source.height - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      256,
+      256,
+    );
+  source.close();
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(Error("Encoding failed"))),
+      "image/webp",
+      0.9,
+    ),
+  );
 }
 @Injectable({ providedIn: "root" })
 export class Account {
@@ -102,7 +139,9 @@ export class Account {
       this.error.set(
         e instanceof RateLimited
           ? $localize`Too many attempts. Try again later.`
-          : failure,
+          : e instanceof AdminExists
+            ? $localize`An administrator already exists in the external database. Restart Literalo to use it.`
+            : failure,
       );
     } finally {
       this.busy.set(false);
@@ -119,6 +158,36 @@ export class Account {
         this.keys.set(await request("passkey/list-user-passkeys"));
       },
       $localize`Could not load passkeys.`,
+    );
+  }
+  avatarUrl() {
+    const version = this.info()?.user?.avatar;
+    return version ? "/account/avatar?v=" + version : null;
+  }
+  private async saveAvatar(init: RequestInit) {
+    const response = await fetch("/account/avatar", init);
+    if (!response.ok) throw Error("Request failed");
+    const { avatar } = await response.json();
+    this.info.update(
+      (info) =>
+        info && { ...info, user: info.user && { ...info.user, avatar } },
+    );
+  }
+  uploadAvatar(file: File) {
+    return this.run(
+      async () => {
+        await this.saveAvatar({
+          method: "POST",
+          body: await squareImage(file),
+        });
+      },
+      $localize`Could not use this picture. Choose a PNG, JPEG, WebP or AVIF image.`,
+    );
+  }
+  removeAvatar() {
+    return this.run(
+      () => this.saveAvatar({ method: "DELETE" }),
+      $localize`Could not remove the picture.`,
     );
   }
   logout() {

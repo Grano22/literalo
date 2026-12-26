@@ -1,0 +1,412 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+
+const dir = mkdtempSync(join(tmpdir(), "lit-account-sync-"));
+const namespace = "accounts-" + randomUUID();
+const accountsKey = randomBytes(32).toString("base64url");
+const adminEmail = "admin@literalo.invalid";
+const memberEmail = randomUUID() + "@literalo.test";
+const database = "postgres://literalo:literalo-dev@127.0.0.1:5544/literalo";
+const children = [];
+
+const postgres = (query) =>
+  execFileSync(
+    "docker",
+    // prettier-ignore
+    ["compose", "--profile", "sync", "exec", "-T", "sync-db", "psql", "-U", "literalo", "-d", "literalo", "-Atc", query],
+    { encoding: "utf8" },
+  ).trim();
+async function stop(server) {
+  const { child } = server;
+  if (child.exitCode === null && child.signalCode === null) {
+    const done = once(child, "exit");
+    child.kill();
+    await done;
+  }
+}
+async function until(check, what) {
+  for (let i = 0; i < 60; i++) {
+    const value = await check();
+    if (value) return value;
+    await delay(200);
+  }
+  throw Error("Timed out waiting for " + what);
+}
+async function start(
+  name,
+  port,
+  target = { database, namespace, accountsKey },
+) {
+  const origin = "http://localhost:" + port;
+  const child = spawn("bun", ["server.ts"], {
+    env: {
+      ...process.env,
+      LITERALO_HOME: join(dir, name),
+      PORT: String(port),
+      LITERALO_ADMIN_EMAIL: name + "-" + adminEmail,
+      LITERALO_MAILPIT: "0",
+      SMTP_HOST: "",
+      GOOGLE_CLIENT_ID: "",
+      OIDC_CLIENT_ID: "",
+      LITERALO_SYNC_FILE: "",
+      LITERALO_SYNC: target ? JSON.stringify({ global: target }) : "",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  children.push({ child });
+  let output = "";
+  let errors = "";
+  child.stdout.on("data", (data) => (output += data));
+  child.stderr.on("data", (data) => (errors += data));
+  await until(
+    () => output.includes("MCP server") || child.exitCode !== null,
+    name + " to start",
+  );
+  const launch = output.split("\n").find((line) => line.startsWith(origin));
+  const accounts = () => new DatabaseSync(join(dir, name, "accounts.sqlite"));
+  const client = () => {
+    let cookie = "";
+    const call = (path, init = {}) =>
+      fetch(origin + path, {
+        ...init,
+        headers: { origin, cookie, ...init.headers },
+      });
+    const post = (path, body) =>
+      call(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    return {
+      call,
+      post,
+      json: async (path) => (await call(path)).json(),
+      async signIn(email, password) {
+        // The sign-in limit is not under test here.
+        edit({ db: accounts }, (db) => db.exec("DELETE FROM rateLimit"));
+        const response = await post("/api/auth/sign-in/email", {
+          email,
+          password,
+        });
+        cookie = response.headers
+          .getSetCookie()
+          .map((value) => value.split(";")[0])
+          .join("; ");
+        return response.status;
+      },
+    };
+  };
+  return {
+    child,
+    origin,
+    client,
+    errors: () => errors,
+    exited: () => child.exitCode !== null,
+    setup: launch?.includes("#setup=") ? launch.split("=")[1] : null,
+    db: accounts,
+  };
+}
+function edit(server, work) {
+  const db = server.db();
+  try {
+    db.exec("PRAGMA busy_timeout=5000; PRAGMA foreign_keys=OFF");
+    return work(db);
+  } finally {
+    db.close();
+  }
+}
+
+try {
+  const password = randomUUID();
+  const west = await start("west", 4389);
+  assert.ok(west.setup, "the first installation needs setup");
+  const westAdmin = west.client();
+  assert.equal(
+    (await westAdmin.post("/account/setup", { token: west.setup, password }))
+      .status,
+    200,
+  );
+  const email = "west-" + adminEmail;
+  assert.equal(await westAdmin.signIn(email, password), 200);
+  const { user } = await westAdmin.json("/account");
+  assert.equal(user.avatar, null);
+
+  // Avatars are checked by content.
+  const image = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const upload = (client, body) =>
+    client.call("/account/avatar", { method: "POST", body });
+  assert.equal((await upload(west.client(), image)).status, 401);
+  assert.equal(
+    (await upload(westAdmin, Buffer.from("<svg onload=alert(1)>"))).status,
+    415,
+  );
+  assert.equal(
+    (await upload(westAdmin, Buffer.concat([image, Buffer.alloc(262144)])))
+      .status,
+    413,
+  );
+  assert.equal((await upload(westAdmin, image)).status, 200);
+
+  // A verified member, an unverified one and a passkey, all using real rows.
+  const passkeyId = randomUUID();
+  const memberId = randomUUID();
+  edit(west, (db) => {
+    const addUser = db.prepare(
+      `INSERT INTO "user" SELECT ?,'Member',?,?,NULL,createdAt,updatedAt FROM "user" WHERE id=?`,
+    );
+    addUser.run(memberId, memberEmail, 1, user.id);
+    addUser.run("unverified", "unverified@literalo.test", 0, user.id);
+    db.prepare(
+      `INSERT INTO account(id,accountId,providerId,userId,password,accessToken,createdAt,updatedAt)
+       SELECT ?,?,'credential',?,password,'local-oauth-token',createdAt,updatedAt FROM account WHERE userId=?`,
+    ).run(randomUUID(), memberId, memberId, user.id);
+    db.prepare(
+      `INSERT INTO passkey(id,name,publicKey,userId,credentialID,counter,deviceType,backedUp)
+       VALUES(?,'Laptop','public-key',?,'credential',1,'singleDevice',0)`,
+    ).run(passkeyId, user.id);
+  });
+  const issued = await (
+    await westAdmin.post("/service-accounts", {
+      name: "Assistant",
+      projects: "*",
+      scopes: ["Project:read"],
+      days: 1,
+    })
+  ).json();
+  assert.ok(issued.token);
+  const synced = async (client) => {
+    const status = await client.json("/account-sync");
+    return status.syncedAt && !status.pending && !status.problem;
+  };
+  await delay(2100);
+  await until(() => synced(westAdmin), "west to publish");
+
+  const stored = postgres(
+    `SELECT collection,id,body FROM literalo_accounts WHERE namespace='${namespace}'`,
+  );
+  const collections = stored.split("\n").map((line) => line.split("|")[0]);
+  assert.deepEqual([...new Set(collections)].sort(), [
+    "account",
+    "admin",
+    "avatar",
+    "passkey",
+    "service_accounts",
+    "user",
+  ]);
+  const decoded = stored
+    .split("\n")
+    .map((line) => Buffer.from(line.split("|")[2], "base64").toString("latin1"))
+    .join();
+  for (const secret of [email, memberEmail, "public-key", "Assistant"])
+    assert.ok(!stored.includes(secret) && !decoded.includes(secret));
+  assert.ok(!stored.includes("unverified"));
+  console.log("Accounts are published encrypted, without unverified users");
+
+  // A fresh installation adopts the external administrator.
+  const east = await start("east", 4390);
+  assert.equal(east.setup, null, east.errors());
+  const eastAdmin = east.client();
+  assert.equal((await eastAdmin.json("/account")).setup, false);
+  assert.equal(await eastAdmin.signIn(email, password), 200);
+  const eastUser = (await eastAdmin.json("/account")).user;
+  assert.equal(eastUser.id, user.id);
+  assert.ok(eastUser.admin && eastUser.avatar);
+  const picture = await eastAdmin.call("/account/avatar");
+  assert.equal(picture.headers.get("content-type"), "image/png");
+  assert.deepEqual(Buffer.from(await picture.arrayBuffer()), image);
+  const passkeys = (client) =>
+    client.json("/api/auth/passkey/list-user-passkeys");
+  assert.equal((await passkeys(eastAdmin))[0].id, passkeyId);
+  const eastMember = east.client();
+  assert.equal(await eastMember.signIn(memberEmail, password), 200);
+  assert.equal((await eastMember.call("/account-sync")).status, 403);
+  edit(east, (db) => {
+    assert.equal(
+      db.prepare("SELECT count(*) AS n FROM email_outbox").get().n,
+      0,
+      "replication queues no email",
+    );
+    assert.equal(
+      db.prepare("SELECT count(accessToken) AS n FROM account").get().n,
+      0,
+    );
+  });
+  const mcp = async (server) =>
+    (
+      await fetch(server.origin + "/mcp", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + issued.token,
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "initialize",
+          params: {
+            protocolVersion: "2025-11-25",
+            capabilities: {},
+            clientInfo: { name: "test", version: "1" },
+          },
+        }),
+      })
+    ).status;
+  await until(async () => (await mcp(east)) === 200, "the service account");
+  console.log("A new installation starts with the external administrator");
+
+  // Changes flow back, end sessions elsewhere and revoke credentials.
+  const next = randomUUID();
+  assert.equal(
+    (
+      await eastMember.post("/api/auth/change-password", {
+        currentPassword: password,
+        newPassword: next,
+        revokeOtherSessions: true,
+      })
+    ).status,
+    200,
+  );
+  const westMember = west.client();
+  assert.equal(await westMember.signIn(memberEmail, password), 200);
+  await until(
+    async () => !(await westMember.json("/account")).user,
+    "the old session to end",
+  );
+  assert.equal(await west.client().signIn(memberEmail, password), 401);
+  assert.equal(await west.client().signIn(memberEmail, next), 200);
+  assert.ok((await westAdmin.json("/account")).user, "other users stay in");
+  await eastAdmin.post("/service-accounts", { revoke: issued.id });
+  await until(async () => (await mcp(west)) === 401, "the revocation");
+  await eastAdmin.call("/account/avatar", { method: "DELETE" });
+  await until(
+    async () => !(await westAdmin.json("/account")).user.avatar,
+    "the avatar removal",
+  );
+  console.log("Password changes, revocations and removals replicate");
+
+  // A stale offline edit cannot bring a removed passkey back.
+  await stop(east);
+  assert.equal(
+    (
+      await westAdmin.post("/api/auth/passkey/delete-passkey", {
+        id: passkeyId,
+      })
+    ).status,
+    200,
+  );
+  await delay(2100);
+  await until(() => synced(westAdmin), "the passkey removal");
+  edit(east, (db) =>
+    db.prepare("UPDATE passkey SET counter=9 WHERE id=?").run(passkeyId),
+  );
+  const eastAgain = await start("east", 4390);
+  const returning = eastAgain.client();
+  assert.equal(await returning.signIn(email, password), 200);
+  await until(
+    async () => !(await passkeys(returning)).length,
+    "the passkey to disappear",
+  );
+  await until(() => synced(returning), "east to settle");
+  assert.equal((await passkeys(westAdmin)).length, 0);
+  console.log("Deletions win over stale offline edits");
+
+  // An unused placeholder hands its records to the external administrator.
+  const home = join(dir, "south");
+  const placeholder = await start("south", 4391, null);
+  assert.ok(placeholder.setup);
+  const oldId = edit(placeholder, (db) =>
+    db.prepare(`SELECT id FROM "user"`).get(),
+  ).id;
+  await stop(placeholder);
+  const project = randomUUID();
+  const items = new DatabaseSync(join(home, "workspaces.sqlite"));
+  items.prepare("INSERT INTO items VALUES(?,?,?)").run(
+    oldId,
+    project,
+    JSON.stringify({
+      id: project,
+      kind: "Project",
+      parent: null,
+      title: "Local draft",
+      data: {},
+      revision: 1,
+    }),
+  );
+  items.close();
+  const south = await start("south", 4391);
+  assert.equal(south.setup, null, south.errors());
+  const southAdmin = south.client();
+  assert.equal(await southAdmin.signIn(email, password), 200);
+  const list = await (await southAdmin.post("/rpc/list", {})).json();
+  assert.ok(list.json.items.some((item) => item.id === project));
+  console.log("An unused placeholder hands over its records");
+
+  // Independent administrators are never merged.
+  const before = await start("north", 4392, null);
+  const own = randomUUID();
+  const northAdmin = before.client();
+  await northAdmin.post("/account/setup", {
+    token: before.setup,
+    password: own,
+  });
+  await stop(before);
+  const count = () =>
+    postgres(
+      `SELECT count(*),max(seq) FROM literalo_accounts WHERE namespace='${namespace}'`,
+    );
+  const rows = count();
+  const north = await start("north", 4392);
+  const northAgain = north.client();
+  assert.equal(await northAgain.signIn("north-" + adminEmail, own), 200);
+  await until(
+    async () => (await northAgain.json("/account-sync")).problem === "admin",
+    "the administrator mismatch",
+  );
+  await delay(2500);
+  assert.equal(count(), rows);
+  assert.equal(await north.client().signIn(email, password), 401);
+  console.log("Installations with different administrators stay separate");
+
+  const target = { database, namespace, accountsKey };
+  const wrong = await start("wrong", 4393, {
+    ...target,
+    accountsKey: randomBytes(32).toString("base64url"),
+  });
+  assert.ok(wrong.exited());
+  assert.match(wrong.errors(), /accountsKey does not match/);
+  const offline = await start("offline", 4393, {
+    ...target,
+    database: "postgres://nobody:secret@127.0.0.1:1/none",
+  });
+  assert.ok(offline.exited());
+  assert.match(offline.errors(), /Could not fetch accounts/);
+
+  // Someone with database access cannot swap records between accounts.
+  await stop(eastAgain);
+  postgres(
+    `UPDATE literalo_accounts AS a SET body=b.body,seq=nextval('literalo_accounts_seq')
+     FROM literalo_accounts AS b WHERE a.namespace='${namespace}' AND b.namespace=a.namespace
+     AND a.collection='account' AND b.collection='account' AND a.id<>b.id`,
+  );
+  await until(
+    async () => (await westAdmin.json("/account-sync")).problem === "key",
+    "tampering to be noticed",
+  );
+  assert.equal(await west.client().signIn(email, password), 200);
+  console.log("Wrong keys, outages at first start and tampering are refused");
+} finally {
+  for (const child of children) await stop(child);
+  postgres(`DELETE FROM literalo_accounts WHERE namespace='${namespace}'`);
+  rmSync(dir, { recursive: true, force: true });
+}

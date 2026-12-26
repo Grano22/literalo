@@ -11,7 +11,8 @@
     "test:accounts": "npm run build && bun test features/accounts/server/mail.test.ts && node tests/accounts.mjs",
     "test:architecture": "node tests/architecture.mjs",
     "test:mcp": "node tests/mcp.mjs",
-    "test:sync": "node tests/sync.mjs"
+    "test:sync": "node tests/sync.mjs",
+    "test:account-sync": "node tests/account-sync.mjs"
   },
   "dependencies": {
     "@angular/common": "^22.3.4",

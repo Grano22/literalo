@@ -1,5 +1,5 @@
 import { workspaceMcp } from "./features/mcp/server";
-import { workspace } from "./features/workspace/server";
+import { syncSettings, workspace } from "./features/workspace/server";
 import { accounts } from "./features/accounts/server";
 import { join } from "node:path";
 import { homedir } from "node:os";
@@ -9,14 +9,17 @@ const directory = process.env.LITERALO_HOME || join(homedir(), ".literalo");
 mkdirSync(directory, { recursive: true, mode: 0o700 });
 const host = "localhost:" + (process.env.PORT || 4310);
 const origin = "http://" + host;
-const identity = await accounts(directory, origin);
+const settings = syncSettings(directory);
+const identity = await accounts(directory, origin, settings.active.global);
 const workspaces = await workspace(
   directory,
   identity.adminId,
   identity.isVerifiedUser,
+  settings,
+  identity.formerAdmins,
 );
 const { handler, events } = workspaces;
-const mcp = workspaceMcp(directory, workspaces);
+const mcp = workspaceMcp(directory, workspaces, identity.replicate);
 const browserDir = Bun.embeddedFiles.length
   ? join(import.meta.dir, "browser")
   : join(import.meta.dir, "dist/browser");
@@ -55,10 +58,16 @@ async function serve(req: Request) {
     path.startsWith("/api/auth/") ||
     path === "/account" ||
     path === "/account/setup" ||
+    path === "/account/avatar" ||
+    path === "/account-sync" ||
     path === "/email-settings" ||
     path === "/accounts/search"
   ) {
-    if (Number(req.headers.get("content-length")) > 65536)
+    // The avatar handler applies its own limit.
+    if (
+      path !== "/account/avatar" &&
+      Number(req.headers.get("content-length")) > 65536
+    )
       return new Response(null, { status: 413 });
     return identity.handle(req, path);
   }

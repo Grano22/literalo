@@ -6,6 +6,10 @@
 
 Each project may have an Owner selected from verified workspace accounts. The project stores the account's stable ID, not user-entered text.
 
+### Accounts
+
+Users can upload an avatar. With an account sync key, users, passwords, passkeys, service accounts and avatars are shared between installations through the external database.
+
 ### Project Portfolio
 
 #### Project Portfolio Dashboard structure

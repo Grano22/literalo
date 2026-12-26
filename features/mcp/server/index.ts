@@ -67,10 +67,30 @@ function overview({ assets, file, ...row }: Item) {
     ],
   };
 }
-export function workspaceMcp(directory: string, workspace: Workspace) {
-  const keys = credentials(
-    new Database(join(directory, "service-accounts.sqlite")),
-  );
+type Replicate = (
+  db: Database,
+  collections: {
+    table: string;
+    key: string;
+    columns: string[];
+    watch: string[];
+  }[],
+) => void;
+export function workspaceMcp(
+  directory: string,
+  workspace: Workspace,
+  replicate?: Replicate,
+) {
+  const db = new Database(join(directory, "service-accounts.sqlite"));
+  const keys = credentials(db);
+  replicate?.(db, [
+    {
+      table: "service_accounts",
+      key: "id",
+      columns: ["id", "owner", "digest", "grant", "expires"],
+      watch: [],
+    },
+  ]);
   return {
     manage: (req: Request, owner: string) =>
       keys.manage(req, owner, async () =>
