@@ -1,4 +1,5 @@
 import { checkEditor, checkStoredAssets } from "./editor-smoke.mjs";
+import { randomBytes } from "node:crypto";
 import { chromium } from "playwright-core";
 import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
@@ -16,6 +17,11 @@ async function start() {
     env: {
       ...(binary ? { PATH: "", HOME: home } : process.env),
       LITERALO_HOME: home,
+      LITERALO_ADMIN_EMAIL: "admin@literalo.invalid",
+      SMTP_HOST: "",
+      LITERALO_MAILPIT: "0",
+      GOOGLE_CLIENT_ID: "",
+      OIDC_CLIENT_ID: "",
       PORT: "4397",
     },
     stdio: ["ignore", "pipe", "inherit"],
@@ -53,6 +59,9 @@ try {
     );
   }
   await p.goto(url);
+  const adminPassword = randomBytes(24).toString("hex");
+  await p.getByLabel("New password").fill(adminPassword);
+  await p.getByRole("button", { name: "Set up administrator" }).click();
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   async function create(name, title) {
     await click(name);

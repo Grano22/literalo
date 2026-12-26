@@ -1,0 +1,216 @@
+import { chromium } from "playwright-core";
+import { once } from "node:events";
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
+
+const home = mkdtempSync(join(tmpdir(), "lit-accounts-"));
+const address = randomUUID() + "@literalo.test";
+const password = randomUUID();
+const next = randomUUID();
+const origin = "http://localhost:4398";
+const browser = await chromium.launch({ channel: "chrome" });
+let server;
+async function start() {
+  server = spawn("bun", ["server.ts"], {
+    env: {
+      ...process.env,
+      LITERALO_HOME: home,
+      LITERALO_MAILPIT: "1",
+      LITERALO_ADMIN_EMAIL: "admin@literalo.invalid",
+      PORT: "4398",
+      NODE_ENV: "development",
+      OIDC_CLIENT_ID: "",
+      GOOGLE_CLIENT_ID: "",
+    },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  const [buf] = await Promise.race([
+    once(server.stdout, "data"),
+    once(server, "exit").then(() => {
+      throw Error("Server stopped");
+    }),
+  ]);
+  return buf.toString().trim();
+}
+async function stop() {
+  if (server?.exitCode === null && !server.signalCode) {
+    const done = once(server, "exit");
+    server.kill();
+    await done;
+  }
+}
+const mailpit = "http://127.0.0.1:8125/api/v1/";
+async function message(subject, count = 1) {
+  for (let i = 0; i < 50; i++) {
+    const list = await (await fetch(mailpit + "messages?limit=100")).json();
+    const matches = list.messages.filter(
+      (m) =>
+        m.To.some((to) => to.Address === address) &&
+        m.Subject.includes(subject),
+    );
+    if (matches.length >= count)
+      return (await fetch(mailpit + "message/" + matches[0].ID)).json();
+    await delay(350);
+  }
+  throw Error("No mail for " + subject);
+}
+async function follow(p, subject, action) {
+  const { Text } = await message(subject);
+  const link = Text.split(/\s/).find((x) =>
+    x.startsWith(origin + "/#" + action + "="),
+  );
+  if (!link) throw Error("No local action link");
+  await p.goto("about:blank");
+  await p.goto(link);
+}
+const p = await browser.newPage();
+p.setDefaultTimeout(5000);
+const click = (name) => p.getByRole("button", { name, exact: true }).click();
+const fill = (label, value) => p.getByLabel(label, { exact: true }).fill(value);
+const signIn = async (password) => {
+  await fill("Email *", address);
+  await fill("Password *", password);
+  await click("Sign in");
+  await p.getByRole("button", { name: "Account", exact: true }).waitFor();
+};
+try {
+  const legacy = new DatabaseSync(join(home, "workspace.sqlite"));
+  legacy.exec("CREATE TABLE items(id TEXT PRIMARY KEY,body TEXT NOT NULL)");
+  const id = randomUUID();
+  legacy
+    .prepare("INSERT INTO items VALUES(?,?)")
+    .run(
+      id,
+      JSON.stringify({
+        id,
+        kind: "Project",
+        parent: null,
+        title: "Private original",
+        data: {},
+        revision: 1,
+      }),
+    );
+  legacy.close();
+  const url = await start();
+  const admin = await browser.newPage();
+  await admin.goto(url);
+  await admin.getByLabel("New password").fill(randomUUID());
+  await admin.getByRole("button", { name: "Set up administrator" }).click();
+  await admin.getByText("Private original →").waitFor();
+  assert.equal(
+    (
+      await admin.request.post(origin + "/account/setup", {
+        headers: { origin },
+        data: { token: url.split("=")[1], password: randomUUID() },
+      })
+    ).status(),
+    403,
+  );
+  assert.equal(
+    (
+      await admin.request.post(origin + "/rpc/list", {
+        headers: { origin: "https://example.test" },
+        data: {},
+      })
+    ).status(),
+    403,
+  );
+  await admin.close();
+  await p.goto(origin);
+  await click("Create account");
+  await fill("Name *", "Test member");
+  await fill("Email *", address);
+  await fill("New password *", password);
+  await click("Create account");
+  await p.getByText(/Check your inbox/).waitFor();
+  assert.equal((await p.request.get(origin + "/events")).status(), 401);
+  await message("account was created");
+  await follow(p, "Verify your", "verify");
+  await p.getByText(/Email verified/).waitFor();
+  await signIn(password);
+  await p.getByText("No projects yet").waitFor();
+  const attack = await p.request.post(origin + "/rpc/save", {
+    headers: { origin },
+    data: {
+      json: {
+        key: randomUUID(),
+        item: {
+          id,
+          kind: "Project",
+          parent: null,
+          title: "Member",
+          data: {},
+          revision: 1,
+        },
+      },
+    },
+  });
+  assert.equal((await attack.json()).json, "conflict");
+  console.log(
+    "Verified registration, legacy migration and workspace isolation",
+  );
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  await click("Account");
+  await click("Add passkey");
+  await p.getByRole("button", { name: "Remove", exact: true }).waitFor();
+  await click("Sign out");
+  await click("Sign in with a passkey");
+  await click("Account");
+  await click("Remove");
+  await p
+    .getByRole("button", { name: "Remove", exact: true })
+    .waitFor({ state: "hidden" });
+  console.log("Verified passkey registration, sign-in and removal");
+  await click("Change password");
+  await fill("Current password *", password);
+  await fill("New password *", next);
+  await click("Change password");
+  await p.getByText("Password updated.", { exact: true }).waitFor();
+  await message("password was updated");
+  await click("Sign out");
+  await click("Forgot password?");
+  await fill("Email *", address);
+  await click("Request password reset");
+  await p.getByText(/reset link is on its way/).waitFor();
+  await follow(p, "Reset your", "reset");
+  await fill("New password *", password);
+  await click("Reset password");
+  await p.getByText(/Password updated. Sign in again/).waitFor();
+  await message("password was updated", 2);
+  await signIn(password);
+  console.log("Verified password changes, reset and notifications");
+  await p.goto("about:blank");
+  await stop();
+  const db = new DatabaseSync(join(home, "accounts.sqlite"));
+  db.prepare(
+    "INSERT INTO email_outbox(kind,recipient,name,lease,due) VALUES('created',?,'Recovery','interrupted',unixepoch()-1)",
+  ).run(address);
+  db.close();
+  await start();
+  await message("account was created", 2);
+  console.log("Recovered an interrupted mail lease after restart");
+} catch (e) {
+  console.error((await p.locator("body").innerText()).slice(-450));
+  throw e;
+} finally {
+  await stop();
+  await browser.close();
+  rmSync(home, { recursive: true, force: true });
+}

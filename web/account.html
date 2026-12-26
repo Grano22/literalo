@@ -1,0 +1,128 @@
+@let a = account;
+@let mode = a.screen();
+@let info = a.info();
+<main class="account-page">
+  <article class="account-panel">
+    <strong>◩ Literalo</strong>
+    @if (info) {
+      <h1>{{ headings[mode] }}</h1>
+      @if (mode === "settings") {
+        <p>
+          {{ info.user?.email }} ·
+          {{ info.user?.admin ? "Administrator" : "Member" }}
+        </p>
+        <h2 i18n>Passkeys</h2>
+        @for (key of a.keys(); track key.id) {
+          <div class="asset-row">
+            <span class="flex-1"
+              >{{ key.name || "Passkey" }} · {{ $index + 1 }}</span
+            ><button (click)="a.remove(key.id)" [disabled]="a.busy()" i18n>
+              Remove
+            </button>
+          </div>
+        }
+        <button
+          class="primary"
+          (click)="a.passkey(true)"
+          [disabled]="a.busy()"
+          i18n
+        >
+          Add passkey
+        </button>
+        <button (click)="go('change')" i18n>Change password</button>
+        <button (click)="go('login')" i18n>Back to workspace</button>
+        <button (click)="a.logout()" i18n>Sign out</button>
+      } @else {
+        @if (mode === "setup") {
+          <p i18n>
+            Choose the first administrator password. This account owns the
+            existing projects.
+          </p>
+        }
+        <form (submit)="submit($event)" novalidate>
+          @if (mode === "register") {
+            <label
+              >Name *<input
+                class="form-input"
+                autocomplete="name"
+                [formField]="fields.name"
+            /></label>
+          }
+          @if (mode === "login" || mode === "register" || mode === "forgot") {
+            <label
+              >Email *<input
+                class="form-input"
+                type="email"
+                autocomplete="username"
+                [formField]="fields.email"
+            /></label>
+          }
+          @if (mode === "change") {
+            <label
+              >Current password *<input
+                class="form-input"
+                type="password"
+                autocomplete="current-password"
+                [formField]="fields.current"
+            /></label>
+          }
+          @if (mode !== "forgot") {
+            <label
+              >{{ mode === "login" ? "Password" : "New password" }} *<input
+                class="form-input"
+                type="password"
+                [autocomplete]="
+                  mode === 'login' ? 'current-password' : 'new-password'
+                "
+                [formField]="fields.password"
+            /></label>
+            @if (mode !== "login") {
+              <small i18n>Use 15–128 characters.</small>
+            }
+          }
+          <button
+            type="submit"
+            class="primary"
+            [disabled]="a.busy() || fields().invalid()"
+          >
+            {{ headings[mode] }}
+          </button>
+        </form>
+        @if (mode === "login") {
+          <button (click)="a.passkey(false)" [disabled]="a.busy()" i18n>
+            Sign in with a passkey
+          </button>
+          @if (info.google) {
+            <button (click)="a.provider('google')" i18n>
+              Continue with Google
+            </button>
+          }
+          @if (info.sso) {
+            <button (click)="a.provider('sso')" i18n>Continue with SSO</button>
+          }
+          @if (info.registration) {
+            <div class="flex gap-2">
+              <button class="link" (click)="go('register')" i18n>
+                Create account</button
+              ><button class="link" (click)="go('forgot')" i18n>
+                Forgot password?
+              </button>
+            </div>
+          }
+          @if (info.setup) {
+            <p i18n>
+              Use the private link printed by the server to set up the
+              administrator.
+            </p>
+          }
+        } @else if (mode === "change") {
+          <button (click)="go('settings')" i18n>Cancel</button>
+        } @else if (mode !== "setup") {
+          <button (click)="go('login')" i18n>Back to sign in</button>
+        }
+      }
+    }
+    <div role="alert">{{ a.error() }}</div>
+    <div role="status">{{ a.notice() }}</div>
+  </article>
+</main>

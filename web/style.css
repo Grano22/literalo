@@ -654,3 +654,39 @@ footer .primary {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.account-page {
+  max-width: 440px;
+  margin: 6vh auto;
+}
+.account-panel {
+  padding: clamp(20px, 4vw, 36px);
+  border-radius: 20px;
+  box-shadow: 0 12px 40px #133e3310;
+}
+.account-panel h1 {
+  font-size: 30px;
+  margin: 26px 0 16px;
+}
+.account-panel label,
+.account-panel button,
+.account-panel .form-input {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+.account-panel .form-input {
+  margin: 5px 0 8px;
+}
+.account-panel .link {
+  text-align: center;
+  font-size: 14px;
+  color: #076658;
+}
+.account-panel :is([role="alert"], [role="status"]):not(:empty) {
+  margin-top: 16px;
+  font-size: 14px;
+}
+.account-panel .asset-row button {
+  width: auto;
+  margin: 0;
+}

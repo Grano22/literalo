@@ -1,358 +1,538 @@
-<header>
-  <strong>◩ Literalo</strong>
-  <nav aria-label="Workspace">
-    @for (p of pages; track p; let i = $index) {
-      <button
-        [disabled]="i > 0 && !project"
-        [attr.aria-current]="page === i ? 'page' : null"
-        (click)="go(i)"
-      >
-        {{ p }}
-      </button>
-    }
-  </nav>
-</header>
-<main>
-  <p role="alert">{{ store.error() }}</p>
-  @if (ready()) {
-    <div class="heading">
-      <div>
-        <small>{{ page ? project?.title : "WORKSPACE" }}</small>
-        <h1>{{ pages[page] }}</h1>
-      </div>
-      @if (page !== 1) {
-        <button class="primary create-button" (click)="edit()">
-          <svg
-            aria-hidden="true"
-            width="21"
-            height="21"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-          >
-            <path d="M12 4v16M4 12h16" /></svg
-          ><span class="sr-only">+ </span>New {{ kind }}
+@if (!account.info()?.user || account.screen() !== "login") {
+  <lit-account />
+} @else {
+  <header>
+    <strong>◩ Literalo</strong>
+    <nav aria-label="Workspace">
+      @for (p of pages; track p; let i = $index) {
+        <button
+          [disabled]="i > 0 && !project"
+          [attr.aria-current]="page === i ? 'page' : null"
+          (click)="go(i)"
+        >
+          {{ p }}
         </button>
       }
-    </div>
-    @if (page !== 1) {
-      <div class="tools">
-        @if (undo(); as prior) {
-          @if (page === 3 && prior.parent === selected) {
-            <button [disabled]="saving()" (click)="save(prior)" i18n>
-              Undo move
-            </button>
-          }
-        }
-        @if (page === 0 || page === 2) {
-          <select
-            class="form-select"
-            aria-label="Filter by"
-            [(ngModel)]="filter"
-          >
-            <option value="">All fields</option>
-            @for (f of fields[kind]; track f) {
-              <option [value]="f">
-                <svg
-                  aria-hidden="true"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.9"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path [attr.d]="optionIcon(f, $index)" /></svg
-                >{{ f }}
-              </option>
-            }
-          </select>
-        }
-        <input
-          type="search"
-          class="form-input"
-          aria-label="Search"
-          placeholder="Search…"
-          [(ngModel)]="query"
-        />
-        @if (page === 3) {
-          <button (click)="board = !board">
-            {{ board ? "List view" : "Board view" }}
-          </button>
-        }
-      </div>
-    }
-    @if (!editor.open) {
-      <p role="alert">{{ problem() }}</p>
-    }
-    @let rows = records;
-    @if (!rows.length) {
-      <section class="empty">
-        <h2>
-          {{
-            query ? "No matches" : "No " + pages[page].toLowerCase() + " yet"
-          }}
-        </h2>
-        <p>
-          {{
-            query
-              ? "Try a different search."
-              : page
-                ? "Use the New button to add the
-      first one."
-                : "Create a project to organize features, tickets and
-      discussions."
-          }}
-        </p>
-      </section>
-    } @else if (page === 3 && board) {
-      <div class="board">
-        @for (status of statuses; track status) {
-          @let column = group(rows, status);
-          <section>
-            <h3>{{ status }} · {{ column.length }}</h3>
-            @for (x of column; track x.id) {
-              <ng-container
-                [ngTemplateOutlet]="card"
-                [ngTemplateOutletContext]="{ $implicit: x }"
-              />
-            }
-          </section>
-        }
-      </div>
-    } @else {
-      <div [class.card-grid]="page === 0 || page === 2">
-        @for (x of rows; track x.id) {
-          <ng-container
-            [ngTemplateOutlet]="card"
-            [ngTemplateOutletContext]="{ $implicit: x }"
-          />
-        }
-      </div>
-    }
-  }
-</main>
-<ng-template #card let-x>
-  <article>
-    <button class="edit" (click)="edit(x)" i18n>Edit</button>
-    @if (page === 0) {
-      <h2>
-        <button class="link" (click)="select(x.id)">{{ x.title }} →</button>
-      </h2>
-    } @else {
-      <h2>{{ x.title }}</h2>
-    }
-    @if (page === 3) {
-      <small>#{{ x.id.slice(0, 8) }}</small>
-      <select
-        class="form-select"
-        [attr.aria-label]="'Status of ' + x.title"
-        [disabled]="saving()"
-        [ngModel]="x.data.Status"
-        (ngModelChange)="move(x, $event)"
-      >
-        @for (s of statuses; track s) {
-          <option [value]="s">
+    </nav>
+    <button type="button" class="ml-auto" (click)="account.settings()" i18n>
+      Account
+    </button>
+  </header>
+  <main>
+    <p role="alert">{{ store.error() }}</p>
+    @if (ready()) {
+      <div class="heading">
+        <div>
+          <small>{{ page ? project?.title : "WORKSPACE" }}</small>
+          <h1>{{ pages[page] }}</h1>
+        </div>
+        @if (page !== 1) {
+          <button class="primary create-button" (click)="edit()">
             <svg
               aria-hidden="true"
-              width="18"
-              height="18"
+              width="21"
+              height="21"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              stroke-width="1.9"
+              stroke-width="2.5"
               stroke-linecap="round"
-              stroke-linejoin="round"
             >
-              <path [attr.d]="optionIcon(s, $index)" /></svg
-            >{{ s }}
-          </option>
+              <path d="M12 4v16M4 12h16" /></svg
+            ><span class="sr-only">+ </span>New {{ kind }}
+          </button>
         }
-      </select>
-      @if (x.source) {
-        <p>Discussion · {{ x.source.slice(0, 8) }}</p>
-      }
-    }
-    @for (f of fields[kind]; track f) {
-      @if (
-        x.data[f] &&
-        f !== "Status" &&
-        (page !== 0 || f === "Description" || f === "Tags")
-      ) {
-        <small>{{ f }}</small>
-        @if (f === "Tags") {
-          <div class="my-2 flex flex-wrap gap-2">
-            @for (tag of splitTags(x.data[f]); track $index) {
-              <span class="tag-chip">{{ tag }}</span>
+      </div>
+      @if (page !== 1) {
+        <div class="tools">
+          @if (undo(); as prior) {
+            @if (page === 3 && prior.parent === selected) {
+              <button [disabled]="saving()" (click)="save(prior)" i18n>
+                Undo move
+              </button>
             }
-          </div>
-        } @else {
-          <p>{{ x.data[f] }}</p>
-        }
-      }
-    }
-    @if (page === 1 && x.styleGuide?.length) {
-      <section class="guide-summary" aria-label="Style guide">
-        <h3 i18n>Style guide</h3>
-        @for (entry of x.styleGuide; track $index) {
-          <div class="guide-value">
-            @if (entry.type === "Text font") {
-              <span class="font-mark" aria-hidden="true">Aa</span>
-              <div>
-                <small>{{ entry.type }}</small
-                >{{ entry.name }} · {{ entry.source }}
-              </div>
-            } @else {
-              <svg width="36" height="36" aria-hidden="true">
-                <rect width="36" height="36" rx="9" [attr.fill]="entry.color" />
-              </svg>
-              <div>
-                <small>{{ entry.type }}</small
-                ><code>{{ entry.color }}</code>
-              </div>
-            }
-          </div>
-        }
-      </section>
-    }
-    @for (key of assetKeys; track key) {
-      @if (x.assets?.[key]?.length && (page === 1 || key === "Logo")) {
-        <small>{{ key }}</small>
-        @for (file of x.assets[key]; track $index) {
-          <div class="asset-row">
-            @if (file.type.startsWith("image/")) {
-              <img
-                [src]="'data:' + file.type + ';base64,' + file.content"
-                [alt]="file.name"
-              />
-            }
-            <button type="button" (click)="download(file)">
-              Download {{ file.name }}
-            </button>
-          </div>
-        }
-      }
-    }
-    @if (x.file) {
-      @if (x.file.type.startsWith("image/")) {
-        <img
-          [src]="'data:' + x.file.type + ';base64,' + x.file.content"
-          [alt]="x.file.name"
-        />
-      }
-      <button (click)="download(x.file)">Download {{ x.file.name }}</button>
-    }
-    @if (page === 4) {
-      <small>Thread · {{ x.id.slice(0, 8) }}</small>
-      @for (c of comments(x.id); track c.id) {
-        <blockquote>
-          {{ c.title }}
-          @if (c.file) {
-            <button (click)="download(c.file)">
-              Download {{ c.file.name }}
+          }
+          @if (page === 0 || page === 2) {
+            <select
+              class="form-select"
+              aria-label="Filter by"
+              [(ngModel)]="filter"
+            >
+              <option value="">All fields</option>
+              @for (f of fields[kind]; track f) {
+                <option [value]="f">
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path [attr.d]="optionIcon(f, $index)" /></svg
+                  >{{ f }}
+                </option>
+              }
+            </select>
+          }
+          <input
+            type="search"
+            class="form-input"
+            aria-label="Search"
+            placeholder="Search…"
+            [(ngModel)]="query"
+          />
+          @if (page === 3) {
+            <button (click)="board = !board">
+              {{ board ? "List view" : "Board view" }}
             </button>
           }
-        </blockquote>
+        </div>
       }
-      <button (click)="edit(undefined, x.id, undefined, 'Comment')" i18n>
-        Reply
-      </button>
-      <button (click)="edit(undefined, selected, x, 'Ticket')" i18n>
-        Create ticket
-      </button>
+      @if (!editor.open) {
+        <p role="alert">{{ problem() }}</p>
+      }
+      @let rows = records;
+      @if (!rows.length) {
+        <section class="empty">
+          <h2>
+            {{
+              query ? "No matches" : "No " + pages[page].toLowerCase() + " yet"
+            }}
+          </h2>
+          <p>
+            {{
+              query
+                ? "Try a different search."
+                : page
+                  ? "Use the New button to add the
+      first one."
+                  : "Create a project to organize features, tickets and
+      discussions."
+            }}
+          </p>
+        </section>
+      } @else if (page === 3 && board) {
+        <div class="board">
+          @for (status of statuses; track status) {
+            @let column = group(rows, status);
+            <section>
+              <h3>{{ status }} · {{ column.length }}</h3>
+              @for (x of column; track x.id) {
+                <ng-container
+                  [ngTemplateOutlet]="card"
+                  [ngTemplateOutletContext]="{ $implicit: x }"
+                />
+              }
+            </section>
+          }
+        </div>
+      } @else {
+        <div [class.card-grid]="page === 0 || page === 2">
+          @for (x of rows; track x.id) {
+            <ng-container
+              [ngTemplateOutlet]="card"
+              [ngTemplateOutletContext]="{ $implicit: x }"
+            />
+          }
+        </div>
+      }
     }
-  </article>
-</ng-template>
-<dialog
-  (cancel)="saving() && $event.preventDefault()"
-  #editor
-  aria-labelledby="dialogTitle"
-  (close)="editorForm.form.markAsUntouched()"
->
-  <form #editorForm="ngForm" (ngSubmit)="editorForm.valid && saveDraft()">
-    @if (draft) {
-      <div class="editor-heading flex items-center gap-3">
-        <svg
-          aria-hidden="true"
-          class="size-10 rounded-xl bg-teal-50 p-2.5 text-teal-800"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path
-            d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M17 3a2.83 2.83 0 0 1 4 4L11 17l-5 1 1-5z"
-          />
-        </svg>
-        <h2 id="dialogTitle">
-          {{ draft.revision ? "Edit" : "New" }} {{ draft.kind }}
+  </main>
+  <ng-template #card let-x>
+    <article>
+      <button class="edit" (click)="edit(x)" i18n>Edit</button>
+      @if (page === 0) {
+        <h2>
+          <button class="link" (click)="select(x.id)">{{ x.title }} →</button>
         </h2>
-        <button
-          type="button"
-          class="close-editor ml-auto"
-          aria-label="Close editor"
-          i18n-aria-label
-          (click)="editor.close()"
+      } @else {
+        <h2>{{ x.title }}</h2>
+      }
+      @if (page === 3) {
+        <small>#{{ x.id.slice(0, 8) }}</small>
+        <select
+          class="form-select"
+          [attr.aria-label]="'Status of ' + x.title"
           [disabled]="saving()"
+          [ngModel]="x.data.Status"
+          (ngModelChange)="move(x, $event)"
         >
-          ×
-        </button>
-      </div>
-      <div class="editor-body grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
-        <label class="col-span-full">
-          {{ draft.kind === "Comment" ? "Comment" : "Name" }}
-          <span class="required" aria-hidden="true">*</span>
-          <textarea
-            class="form-textarea"
-            autofocus
-            required
-            name="title"
-            maxlength="2000"
-            [rows]="draft.kind === 'Comment' ? 4 : 1"
-            [placeholder]="
-              draft.kind === 'Comment'
-                ? 'Write a reply…'
-                : 'Enter a ' + draft.kind.toLowerCase() + ' name'
-            "
-            #title="ngModel"
-            [(ngModel)]="draft.title"
-            [attr.aria-invalid]="title.touched && !draft.title.trim()"
-            aria-describedby="title-error"
-          ></textarea>
-          <span id="title-error" role="alert">
-            @if (title.touched && !draft.title.trim()) {
-              <span i18n>Enter a value to continue.</span>
+          @for (s of statuses; track s) {
+            <option [value]="s">
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path [attr.d]="optionIcon(s, $index)" /></svg
+              >{{ s }}
+            </option>
+          }
+        </select>
+        @if (x.source) {
+          <p>Discussion · {{ x.source.slice(0, 8) }}</p>
+        }
+      }
+      @for (f of fields[kind]; track f) {
+        @if (
+          x.data[f] &&
+          f !== "Status" &&
+          (page !== 0 || f === "Description" || f === "Tags")
+        ) {
+          <small>{{ f }}</small>
+          @if (f === "Tags") {
+            <div class="my-2 flex flex-wrap gap-2">
+              @for (tag of splitTags(x.data[f]); track $index) {
+                <span class="tag-chip">{{ tag }}</span>
+              }
+            </div>
+          } @else {
+            <p>{{ x.data[f] }}</p>
+          }
+        }
+      }
+      @if (page === 1 && x.styleGuide?.length) {
+        <section class="guide-summary" aria-label="Style guide">
+          <h3 i18n>Style guide</h3>
+          @for (entry of x.styleGuide; track $index) {
+            <div class="guide-value">
+              @if (entry.type === "Text font") {
+                <span class="font-mark" aria-hidden="true">Aa</span>
+                <div>
+                  <small>{{ entry.type }}</small>{{ entry.name }} ·
+                  {{ entry.source }}
+                </div>
+              } @else {
+                <svg width="36" height="36" aria-hidden="true">
+                  <rect
+                    width="36"
+                    height="36"
+                    rx="9"
+                    [attr.fill]="entry.color"
+                  />
+                </svg>
+                <div>
+                  <small>{{ entry.type }}</small><code>{{ entry.color }}</code>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+      @for (key of assetKeys; track key) {
+        @if (x.assets?.[key]?.length && (page === 1 || key === "Logo")) {
+          <small>{{ key }}</small>
+          @for (file of x.assets[key]; track $index) {
+            <div class="asset-row">
+              @if (file.type.startsWith("image/")) {
+                <img
+                  [src]="'data:' + file.type + ';base64,' + file.content"
+                  [alt]="file.name"
+                />
+              }
+              <button type="button" (click)="download(file)">
+                Download {{ file.name }}
+              </button>
+            </div>
+          }
+        }
+      }
+      @if (x.file) {
+        @if (x.file.type.startsWith("image/")) {
+          <img
+            [src]="'data:' + x.file.type + ';base64,' + x.file.content"
+            [alt]="x.file.name"
+          />
+        }
+        <button (click)="download(x.file)">Download {{ x.file.name }}</button>
+      }
+      @if (page === 4) {
+        <small>Thread · {{ x.id.slice(0, 8) }}</small>
+        @for (c of comments(x.id); track c.id) {
+          <blockquote>
+            {{ c.title }}
+            @if (c.file) {
+              <button (click)="download(c.file)">
+                Download {{ c.file.name }}
+              </button>
             }
-          </span>
-        </label>
-        @for (f of fields[draft.kind]; track f) {
-          @if (f === "Style guide") {
-            <fieldset class="guide col-span-full">
-              <legend i18n>Style guide</legend>
-              @for (row of guide.fields; track row; let i = $index) {
-                @let type = row.type().value();
-                <div
-                  class="guide-row"
-                  role="group"
-                  [attr.aria-label]="'Style entry ' + (i + 1)"
-                >
+          </blockquote>
+        }
+        <button (click)="edit(undefined, x.id, undefined, 'Comment')" i18n>
+          Reply
+        </button>
+        <button (click)="edit(undefined, selected, x, 'Ticket')" i18n>
+          Create ticket
+        </button>
+      }
+    </article>
+  </ng-template>
+  <dialog
+    (cancel)="saving() && $event.preventDefault()"
+    #editor
+    aria-labelledby="dialogTitle"
+    (close)="editorForm.form.markAsUntouched()"
+  >
+    <form #editorForm="ngForm" (ngSubmit)="editorForm.valid && saveDraft()">
+      @if (draft) {
+        <div class="editor-heading flex items-center gap-3">
+          <svg
+            aria-hidden="true"
+            class="size-10 rounded-xl bg-teal-50 p-2.5 text-teal-800"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M17 3a2.83 2.83 0 0 1 4 4L11 17l-5 1 1-5z"
+            />
+          </svg>
+          <h2 id="dialogTitle">
+            {{ draft.revision ? "Edit" : "New" }} {{ draft.kind }}
+          </h2>
+          <button
+            type="button"
+            class="close-editor ml-auto"
+            aria-label="Close editor"
+            i18n-aria-label
+            (click)="editor.close()"
+            [disabled]="saving()"
+          >
+            ×
+          </button>
+        </div>
+        <div
+          class="editor-body grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2"
+        >
+          <label class="col-span-full">
+            {{ draft.kind === "Comment" ? "Comment" : "Name" }}
+            <span class="required" aria-hidden="true">*</span>
+            <textarea
+              class="form-textarea"
+              autofocus
+              required
+              name="title"
+              maxlength="2000"
+              [rows]="draft.kind === 'Comment' ? 4 : 1"
+              [placeholder]="
+                draft.kind === 'Comment'
+                  ? 'Write a reply…'
+                  : 'Enter a ' + draft.kind.toLowerCase() + ' name'
+              "
+              #title="ngModel"
+              [(ngModel)]="draft.title"
+              [attr.aria-invalid]="title.touched && !draft.title.trim()"
+              aria-describedby="title-error"
+            ></textarea>
+            <span id="title-error" role="alert">
+              @if (title.touched && !draft.title.trim()) {
+                <span i18n>Enter a value to continue.</span>
+              }
+            </span>
+          </label>
+          @for (f of fields[draft.kind]; track f) {
+            @if (f === "Style guide") {
+              <fieldset class="guide col-span-full">
+                <legend i18n>Style guide</legend>
+                @for (row of guide.fields; track row; let i = $index) {
+                  @let type = row.type().value();
+                  <div
+                    class="guide-row"
+                    role="group"
+                    [attr.aria-label]="'Style entry ' + (i + 1)"
+                  >
+                    <select
+                      class="form-select"
+                      aria-label="Entry type"
+                      i18n-aria-label
+                      [formField]="row.type"
+                    >
+                      @for (option of guide.types; track option) {
+                        <option
+                          [value]="option"
+                          [disabled]="guide.taken(option, i)"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                          >
+                            <path
+                              [attr.d]="
+                                option === 'Text font'
+                                  ? 'M4 7V4h16v3 M12 4v16 M8 20h8'
+                                  : 'M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12z M9 14q0 3 3 3'
+                              "
+                            /></svg
+                          >{{ option }}
+                        </option>
+                      }
+                    </select>
+                    <button
+                      type="button"
+                      class="remove-style"
+                      [attr.aria-label]="'Remove ' + type"
+                      (click)="guide.remove(i)"
+                    >
+                      ×
+                    </button>
+                    @if (type === "Text font") {
+                      <div class="font-fields">
+                        <label
+                          >Name
+                          <span class="required" aria-hidden="true">*</span>
+                          <input
+                            class="form-input"
+                            placeholder="e.g. Inter"
+                            [formField]="row.name"
+                          />
+                        </label>
+                        <label
+                          >Source
+                          <span class="required" aria-hidden="true">*</span>
+                          <input
+                            class="form-input"
+                            placeholder="Font URL or local path"
+                            [formField]="row.source"
+                          />
+                        </label>
+                        @if (
+                          (row.name().touched() && row.name().invalid()) ||
+                          (row.source().touched() && row.source().invalid())
+                        ) {
+                          <span class="col-span-full" role="alert" i18n
+                            >Enter the font name and source.</span
+                          >
+                        }
+                      </div>
+                    } @else {
+                      <div class="color-fields">
+                        <input
+                          type="color"
+                          [attr.aria-label]="type + ' picker'"
+                          [value]="
+                            row.color().valid()
+                              ? row.color().value()
+                              : '#000000'
+                          "
+                          #picker
+                          (input)="row.color().value.set(picker.value)"
+                        />
+                        <input
+                          class="form-input"
+                          [attr.aria-label]="type + ' hex'"
+                          [formField]="row.color"
+                          placeholder="#086658"
+                          autocomplete="off"
+                          spellcheck="false"
+                        />
+                      </div>
+                      @if (row.color().invalid()) {
+                        <span role="alert" class="col-span-full" i18n
+                          >Enter six hex digits after #, for example
+                          #086658.</span
+                        >
+                      }
+                    }
+                  </div>
+                }
+                <button type="button" class="add-style" (click)="guide.add()">
+                  <svg
+                    width="18"
+                    height="18"
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  >
+                    <path d="M10 3v14M3 10h14" />
+                  </svg>
+                  Add entry
+                </button>
+                @if (draft.data[f] !== undefined) {
+                  <label class="block mt-3"
+                    >Existing style notes<textarea
+                      class="form-textarea"
+                      [formField]="guide.notes"
+                    ></textarea>
+                  </label>
+                }
+              </fieldset>
+            } @else if (assetKey(f); as key) {
+              <lit-assets
+                class="col-span-full"
+                [field]="key"
+                [files]="draft.assets?.[key] ?? []"
+                [busy]="saving()"
+                (loading)="saving.set($event)"
+                (changed)="setAssets(key, $event)"
+              />
+              @if (draft.data[f]) {
+                <label class="col-span-full"
+                  >{{ f }} reference<textarea
+                    class="form-textarea"
+                    [name]="f"
+                    [(ngModel)]="draft.data[f]"
+                    maxlength="12000"
+                  ></textarea>
+                </label>
+              }
+            } @else if (f === "Tags") {
+              <lit-tags class="col-span-full" [(value)]="draft.data[f]" />
+            } @else if (f === "Availability") {
+              <fieldset class="col-span-full">
+                <legend>{{ f }}</legend>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  @for (a of availability; track a) {
+                    <label class="option-chip"
+                      ><input
+                        class="form-checkbox"
+                        type="checkbox"
+                        [checked]="draft.data[f]?.split(', ')?.includes(a)"
+                        (change)="toggle(a)"
+                      />{{ a }}</label
+                    >
+                  }
+                </div>
+              </fieldset>
+            } @else {
+              <label [class.col-span-full]="longFields.has(f)">
+                {{ f }}
+                @if (f === "Status") {
+                  <span class="required" aria-hidden="true">*</span>
+                }
+                @if (choices[f]) {
                   <select
                     class="form-select"
-                    aria-label="Entry type"
-                    i18n-aria-label
-                    [formField]="row.type"
+                    [name]="f"
+                    [required]="f === 'Status'"
+                    [(ngModel)]="draft.data[f]"
                   >
-                    @for (option of guide.types; track option) {
-                      <option
-                        [value]="option"
-                        [disabled]="guide.taken(option, i)"
-                      >
+                    @if (f !== "Status") {
+                      <option [ngValue]="undefined">Unspecified</option>
+                    }
+                    @for (v of choices[f]; track v) {
+                      <option [value]="v">
                         <svg
                           aria-hidden="true"
                           width="18"
@@ -360,246 +540,84 @@
                           viewBox="0 0 24 24"
                           fill="none"
                           stroke="currentColor"
-                          stroke-width="1.8"
+                          stroke-width="1.9"
                           stroke-linecap="round"
+                          stroke-linejoin="round"
                         >
-                          <path
-                            [attr.d]="
-                              option === 'Text font'
-                                ? 'M4 7V4h16v3 M12 4v16 M8 20h8'
-                                : 'M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12z M9 14q0 3 3 3'
-                            "
-                          /></svg
-                        >{{ option }}
+                          <path [attr.d]="optionIcon(v, $index)" /></svg
+                        >{{ v }}
                       </option>
                     }
                   </select>
-                  <button
-                    type="button"
-                    class="remove-style"
-                    [attr.aria-label]="'Remove ' + type"
-                    (click)="guide.remove(i)"
-                  >
-                    ×
-                  </button>
-                  @if (type === "Text font") {
-                    <div class="font-fields">
-                      <label
-                        >Name <span class="required" aria-hidden="true">*</span>
-                        <input
-                          class="form-input"
-                          placeholder="e.g. Inter"
-                          [formField]="row.name"
-                        />
-                      </label>
-                      <label
-                        >Source
-                        <span class="required" aria-hidden="true">*</span>
-                        <input
-                          class="form-input"
-                          placeholder="Font URL or local path"
-                          [formField]="row.source"
-                        />
-                      </label>
-                      @if (
-                        (row.name().touched() && row.name().invalid()) ||
-                        (row.source().touched() && row.source().invalid())
-                      ) {
-                        <span class="col-span-full" role="alert" i18n
-                          >Enter the font name and source.</span
-                        >
-                      }
-                    </div>
-                  } @else {
-                    <div class="color-fields">
-                      <input
-                        type="color"
-                        [attr.aria-label]="type + ' picker'"
-                        [value]="
-                          row.color().valid() ? row.color().value() : '#000000'
-                        "
-                        #picker
-                        (input)="row.color().value.set(picker.value)"
-                      />
-                      <input
-                        class="form-input"
-                        [attr.aria-label]="type + ' hex'"
-                        [formField]="row.color"
-                        placeholder="#086658"
-                        autocomplete="off"
-                        spellcheck="false"
-                      />
-                    </div>
-                    @if (row.color().invalid()) {
-                      <span role="alert" class="col-span-full" i18n
-                        >Enter six hex digits after #, for example
-                        #086658.</span
-                      >
-                    }
-                  }
-                </div>
-              }
-              <button type="button" class="add-style" (click)="guide.add()">
-                <svg
-                  width="18"
-                  height="18"
-                  aria-hidden="true"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                >
-                  <path d="M10 3v14M3 10h14" />
-                </svg>
-                Add entry
-              </button>
-              @if (draft.data[f] !== undefined) {
-                <label class="block mt-3"
-                  >Existing style notes<textarea
+                } @else {
+                  <textarea
                     class="form-textarea"
-                    [formField]="guide.notes"
+                    [name]="f"
+                    [rows]="longFields.has(f) ? 3 : 1"
+                    maxlength="12000"
+                    [placeholder]="examples[f]"
+                    [(ngModel)]="draft.data[f]"
                   ></textarea>
-                </label>
-              }
-            </fieldset>
-          } @else if (assetKey(f); as key) {
-            <lit-assets
-              class="col-span-full"
-              [field]="key"
-              [files]="draft.assets?.[key] ?? []"
-              [busy]="saving()"
-              (loading)="saving.set($event)"
-              (changed)="setAssets(key, $event)"
-            />
-            @if (draft.data[f]) {
-              <label class="col-span-full"
-                >{{ f }} reference<textarea
-                  class="form-textarea"
-                  [name]="f"
-                  [(ngModel)]="draft.data[f]"
-                  maxlength="12000"
-                ></textarea>
+                }
               </label>
             }
-          } @else if (f === "Tags") {
-            <lit-tags class="col-span-full" [(value)]="draft.data[f]" />
-          } @else if (f === "Availability") {
-            <fieldset class="col-span-full">
-              <legend>{{ f }}</legend>
-              <div class="mt-2 flex flex-wrap gap-2">
-                @for (a of availability; track a) {
-                  <label class="option-chip"
-                    ><input
-                      class="form-checkbox"
-                      type="checkbox"
-                      [checked]="draft.data[f]?.split(', ')?.includes(a)"
-                      (change)="toggle(a)"
-                    />{{ a }}</label
-                  >
-                }
-              </div>
-            </fieldset>
-          } @else {
-            <label [class.col-span-full]="longFields.has(f)">
-              {{ f }}
-              @if (f === "Status") {
-                <span class="required" aria-hidden="true">*</span>
-              }
-              @if (choices[f]) {
-                <select
-                  class="form-select"
-                  [name]="f"
-                  [required]="f === 'Status'"
-                  [(ngModel)]="draft.data[f]"
-                >
-                  @if (f !== "Status") {
-                    <option [ngValue]="undefined">Unspecified</option>
-                  }
-                  @for (v of choices[f]; track v) {
-                    <option [value]="v">
-                      <svg
-                        aria-hidden="true"
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.9"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <path [attr.d]="optionIcon(v, $index)" /></svg
-                      >{{ v }}
-                    </option>
-                  }
-                </select>
-              } @else {
-                <textarea
-                  class="form-textarea"
-                  [name]="f"
-                  [rows]="longFields.has(f) ? 3 : 1"
-                  maxlength="12000"
-                  [placeholder]="examples[f]"
-                  [(ngModel)]="draft.data[f]"
-                ></textarea>
-              }
-            </label>
           }
-        }
-        @if (
-          draft.kind === "Comment" || draft.kind === "Discussion" || draft.file
-        ) {
-          <label class="col-span-full"
-            >Attachment
-            <span class="text-xs font-normal text-slate-600"
-              >· 512 KiB maximum</span
-            >
-            <input
-              #upload
-              type="file"
-              [accept]="formats.join(',')"
-              (change)="attach(upload)"
-          /></label>
-          @if (draft.file) {
-            <button
-              class="col-span-full"
-              type="button"
-              (click)="draft.file = undefined; upload.value = ''"
-            >
-              Remove {{ draft.file.name }}
-            </button>
+          @if (
+            draft.kind === "Comment" ||
+            draft.kind === "Discussion" ||
+            draft.file
+          ) {
+            <label class="col-span-full"
+              >Attachment
+              <span class="text-xs font-normal text-slate-600"
+                >· 512 KiB maximum</span
+              >
+              <input
+                #upload
+                type="file"
+                [accept]="formats.join(',')"
+                (change)="attach(upload)"
+            /></label>
+            @if (draft.file) {
+              <button
+                class="col-span-full"
+                type="button"
+                (click)="draft.file = undefined; upload.value = ''"
+              >
+                Remove {{ draft.file.name }}
+              </button>
+            }
           }
-        }
-        <span class="col-span-full empty:hidden" role="alert">{{
-          problem()
-        }}</span>
-      </div>
-      <footer>
-        <span class="mr-auto text-xs text-slate-600" i18n
-          ><span class="required" aria-hidden="true">*</span> Required</span
-        >
-        <button
-          type="button"
-          (click)="editor.close()"
-          [disabled]="saving()"
-          i18n
-        >
-          Cancel
-        </button>
-        <button
-          class="primary"
-          [disabled]="
-            saving() ||
-            !draft.title.trim() ||
-            editorForm.invalid ||
-            guide.fields().invalid()
-          "
-          i18n
-        >
-          Save
-        </button>
-      </footer>
-    }
-  </form>
-</dialog>
+          <span class="col-span-full empty:hidden" role="alert">{{
+            problem()
+          }}</span>
+        </div>
+        <footer>
+          <span class="mr-auto text-xs text-slate-600" i18n
+            ><span class="required" aria-hidden="true">*</span> Required</span
+          >
+          <button
+            type="button"
+            (click)="editor.close()"
+            [disabled]="saving()"
+            i18n
+          >
+            Cancel
+          </button>
+          <button
+            class="primary"
+            [disabled]="
+              saving() ||
+              !draft.title.trim() ||
+              editorForm.invalid ||
+              guide.fields().invalid()
+            "
+            i18n
+          >
+            Save
+          </button>
+        </footer>
+      }
+    </form>
+  </dialog>
+}

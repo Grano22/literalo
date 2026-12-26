@@ -1,3 +1,4 @@
+import { Account, AccountPanel } from "./account";
 import { FormField } from "@angular/forms/signals";
 import { StyleGuideForm } from "./style-guide";
 import { Assets } from "./assets";
@@ -49,24 +50,30 @@ class Workspace {
     return result.current;
   }
   async open() {
-    const token = location.hash.slice(1);
-    if (token) {
-      history.replaceState(null, "", "/");
-      await fetch("/session", { method: "POST", body: token });
-    }
     const current = await this.refresh();
     const stream = new EventSource("/events");
     stream.onmessage = () =>
       this.refresh()
         .then(() => this.error.set(""))
         .catch(() => this.error.set("Refresh failed"));
-    stream.onerror = () => this.error.set("Reconnecting…");
+    stream.onerror = async () => {
+      this.error.set("Reconnecting…");
+      const result = await fetch("/account").catch(() => null);
+      if (result?.ok && !(await result.json()).user) location.reload();
+    };
     return current;
   }
 }
 @Component({
   selector: "lit-app",
-  imports: [FormField, Assets, Tags, FormsModule, NgTemplateOutlet],
+  imports: [
+    AccountPanel,
+    FormField,
+    Assets,
+    Tags,
+    FormsModule,
+    NgTemplateOutlet,
+  ],
   templateUrl: "./app.html",
 })
 class App {
@@ -109,16 +116,20 @@ class App {
   problem = signal("");
   key = "";
   previous = "";
+  account = inject(Account);
   constructor() {
-    this.store
-      .open()
-      .then((id) => {
-        if (id) this.select(id);
-        this.ready.set(true);
+    this.account
+      .init()
+      .then(async (user) => {
+        if (!user) return;
+        return this.store.open().then((id) => {
+          if (id) this.select(id);
+          this.ready.set(true);
+        });
       })
       .catch(() =>
-        this.store.error.set(
-          "Open the private link printed by the Literalo server.",
+        this.account.error.set(
+          "Could not load the workspace. Reload to reconnect.",
         ),
       );
   }

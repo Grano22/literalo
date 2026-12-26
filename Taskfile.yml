@@ -35,3 +35,9 @@ tasks:
       PORT: '4312'
     cmds:
       - npm start
+
+  test:accounts:
+    desc: Exercise registration, Mailpit, passkeys, password reset and outbox recovery
+    deps: [mailpit]
+    cmds:
+      - npm run test:accounts
