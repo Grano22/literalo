@@ -1,5 +1,8 @@
 version: '3'
 
+vars:
+  SHARED: '{{.LITERALO_SHARED_DIR | default "../literalo-shared"}}'
+
 tasks:
   default:
     desc: List the available commands
@@ -61,16 +64,28 @@ tasks:
     aliases: [deploy:shared]
     deps: [create:binary, shared:services]
     cmds:
-      - node scripts/local-server.mjs shared
+      - task: shared:run
 
   shared:quick:
-    desc: Build, copy to ../literalo-shared and restart, skipping checks and Docker
+    desc: Build, stop the previous binary, copy the new one to ../literalo-shared and run it
     preconditions:
-      - sh: test -f "${LITERALO_SHARED_DIR:-../literalo-shared}/app.env"
+      - sh: test -f "{{.SHARED}}/app.env"
         msg: Run task shared once to create the shared directory.
     cmds:
       - task: compile
-      - node scripts/local-server.mjs shared
+      - task: shared:run
+
+  shared:run:
+    internal: true
+    dotenv: ['{{.SHARED}}/app.env']
+    env:
+      PORT: '{{.PORT | default "4311"}}'
+    cmds:
+      - task: shared:stop
+      # Replacing the file avoids macOS killing a binary overwritten in place.
+      - cp bin/literalo "{{.SHARED}}/literalo.new"
+      - mv "{{.SHARED}}/literalo.new" "{{.SHARED}}/literalo"
+      - cd "{{.SHARED}}" && LITERALO_HOME="$PWD/workspace" LITERALO_SYNC_FILE="$PWD/sync.settings.json" ./literalo
 
   shared:configure:
     desc: Create the sibling Compose stack and private configuration files
@@ -83,9 +98,19 @@ tasks:
       - node scripts/configure-shared.mjs up
 
   shared:stop:
-    desc: Stop the shared executable
+    desc: Stop the running ../literalo-shared/literalo
+    silent: true
     cmds:
-      - node scripts/local-server.mjs shared stop
+      - |
+        running() { lsof -a -d txt -t "{{.SHARED}}/literalo" 2>/dev/null; }
+        pids=$(running) || exit 0
+        /bin/kill $pids
+        for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+          running >/dev/null || exit 0
+          sleep 0.3
+        done
+        echo "Literalo did not stop" >&2
+        exit 1
 
   test:accounts:
     desc: Exercise registration, Mailpit, passkeys, password reset and outbox recovery

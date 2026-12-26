@@ -89,9 +89,15 @@ Saved settings apply on restart. Leave secret fields blank to retain existing cr
 
 `task dev` replaces the managed development instance on port 4312, runs it in the background, and prints its URL. `task dev:stop` stops it. The launcher checks ownership before signaling a listener.
 
-Run `task` to list every command. Run `task shared` to create the shared directory if needed, check and build the executable, and atomically copy it to `../literalo-shared/literalo`. It also starts the shared Compose services, prepares the bucket, and starts the shared Literalo instance on port 4311. Any running copy of the shared executable is stopped first, including one started by hand on another port. A copy started by hand does not read `app.env` or `sync.settings.json`. Docker Compose and AWS CLI are required. After that first run, `task shared:quick` rebuilds, copies and restarts without the checks or Docker. `task shared:stop` stops the executable. Stop the shared containers separately with `docker compose --project-directory ../literalo-shared stop`.
+Run `task` to list every command.
 
-`task shared:configure` provisions the sibling directory without launching the services. Its existing files are preserved. Edit `sync.settings.json` for replication and `app.env` for server settings. The default application data directory is `../literalo-shared/workspace`. Logs are in the corresponding `.literalo-run` directory and can contain the private first-run setup link.
+- `task shared` creates the shared directory if needed, starts its Compose services, prepares the bucket, then checks, builds, copies and runs the executable. Docker Compose and AWS CLI are required.
+- `task shared:quick` builds, stops the previous binary, copies the new one and runs it. Use it after the first `task shared`.
+- `task shared:stop` stops the binary from another terminal. Stop the shared containers separately with `docker compose --project-directory ../literalo-shared stop`.
+
+The shared binary runs in your terminal on port 4311. Press Ctrl+C to stop it. Both commands load `app.env`, `sync.settings.json` and the shared `workspace` directory. Running `./literalo` yourself uses none of these.
+
+`task shared:configure` provisions the sibling directory without launching the services. Its existing files are preserved. Edit `sync.settings.json` for replication and `app.env` for server settings. The default application data directory is `../literalo-shared/workspace`. Development logs are in `.literalo-run`. They and the terminal output can contain the private first-run setup link.
 
 | Shared service | Loopback port |
 | --- | --- |

@@ -1,8 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import {
   closeSync,
-  existsSync,
-  copyFileSync,
   mkdirSync,
   openSync,
   readFileSync,
@@ -10,27 +8,18 @@ import {
   renameSync,
   rmSync,
 } from "node:fs";
-import { basename, join, resolve } from "node:path";
-import { parseEnv } from "node:util";
+import { basename, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
+// Keeps one managed development server. The shared binary runs from Taskfile.yml.
 const [mode, action = "start"] = process.argv.slice(2);
-if (!["dev", "shared"].includes(mode) || !["start", "stop"].includes(action)) {
-  throw new Error(
-    "Usage: node scripts/local-server.mjs dev|shared [start|stop]",
-  );
-}
+if (mode !== "dev" || !["start", "stop"].includes(action))
+  throw new Error("Usage: node scripts/local-server.mjs dev [start|stop]");
 const repo = realpathSync(".");
-const shared = resolve(
-  repo,
-  process.env.LITERALO_SHARED_DIR || "../literalo-shared",
-);
-const cwd = mode === "shared" ? shared : repo;
-const port = process.env.PORT || (mode === "shared" ? "4311" : "4312");
+const port = process.env.PORT || "4312";
 if (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535)
   throw new Error("Invalid Literalo port");
-const runtime = join(cwd, ".literalo-run");
-const binary = join(shared, "literalo");
+const runtime = join(repo, ".literalo-run");
 const bun = join(repo, "node_modules", ".bin", "bun");
 const entry = join(repo, "server.ts");
 const origin = "http://localhost:" + port;
@@ -58,11 +47,9 @@ function owns(pid) {
     "-p",
     String(pid),
     "-d",
-    "cwd,txt",
+    "cwd",
     "-Fn",
   ]).split("\n");
-  if (mode === "shared")
-    return command === binary || paths.includes("n" + binary);
   return (
     paths.includes("n" + repo) &&
     /(?:^|\/|\s)bun(?:\.exe)?\s+/.test(command) &&
@@ -81,21 +68,10 @@ async function stop() {
   const pid = listener();
   if (pid && !owns(pid))
     throw new Error("Port " + port + " belongs to an unrelated process");
-  const pids = new Set(pid ? [pid] : []);
-  // The shared executable may also have been started by hand on another port.
-  if (mode === "shared")
-    for (const other of inspect("pgrep", ["-x", basename(binary)])
-      .split(/\s+/)
-      .filter(Boolean)
-      .map(Number))
-      if (owns(other)) pids.add(other);
-  for (const target of pids) {
-    process.kill(target, "SIGTERM");
-    for (let i = 0; i < 60 && alive(target); i++) await delay(100);
-    if (alive(target))
-      throw new Error("Literalo process " + target + " did not exit");
-    console.log("Stopped Literalo process " + target);
-  }
+  if (!pid) return;
+  process.kill(pid, "SIGTERM");
+  for (let i = 0; i < 60 && alive(pid); i++) await delay(100);
+  if (alive(pid)) throw new Error("Literalo process " + pid + " did not exit");
 }
 
 mkdirSync(runtime, { recursive: true, mode: 0o700 });
@@ -114,44 +90,17 @@ try {
   if (action === "stop") {
     await stop();
   } else {
-    if (mode === "shared") {
-      const temporary = join(lock, "literalo");
-      copyFileSync(join(repo, "bin", "literalo"), temporary);
-      await stop();
-      renameSync(temporary, binary);
-    } else await stop();
+    await stop();
     const log = join(lock, "startup.log");
     const fd = openSync(log, "wx", 0o600);
-    const appFile = join(shared, "app.env");
-    const sharedEnv =
-      mode === "shared" && existsSync(appFile)
-        ? parseEnv(readFileSync(appFile, "utf8"))
-        : {};
-    const settings = join(shared, "sync.settings.json");
-    const storage =
-      mode === "shared" && existsSync(settings)
-        ? { LITERALO_SYNC_FILE: settings }
-        : {};
-    const workspace =
-      mode === "shared" ? { LITERALO_HOME: join(shared, "workspace") } : {};
     let child;
     try {
-      child = spawn(
-        mode === "shared" ? binary : bun,
-        mode === "shared" ? [] : [entry],
-        {
-          cwd,
-          detached: true,
-          stdio: ["ignore", fd, fd],
-          env: {
-            ...workspace,
-            ...storage,
-            ...sharedEnv,
-            ...process.env,
-            PORT: port,
-          },
-        },
-      );
+      child = spawn(bun, [entry], {
+        cwd: repo,
+        detached: true,
+        stdio: ["ignore", fd, fd],
+        env: { ...process.env, PORT: port },
+      });
     } finally {
       closeSync(fd);
     }
