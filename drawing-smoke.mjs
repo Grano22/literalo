@@ -888,6 +888,7 @@ export async function checkImages(p, shot) {
   await button("Add illustration").click();
   await canvas.waitFor();
   const { width, height } = await canvas.boundingBox();
+  const low = height - 110;
   const until = async (what, check) => {
     let found;
     for (let i = 0; i < 60; i++) {
@@ -940,10 +941,10 @@ export async function checkImages(p, shot) {
   await give("paste", "Login.png", "#1f5fbf", 1200, 800);
   let [one] = await until("pasted", (all) => all.length === 1);
   assert.deepEqual([one.type, one.width, one.height], ["image", 480, 320]);
-  await give("drop", "Logo.png", "#b3263f", 100, 100, [280, 700]);
+  await give("drop", "Logo.png", "#b3263f", 100, 100, [420, low]);
   const [, two] = await until("dropped", (all) => all.length === 2);
   assert.equal(two.width, 100);
-  await give("drop", "Notes.txt", "", 1, 1, [280, 700]);
+  await give("drop", "Notes.txt", "", 1, 1, [420, low]);
   await designer.getByText("Notes.txt · This is not a picture.").waitFor();
 
   // An address is fetched by the server, which is not reached here.
@@ -978,13 +979,13 @@ export async function checkImages(p, shot) {
   const { x, y } = await canvas.boundingBox();
   await canvas.focus();
   await p.keyboard.press("Escape");
-  await p.mouse.dblclick(x + 280, y + 700);
+  await p.mouse.dblclick(x + 420, y + low);
   await designer.locator("textarea:focus").fill("New logo");
   await p.keyboard.press("Escape");
   await until("caption", (all) => all[1].text === "New logo");
-  await p.mouse.move(x + 330, y + 750);
+  await p.mouse.move(x + 470, y + low + 50);
   await p.mouse.down();
-  await p.mouse.move(x + 380, y + 760, { steps: 4 });
+  await p.mouse.move(x + 520, y + low + 60, { steps: 4 });
   await p.mouse.up();
   await until("larger", ([, x]) => x.width > 130 && x.width === x.height);
   await shot("designer-images");
@@ -1028,4 +1029,114 @@ export async function checkImages(p, shot) {
   const logo = RegExp(`picture-${two.asset}"[^>]*href="([^"]+)`);
   assert.equal(again.match(logo)[1], svg.match(logo)[1]);
   await button("Features").click();
+}
+
+/** Adds interface components, which the browser draws as HTML in canvas. */
+export async function checkComponents(p, shot) {
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const designer = p.locator("lit-designer");
+  const canvas = designer.getByRole("application", { name: "Drawing area" });
+  const panel = designer.locator("lit-ui-panel");
+  const toolbar = designer.getByRole("toolbar", { name: "Selection" });
+  const add = (name) => panel.getByRole("button", { name, exact: true });
+  const open = async () => {
+    await button("Project Portfolio").click();
+    await p.getByRole("button", { name: /^View assets/ }).click();
+    await button("Add illustration").click();
+    await canvas.waitFor();
+    await designer
+      .getByRole("toolbar", { name: "Tools" })
+      .getByRole("button", { name: "Interface components", exact: true })
+      .click();
+  };
+  const until = async (what, check) => {
+    let found;
+    for (let i = 0; i < 60; i++) {
+      found = await p.evaluate(() => {
+        const key = Object.keys(sessionStorage).find((x) =>
+          x.startsWith("literalo-drawing-"),
+        );
+        return JSON.parse(sessionStorage.getItem(key) ?? '{"pieces":[]}')
+          .pieces;
+      });
+      if (check(found)) return found;
+      await p.waitForTimeout(50);
+    }
+    throw Error(what + ": " + JSON.stringify(found));
+  };
+  /** The color of the board at a place, counted from its middle. */
+  const color = (x, y) =>
+    p.evaluate(
+      ([x, y]) => {
+        const base = document.querySelector(".board-stage canvas");
+        const by = base.width / base.clientWidth;
+        const at = [base.width / 2 + x * by, base.height / 2 + y * by];
+        const context = base.getContext("2d");
+        return [...context.getImageData(...at, 1, 1).data].slice(0, 3).join();
+      },
+      [x, y],
+    );
+  const colored = async (what, x, y, wanted) => {
+    for (let i = 0; i < 60; i++) {
+      if ((await color(x, y)) === wanted) return;
+      await p.waitForTimeout(50);
+    }
+    throw Error(what + ": " + (await color(x, y)));
+  };
+  await open();
+  await add("Tooltip").waitFor();
+  const names = await panel
+    .getByRole("button")
+    .evaluateAll((all) => all.map((x) => x.ariaLabel));
+  assert.ok(names.length >= 36);
+  await shot("designer-ui");
+  await panel.getByRole("searchbox", { name: "Search" }).fill("danger");
+  await add("Dangerous button").click();
+  await until("added", ([x]) => x?.component === "danger" && x.width === 120);
+  await colored("drawn", -50, 0, "220,38,38");
+  // The browser lays it out again, so its words stay in the middle.
+  await toolbar.getByRole("button", { name: "Delete", exact: true }).click();
+  await panel.getByRole("searchbox", { name: "Search" }).fill("table");
+  await add("Table").focus();
+  await p.keyboard.press("Enter");
+  await until("table", ([x]) => x?.component === "table");
+  await canvas.focus();
+  await p.keyboard.press("Enter");
+  const field = designer.getByLabel("Text of the object");
+  await field.fill("Name | <b>Role</b>\nAnna | Admin & owner");
+  await p.keyboard.press("Escape");
+  await until("words", ([x]) => x.text.startsWith("Name | <b>"));
+  await toolbar.getByRole("button", { name: "Dark", exact: true }).click();
+  await until("dark", ([x]) => x.dark === true);
+  await colored("dark", -220, 60, "24,24,27");
+  await shot("designer-component");
+
+  // The words stay words in the saved picture.
+  await designer.getByLabel("Name", { exact: true }).fill("Screen");
+  await button("Save illustration").click();
+  await p.getByText("Saved Screen.").waitFor();
+  const card = p.locator(".asset-card").filter({ hasText: "Screen" });
+  const svg = await card.locator("img").evaluate(async (img) => {
+    await img.decode();
+    return (await fetch(img.src)).text();
+  });
+  assert.match(svg, /<foreignObject/);
+  assert.match(svg, /&#60;b&#62;Role/);
+  assert.doesNotMatch(svg, /<b>|<script/);
+  await shot("ui-saved");
+
+  // Browsers without HTML in canvas draw the same in another way.
+  await p.evaluate(() => {
+    delete HTMLCanvasElement.prototype.content;
+  });
+  await open();
+  await add("Dangerous button").click();
+  await colored("drawn in another way", -50, 0, "220,38,38");
+  assert.equal(await designer.locator(".ui-stage").count(), 0);
+  await shot("designer-ui-other");
+  await designer.getByRole("button", { name: "Discard", exact: true }).click();
+  await button("Discard my changes").click();
+  await button("Features").click();
+  // The page gets its abilities back for what follows.
+  await p.reload();
 }

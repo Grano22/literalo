@@ -9,6 +9,7 @@ const icons = {
   shape: "M3 3h10v10H3z M21 16a5 5 0 1 1-10 0 5 5 0 0 1 10 0z",
   note: "M4 4h16v11l-5 5H4z M20 15h-5v5",
   image: "M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15.5 9.5h.01",
+  ui: "M4 5h16v14H4z M4 9h16 M7 13h5v3H7z M15 13h2 M15 16h2",
   icon: "M12 3l2.6 5.6 6 .7-4.4 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.4 9.3l6-.7z",
   text: "M5 6V4h14v2 M12 4v16 M9 20h6",
   link: "M5 19 19 5 M11 5h8v8",

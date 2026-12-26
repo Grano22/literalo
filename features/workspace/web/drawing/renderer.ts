@@ -18,6 +18,7 @@ import type { Scene } from "./scene";
 import type { Guide } from "./snap";
 import { dashes } from "./svg";
 import { faceOf, lineHeight, type Align, type Face } from "./text";
+import { UiPainter } from "./ui-painter";
 import type { View } from "./view";
 
 export type Pen = { color: string; stroke: number; soft?: boolean };
@@ -65,6 +66,7 @@ export class Renderer {
   /** The piece whose text is being edited in a field above the board. */
   editing: number | null = null;
   sheets: Sheets;
+  uis: UiPainter;
   pictures = new Pictures((keys) => {
     for (const piece of this.scene.all())
       if (
@@ -87,6 +89,7 @@ export class Renderer {
   ) {
     this.lower = base.getContext("2d")!;
     this.upper = top.getContext("2d")!;
+    this.uis = new UiPainter(base.parentElement!, (id) => scene.repaint(id));
     this.sheets = new Sheets((id) => {
       scene.repaint(id);
       this.refresh();
@@ -119,6 +122,7 @@ export class Renderer {
   stop() {
     cancelAnimationFrame(this.frame);
     this.pictures.stop();
+    this.uis.stop();
   }
   refresh = () => {
     this.frame ||= requestAnimationFrame(() => {
@@ -315,6 +319,10 @@ export class Renderer {
       const source = async () => this.addressOf(piece.asset);
       this.picture(context, piece, piece.asset, source);
       if (words) this.words(context, piece, geometry);
+    } else if (piece.type === "ui") {
+      const picture = this.uis.get(piece.id, piece, this.shown.k);
+      if (picture) context.drawImage(picture, 0, 0, width, height);
+      else this.gap(context, piece);
     } else if (piece.type === "text") {
       if (words) this.words(context, piece, geometry);
     } else {
@@ -326,6 +334,14 @@ export class Renderer {
       if (words) this.write(context, geometry, 0, -14, "#506460", "left");
     }
   }
+  /** What is seen while a picture is on its way. */
+  private gap(
+    context: CanvasRenderingContext2D,
+    { width, height }: { width: number; height: number },
+  ) {
+    context.fillStyle = "#e6ecea";
+    context.fillRect(0, 0, width, height);
+  }
   private picture(
     context: CanvasRenderingContext2D,
     { width, height }: Boxed,
@@ -335,8 +351,7 @@ export class Renderer {
     const size = Math.max(width, height) * this.shown.k;
     const picture = this.pictures.get(key, source, size);
     if (picture) return context.drawImage(picture, 0, 0, width, height);
-    context.fillStyle = "#e6ecea";
-    context.fillRect(0, 0, width, height);
+    this.gap(context, { width, height });
     if (!this.pictures.failed(key)) return;
     context.strokeStyle = "#8ea19a";
     context.lineWidth = Math.max(1, Math.min(width, height) / 40);
@@ -436,7 +451,7 @@ export class Renderer {
   }
   private words(
     context: CanvasRenderingContext2D,
-    piece: Exclude<Boxed, { type: "frame" }>,
+    piece: Exclude<Boxed, { type: "frame" | "ui" }>,
     geometry: Geometry,
   ) {
     if (!geometry.text.length) return;

@@ -137,6 +137,16 @@ const piece = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     ...box,
+    type: z.literal("ui"),
+    /** A component of the library. */
+    component: z.string().max(40),
+    /** One line for each part. */
+    text: words.optional(),
+    color: color.optional(),
+    dark: z.literal(true).optional(),
+  }),
+  z.strictObject({
+    ...box,
     type: z.literal("frame"),
     text: words.optional(),
   }),
@@ -201,7 +211,7 @@ export function spaceOf(piece: Boxed) {
 export const strip = 0.14;
 /** Where the lines of a text start, end or have their middle. */
 export function lettersAt(
-  piece: Exclude<Boxed, { type: "frame" }>,
+  piece: Exclude<Boxed, { type: "frame" | "ui" }>,
   geometry: Geometry,
 ) {
   const text = piece.type === "text";
@@ -224,8 +234,7 @@ const highOf = ({ text, size }: Geometry) =>
   Math.max(1, text.length) * size * lineHeight;
 function build(piece: Boxed): Geometry {
   // Measured again once the font is there.
-  if (piece.type !== "frame" && piece.font)
-    void loadFont(piece.font, piece.bold);
+  if ("font" in piece && piece.font) void loadFont(piece.font, piece.bold);
   const { width, height } = piece;
   let d = `M0 0 L${width} 0 L${width} ${height} L0 ${height} Z`;
   let [text, size]: [string[], number] = [[], 16];
@@ -247,7 +256,7 @@ function build(piece: Boxed): Geometry {
   } else if (piece.type === "text") {
     size = piece.size;
     text = piece.fixed ? wrap(words, width, size, piece) : words.split("\n");
-  } else if (words) text = [words.replaceAll("\n", " ")];
+  } else if (words && piece.type !== "ui") text = [words.replaceAll("\n", " ")];
   return { d, lines: flatten(d), closed: d.includes("Z"), text, size };
 }
 const known = new WeakMap<Piece, Geometry>();

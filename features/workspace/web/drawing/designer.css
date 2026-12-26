@@ -164,6 +164,32 @@ lit-designer {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+.board-field.lines {
+  z-index: 3;
+  border: 2px solid #0f968b;
+  border-radius: 8px;
+  background: white;
+  overflow: auto;
+  padding: 8px 10px;
+}
+.board-lines {
+  position: absolute;
+  z-index: 3;
+  border-radius: 8px;
+  background: #17302a;
+  color: white;
+  font-size: 12px;
+  margin: 0;
+  padding: 3px 9px;
+}
+/* The browser lays out components in here to draw them. Nobody sees it. */
+.board-stage > .ui-stage {
+  z-index: -1;
+  width: 10px;
+  height: 10px;
+  opacity: 0;
+  pointer-events: none;
+}
 .board-tools,
 .board-options,
 .board-context,
@@ -185,6 +211,7 @@ lit-designer {
 }
 .board-options {
   position: absolute;
+  z-index: 2;
   top: 14px;
   left: 78px;
   display: grid;
@@ -228,7 +255,7 @@ lit-designer {
 }
 .board-context {
   position: absolute;
-  z-index: 2;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -381,13 +408,15 @@ dl.board-pop dd {
 }
 lit-letters,
 lit-icon-panel,
-lit-image-panel {
+lit-image-panel,
+lit-ui-panel {
   display: grid;
   gap: 12px;
 }
 lit-icon-panel .form-input,
 lit-icon-panel .form-select,
-lit-image-panel .form-input {
+lit-image-panel .form-input,
+lit-ui-panel .form-input {
   width: 100%;
   font-size: 14px;
   padding-block: 7px;
@@ -449,6 +478,30 @@ lit-image-panel .form-input {
   max-height: 74px;
   margin: 0;
   object-fit: contain;
+}
+.ui-list {
+  display: grid;
+  gap: 6px;
+  grid-auto-rows: max-content;
+  max-height: 62dvh;
+  overflow: auto;
+}
+.ui-list h2 {
+  margin-top: 6px;
+}
+.ui-list button {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  cursor: grab;
+  font-size: 12px;
+  overflow: hidden;
+  padding: 10px 6px 7px;
+}
+lit-ui-preview {
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
 }
 .image-address,
 .image-address label {

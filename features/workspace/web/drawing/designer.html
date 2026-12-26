@@ -155,6 +155,7 @@
         i18n-aria-label
         maxlength="5000"
         [class.wraps]="f.wrap"
+        [class.lines]="f.lines"
         [style.text-align]="f.align"
         [style.left.px]="f.x"
         [style.top.px]="f.y"
@@ -168,6 +169,16 @@
         (keydown)="typed($event, f.id)"
         (blur)="wrote(f.id)"
       ></textarea>
+      @if (f.lines) {
+        <p
+          class="board-lines"
+          [style.left.px]="f.x"
+          [style.top.px]="f.y + f.high + 6"
+          i18n
+        >
+          One line for each part. A line that starts with * is selected.
+        </p>
+      }
     }
 
     <div
@@ -183,9 +194,7 @@
           class="icon-button"
           [title]="x.name + ' · ' + x.key"
           [attr.aria-label]="x.name"
-          [attr.aria-pressed]="
-            x.id === 'image' ? options() === x.id : state.tool === x.id
-          "
+          [attr.aria-pressed]="active(x.id)"
           (click)="use(x.id)"
         >
           <lit-icon [name]="x.icon" />
@@ -378,6 +387,18 @@
               (pick)="addImages([$event])"
               (files)="addFiles($event)"
               (web)="addAddress($event)"
+            />
+          </section>
+        }
+        @case ("ui") {
+          <section
+            class="board-options"
+            aria-label="Interface components"
+            i18n-aria-label
+          >
+            <lit-ui-panel
+              [color]="state.style.color"
+              (pick)="addComponent($event)"
             />
           </section>
         }
@@ -714,6 +735,16 @@
                 </div>
               }
             </div>
+          }
+          @if (state.themed) {
+            <button
+              type="button"
+              [attr.aria-pressed]="state.dark"
+              (click)="restyle({ dark: state.dark ? undefined : true })"
+              i18n
+            >
+              Dark
+            </button>
           }
           @if (state.stack; as pad) {
             <button type="button" (click)="takeNext()">

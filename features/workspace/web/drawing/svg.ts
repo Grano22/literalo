@@ -15,6 +15,7 @@ import {
   type Piece,
 } from "./pieces";
 import { familyOf, system } from "./fonts";
+import { markupOf } from "./ui";
 import { lineHeight, type Align, type Face } from "./text";
 
 export type Board = { pieces: Piece[]; format?: Format; region?: Region };
@@ -83,6 +84,7 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
   const { width, height, x, y, angle } = piece;
   const [cx, cy] = [width / 2, height / 2];
   const text = () => {
+    if (piece.type === "ui") return "";
     if (piece.type === "frame")
       return words(geometry, 0, -14, "#506460", "left");
     const { align, x, middle, color } = lettersAt(piece, geometry);
@@ -108,7 +110,8 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
     if (images.has(piece.asset))
       body = `<use href="#picture-${piece.asset}" transform="scale(${Math.round(by * 1e4) / 1e4})"/>`;
   }
-  body += text();
+  if (piece.type === "ui") body = markupOf(piece);
+  else body += text();
   const turn = angle
     ? ` rotate(${round(angle)} ${round(cx)} ${round(cy)})`
     : "";

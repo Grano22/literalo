@@ -91,13 +91,14 @@ const styled = {
   text: ["color", ...letters],
   icon: ["color", "letterColor", ...letters],
   image: ["letterColor", ...letters],
+  ui: ["color", "dark"],
   frame: [],
   link: ["color", "stroke", "dash", "route", "heads"],
 } as const;
 export type Look = Letters &
   Partial<
     Pick<Style, "color" | "stroke" | "dash" | "fill" | "route" | "heads">
-  >;
+  > & { dark?: true };
 export type Edge = "left" | "center" | "right" | "top" | "middle" | "bottom";
 const everything = new Set(figures.map(({ id }) => id));
 
@@ -585,8 +586,17 @@ export class Editor {
       return changed.type === "text" ? fitted(changed) : changed;
     });
     const { style } = this;
-    const { fill, letterColor, font, bold, italic, align, size, ...rest } =
-      look;
+    const {
+      fill,
+      letterColor,
+      font,
+      bold,
+      italic,
+      align,
+      size,
+      dark,
+      ...rest
+    } = look;
     // What comes next looks like what was changed last.
     const set = Object.fromEntries(
       keys
@@ -890,6 +900,31 @@ export class Editor {
     this.scene.commit(pieces);
     this.select(pieces.map((x) => x.id));
     if (!holds(this.view.box, this.scene.bounds(pieces))) this.fit(true);
+  }
+  /** Places an interface component around a point, or in the middle. */
+  addComponent(
+    ui: { component: string; text?: string; width: number; height: number },
+    point?: Point,
+  ) {
+    const { width, height, text, component } = ui;
+    const { x, y } = point
+      ? { x: point.x - width / 2, y: point.y - height / 2 }
+      : this.free(width, height);
+    const { color } = this.style;
+    this.put([
+      {
+        type: "ui",
+        id: this.scene.nextId(),
+        z: this.scene.above(),
+        x: round(x, 1),
+        y: round(y, 1),
+        width,
+        height,
+        component,
+        color,
+        ...(text && { text }),
+      },
+    ]);
   }
   /** Places pictures in a row, around a point if there is one. */
   addImages(

@@ -47,12 +47,19 @@ import type { Found } from "./recognize";
 import { fromSvg, read, toSvg, type Board } from "./svg";
 import { faceOf, lineHeight, textWidth, type Align, type Face } from "./text";
 import type { ToolId } from "./tools";
+import { components, isComponent } from "./ui";
+import { uiStyles } from "./ui-painter";
+import { UiPanel, uiTexts, uiType } from "./ui-panel";
 
 const remembered = "literalo-figures";
 const looks = "literalo-board";
 const clip = "application/x-literalo";
-/** Images are not placed by a tool, they only have a panel. */
-type Choice = ToolId | "image";
+/** These are not placed by a tool, they only have a panel. */
+const shelves = ["image", "ui"] as const;
+type Shelf = (typeof shelves)[number];
+type Choice = ToolId | Shelf;
+const isShelf = (choice: Choice): choice is Shelf =>
+  (shelves as readonly string[]).includes(choice);
 const preset = figures.filter((x) => x.group === "Shapes").map((x) => x.id);
 type Menu =
   | "figure"
@@ -77,6 +84,7 @@ type Menu =
     LetterFields,
     License,
     Swatches,
+    UiPanel,
   ],
   templateUrl: "./designer.html",
   host: {
@@ -118,6 +126,12 @@ export class Designer implements OnInit, OnDestroy {
       key: "I",
     },
     { id: "image", name: $localize`Images`, icon: "image", key: "M" },
+    {
+      id: "ui",
+      name: $localize`Interface components`,
+      icon: "ui",
+      key: "U",
+    },
     { id: "text", name: $localize`Text`, icon: "text", key: "T" },
     { id: "frame", name: $localize`Frame`, icon: "frame", key: "F" },
     { id: "eraser", name: $localize`Eraser`, icon: "eraser", key: "E" },
@@ -227,7 +241,7 @@ export class Designer implements OnInit, OnDestroy {
   /** The options of the current tool. */
   panel = signal(true);
   /** These stay at hand, because most drawings need several. */
-  library = signal<"icon" | "image" | null>(null);
+  library = signal<"icon" | Shelf | null>(null);
   options = computed(() => {
     const { tool } = this.ui();
     return (tool === "select" && this.library()) || tool;
@@ -443,6 +457,7 @@ export class Designer implements OnInit, OnDestroy {
           x.type === "shape" ||
           x.type === "link" ||
           x.type === "text" ||
+          x.type === "ui" ||
           (x.type === "icon" && !x.icon.startsWith("logos:")),
       ),
       filled: of("shape", "note", "pad"),
@@ -456,6 +471,8 @@ export class Designer implements OnInit, OnDestroy {
         letterColor: find("letterColor"),
       } as Letters,
       linked: of("link"),
+      themed: of("ui"),
+      dark: !!find("dark"),
       boxes: pieces.filter((x) => x.type !== "link").length,
       color: (find("tile") ?? find("color")) as string | undefined,
       fill: find("fill") as string | undefined,
@@ -478,9 +495,11 @@ export class Designer implements OnInit, OnDestroy {
     const { width, height } = this.editor.view;
     if (this.editor.tool !== "select" || width < 700) return { docked: true };
     const half = this.wide() / 2 + 8;
-    const x = Math.max(
-      Math.min(box.x + box.width / 2, width - half),
-      Math.min(half + 70, width / 2),
+    // Beside the tools, and beside a panel that stays open.
+    const free = this.library() && this.panel() ? 342 : 70;
+    const x = Math.min(
+      Math.max(box.x + box.width / 2, free + half),
+      Math.max(width - half, width / 2),
     );
     const above = box.y - 74;
     const below = box.y + box.height + 40;
@@ -503,6 +522,16 @@ export class Designer implements OnInit, OnDestroy {
       x = geometry.middle!.x - width / 2;
       y = geometry.middle!.y - high / 2;
       wrap = false;
+    } else if (piece.type === "ui") {
+      // The lines have a field of their own below the component.
+      const scale = 1;
+      const at = view.toScreen({ x: piece.x, y: piece.y + piece.height });
+      width = Math.max(260, piece.width * view.scale);
+      const rows = Math.min(8, text.split("\n").length + 1);
+      const face = "14px/20px system-ui, sans-serif";
+      const place = { x: at.x, y: at.y + 8, width, high: rows * 20 + 20 };
+      const look = { align: "left", angle: 0, color, wrap: true, face, scale };
+      return { id: piece.id, ...place, ...look, text, lines: true };
     } else if (piece.type === "text" || piece.type === "frame") {
       align = (piece.type === "text" && piece.align) || "left";
       wrap = piece.type === "text" && !!piece.fixed;
@@ -537,6 +566,7 @@ export class Designer implements OnInit, OnDestroy {
       angle,
       color,
       text,
+      lines: false,
     };
   }
   private chosen(pieces: Piece[]) {
@@ -557,6 +587,11 @@ export class Designer implements OnInit, OnDestroy {
     }
     if (piece.type === "icon")
       return words || piece.icon.split(":")[1].replaceAll("-", " ");
+    if (piece.type === "ui") {
+      const { component } = piece;
+      const [name] = isComponent(component) ? uiTexts[component] : [component];
+      return words ? name + " “" + words + "”" : name;
+    }
     const figure = piece.type === "shape" && figureOf(piece.figure);
     const name = figure
       ? label(figure.name)
@@ -571,14 +606,15 @@ export class Designer implements OnInit, OnDestroy {
 
   // Tools
   use(choice: Choice) {
-    const image = choice === "image";
-    const tool = image ? "select" : choice;
-    const same = image
-      ? this.library() === "image"
-      : this.editor.tool === tool && this.library() !== "image";
+    const shelf = isShelf(choice);
+    const tool = shelf ? "select" : choice;
+    const { library } = this;
+    const same = shelf
+      ? library() === choice
+      : this.editor.tool === tool && !shelves.some((x) => x === library());
     this.panel.set(!same || !this.panel());
-    const kept = choice === "icon" || choice === "image" ? choice : null;
-    this.library.set(this.panel() ? kept : null);
+    const stays = shelf || choice === "icon";
+    library.set(stays && this.panel() ? choice : null);
     this.menu.set(null);
     this.message.set("");
     this.editor.use(tool);
@@ -619,7 +655,7 @@ export class Designer implements OnInit, OnDestroy {
     this.editor.insert("icon", point);
   }
   dragged(event: DragEvent) {
-    const known = [partType, imageType, "Files", "text/uri-list"];
+    const known = [partType, imageType, uiType, "Files", "text/uri-list"];
     if (!known.some((x) => event.dataTransfer?.types.includes(x))) return;
     event.preventDefault();
     event.dataTransfer!.dropEffect = "copy";
@@ -635,9 +671,22 @@ export class Designer implements OnInit, OnDestroy {
     if (part) return this.insertPart(JSON.parse(part), point);
     const asset = data.getData(imageType);
     if (asset) return void this.addImages([asset], point);
+    const component = data.getData(uiType);
+    if (component) return this.addComponent(component, point);
     if (data.files.length) return void this.addFiles([...data.files], point);
     const [address] = data.getData("text/uri-list").split("\n");
     if (address) void this.addAddress(address.trim(), point);
+  }
+
+  /** Whether a button of the tools is pressed. */
+  active(choice: Choice) {
+    return (isShelf(choice) ? this.options() : this.ui().tool) === choice;
+  }
+  addComponent(id: string, point?: { x: number; y: number }) {
+    if (!isComponent(id)) return;
+    const { width, height } = components[id];
+    const [, text] = uiTexts[id];
+    this.editor.addComponent({ component: id, text, width, height }, point);
   }
 
   // Images
@@ -1121,13 +1170,15 @@ export class Designer implements OnInit, OnDestroy {
         "font" in x ? { ...x, text: scene.geometry(x.id).text.join(" ") } : [],
       ),
     );
+    // The words of components come with their styles.
+    const styles = pieces.some((x) => x.type === "ui") ? await uiStyles() : "";
     const write = (density: number) =>
       new TextEncoder().encode(
         toSvg(
           { pieces, format, region },
           title,
           (id) => scene.geometry(id),
-          rules,
+          rules + styles,
           embed(density),
         ),
       );

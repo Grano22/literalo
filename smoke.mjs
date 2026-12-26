@@ -3,6 +3,7 @@ import { checkBoard } from "./board-smoke.mjs";
 import { checkArchitecture } from "./architecture-smoke.mjs";
 import {
   checkArranging,
+  checkComponents,
   checkDrawing,
   checkIcons,
   checkImages,
@@ -350,6 +351,7 @@ try {
     await checkNotes(p, shot);
     await checkIcons(p, shot);
     await checkImages(p, shot);
+    await checkComponents(p, shot);
     await checkArchitecture(p, shot);
     await click("Discussions");
     await create("+ New Discussion", "Ideas");
