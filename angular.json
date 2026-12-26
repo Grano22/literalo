@@ -20,7 +20,8 @@
               "features/workspace/web/owner-picker.css",
               "features/workspace/web/projects/portfolio.css",
               "features/workspace/web/features/feature.css",
-              "features/workspace/web/board.css"
+              "features/workspace/web/board.css",
+              "features/workspace/web/tickets/ticket.css"
             ],
             "optimization": {
               "styles": { "inlineCritical": false },

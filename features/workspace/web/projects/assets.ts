@@ -7,6 +7,7 @@ import {
   type AssetKey,
   type Attachment,
 } from "../../../../packages/shared";
+import { readAttachment } from "../read-file";
 import { label, spoken } from "../labels";
 
 @Component({
@@ -189,18 +190,7 @@ export class Assets {
     this.loading.emit(true);
     this.error.set("");
     try {
-      const next = await Promise.all(
-        files.map(async (file) => ({
-          name: file.name,
-          type: file.type as Attachment["type"],
-          content: await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result).split(",")[1]);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-          }),
-        })),
-      );
+      const next = await Promise.all(files.map(readAttachment));
       this.changed.emit([...existing, ...next]);
     } catch {
       this.error.set($localize`Could not read the selected files.`);

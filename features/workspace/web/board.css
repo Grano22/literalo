@@ -95,3 +95,7 @@ lit-copy {
 article:not(.board article) select + .feature-link {
   margin-left: 8px;
 }
+/* Long names wrap beside the button instead of below it. */
+article > .edit + h2 {
+  display: flow-root;
+}

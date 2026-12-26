@@ -108,7 +108,7 @@
   <main [hidden]="account.screen() === 'preferences'">
     <p role="alert">{{ store.error() }}</p>
     @if (ready()) {
-      @let open = page === 2 ? feature : undefined;
+      @let open = openRecord;
       <div class="heading">
         <div>
           <small>
@@ -201,6 +201,13 @@
         @if (project; as current) {
           <lit-portfolio [project]="current" (deleted)="removed($event)" />
         }
+      } @else if (open?.kind === "Ticket") {
+        <lit-ticket
+          [ticket]="open"
+          (back)="go(3)"
+          (openFeature)="openFeature($event)"
+          (openDiscussion)="openDiscussion($event)"
+        />
       } @else if (open) {
         <lit-feature
           [feature]="open"
@@ -283,12 +290,28 @@
           }
         </small>
       }
-      @if (page !== 0) {
+      @if (page === 3) {
+        <button
+          type="button"
+          class="edit"
+          [attr.aria-label]="spoken.view(x.title)"
+          (click)="openTicket(x.id)"
+          i18n
+        >
+          View
+        </button>
+      } @else if (page !== 0) {
         <button class="edit" (click)="edit(x)" i18n>Edit</button>
       }
       @if (page === 0) {
         <h2>
           <button class="link" (click)="select(x.id)">{{ x.title }} →</button>
+        </h2>
+      } @else if (page === 3) {
+        <h2>
+          <button type="button" class="link" (click)="openTicket(x.id)">
+            {{ x.title }}
+          </button>
         </h2>
       } @else {
         <h2>{{ x.title }}</h2>

@@ -29,3 +29,4 @@
 | [023 Delete a project](023-delete-project.md) | Implemented |
 | [024 Feature page and history](024-feature-page.md) | Implemented |
 | [025 Ticket board: drag and copy](025-ticket-board.md) | Implemented |
+| [026 Ticket page](026-ticket-page.md) | Implemented |

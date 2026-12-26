@@ -56,4 +56,13 @@ export async function checkBoard(p, ticket, shot) {
   assert.equal(await p.locator(".over, .dragged").count(), 0);
   await p.getByRole("button", { name: "Undo move" }).click();
   await p.getByText("Draft · 2").waitFor();
+
+  // The name drags too, although a click on it opens the ticket.
+  await ticket
+    .locator("h2 button")
+    .dragTo(section(/^In Study/), { targetPosition: { x: 60, y: 90 } });
+  await p.getByText("Moved Ideas to In Study").waitFor();
+  assert.equal(await p.locator("lit-ticket").count(), 0);
+  await p.getByRole("button", { name: "Undo move" }).click();
+  await p.getByText("Draft · 2").waitFor();
 }

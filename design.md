@@ -98,6 +98,10 @@ All also all filters
 
 Accessible from the top menu. It's a dashboards of boards, can be Kanban board with ticket list. Tickets are dragged between statuses. Their fields can be selected and copied.
 
+#### Ticket page
+
+A track of all stages with the next step as a button, the texts of the ticket, its details beside them, and comments of people and agents. Everything is edited in its place.
+
 #### Ticket statuses
 
 * Archived (No longer point of interest, but let's keep the data for future),

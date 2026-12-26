@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+/** A ticket moves through its stages, is edited and discussed on its page. */
+export async function checkTicket(p, shot) {
+  const page = p.locator("lit-ticket");
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const field = (name) => page.getByRole("textbox", { name, exact: true });
+  const current = page.locator(".stages [aria-current=step]");
+  const stage = async (name) => {
+    for (let i = 0; (await current.innerText()).trim() !== name; i++) {
+      assert.ok(i < 60, "the stage should be " + name);
+      await p.waitForTimeout(50);
+    }
+  };
+  assert.ok(
+    await page
+      .getByRole("button", { name: "← All tickets" })
+      .evaluate((e) => e === document.activeElement),
+  );
+  await stage("Draft");
+  await click("Next: In Study");
+  await stage("In Study");
+  await click("Developing");
+  await stage("Developing");
+  assert.equal(await page.locator(".stages .done").count(), 3);
+  await click("Archive");
+  await page.getByRole("heading", { name: "Archived" }).waitFor();
+  assert.equal(await current.count(), 0);
+  await click("Reopen as Draft");
+  await stage("Draft");
+
+  await field("Plan").fill("Keep a queue\nMerge by field");
+  await field("Plan").blur();
+  await p.getByText("Saved · Plan").waitFor();
+  await page.getByRole("button", { name: "Copy Plan" }).waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "Copy Usage" }).count(),
+    0,
+  );
+
+  // A failed comment keeps its text, and a repeated one is added once.
+  const comment = page.getByLabel("Add a comment");
+  await comment.fill("Tested on a train");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "trace.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("trace"),
+  });
+  await p.route("**/rpc/save", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await click("Comment");
+  await page.getByText(/Could not confirm save/).waitFor();
+  assert.equal(await comment.inputValue(), "Tested on a train");
+  await p.unroute("**/rpc/save");
+  await click("Comment");
+  await page.getByRole("button", { name: "Download trace.txt" }).waitFor();
+  assert.equal(await comment.inputValue(), "");
+  assert.equal(await page.locator(".comments li").count(), 1);
+  await page.locator(".comments").getByText("Administrator").waitFor();
+  await shot("ticket");
+  for (const width of [375, 1280]) {
+    await p.setViewportSize({ width, height: 800 });
+    assert.ok(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "the page fits " + width,
+    );
+  }
+  await click("← All tickets");
+  await p.locator(".board").waitFor();
+  await p
+    .getByRole("button", { name: "View Offline queue", exact: true })
+    .click();
+  await stage("Draft");
+}

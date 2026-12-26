@@ -138,7 +138,7 @@ export async function workspace(
     )
       return false;
     const inside = new Set([remove]);
-    // Twice, because comments are inside discussions.
+    // Twice, because comments are inside discussions and tickets.
     for (let depth = 0; depth < 2; depth++)
       for (const row of rows)
         if (row.parent && inside.has(row.parent)) inside.add(row.id);
@@ -276,7 +276,9 @@ export async function workspace(
           : x.revision === 0) &&
         !parent?.deleted &&
         (x.kind === "Project" ||
-          parent?.kind === (x.kind === "Comment" ? "Discussion" : "Project")) &&
+          (x.kind === "Comment"
+            ? parent?.kind === "Discussion" || parent?.kind === "Ticket"
+            : parent?.kind === "Project")) &&
         (!x.data.Feature ||
           (feature?.kind === "Feature" && feature.parent === x.parent)) &&
         (!x.source ||

@@ -1,0 +1,209 @@
+@let item = ticket();
+<button type="button" #top class="back-link" (click)="back.emit()" i18n>
+  ← All tickets
+</button>
+<section class="hero ticket-hero">
+  <div class="hero-text">
+    <div class="ticket-id">
+      <code>#{{ item.id.slice(0, 8) }}</code>
+      <lit-copy name="ID" i18n-name [value]="item.id" />
+      @if (feature(); as parent) {
+        <button
+          type="button"
+          class="feature-link"
+          (click)="openFeature.emit(parent.id)"
+        >
+          <ng-container i18n>Feature · {{ parent.title }}</ng-container>
+        </button>
+      }
+    </div>
+    <lit-inline
+      class="hero-title"
+      name="Name"
+      i18n-name
+      [bare]="true"
+      [required]="true"
+      [limit]="2000"
+      [value]="item.title"
+      [hint]="nameHint"
+      [save]="edits.saveTitle"
+    />
+  </div>
+</section>
+<section class="panel track">
+  <div class="panel-head">
+    <h2>
+      @if (stage() < 0) {
+        <ng-container i18n>Archived</ng-container>
+      } @else {
+        <ng-container i18n
+          >Stage {{ stage() + 1 }} of {{ stages.length }}</ng-container
+        >
+      }
+    </h2>
+    <div class="flex flex-wrap gap-2">
+      @if (stage() >= 0) {
+        <button
+          type="button"
+          class="soft"
+          (click)="edits.set('Status', 'Archived')"
+          i18n
+        >
+          Archive
+        </button>
+      }
+      @if (next(); as status) {
+        <button
+          type="button"
+          class="primary"
+          (click)="edits.set('Status', status)"
+        >
+          @if (stage() < 0) {
+            <ng-container i18n>Reopen as {{ label(status) }}</ng-container>
+          } @else {
+            <ng-container i18n>Next: {{ label(status) }}</ng-container>
+          }
+        </button>
+      }
+    </div>
+  </div>
+  <ol class="stages" [attr.aria-label]="label('Status')">
+    @for (status of stages; track status; let i = $index) {
+      <li>
+        <button
+          type="button"
+          [class.done]="i < stage()"
+          [attr.aria-current]="i === stage() ? 'step' : null"
+          (click)="edits.set('Status', status)"
+        >
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path [attr.d]="optionIcon(status, i)" />
+          </svg>
+          {{ label(status) }}
+          @if (i < stage()) {
+            <span class="sr-only" i18n>done</span>
+          }
+        </button>
+      </li>
+    }
+  </ol>
+</section>
+<div class="portfolio">
+  <div class="portfolio-main">
+    <section class="panel">
+      <h2 i18n>Brief</h2>
+      @for (field of brief; track field) {
+        <div class="ticket-text">
+          <lit-inline
+            [name]="label(field)"
+            [long]="true"
+            [value]="item.data[field]"
+            [hint]="examples[field]"
+            [save]="edits.save[field]"
+          />
+          @if (item.data[field]; as text) {
+            <lit-copy [name]="label(field)" [value]="text" />
+          }
+        </div>
+      }
+    </section>
+    <section class="panel">
+      <h2 i18n>Limits and choices</h2>
+      @for (field of limits; track field) {
+        <div class="ticket-text">
+          <lit-inline
+            [name]="label(field)"
+            [long]="true"
+            [value]="item.data[field]"
+            [hint]="examples[field]"
+            [save]="edits.save[field]"
+          />
+          @if (item.data[field]; as text) {
+            <lit-copy [name]="label(field)" [value]="text" />
+          }
+        </div>
+      }
+    </section>
+    <section class="panel">
+      <h2 i18n>Comments</h2>
+      <lit-comments [parent]="item.id" />
+    </section>
+  </div>
+  <aside class="portfolio-side" aria-label="Ticket details" i18n-aria-label>
+    <section class="panel history">
+      <h2 i18n>Details</h2>
+      <label class="ticket-feature"
+        >{{ label("Feature") }}
+        <select
+          class="form-select"
+          [attr.aria-label]="label('Feature')"
+          (change)="edits.set('Feature', $any($event.target).value)"
+        >
+          <option value="" [selected]="!item.data['Feature']" i18n>
+            Not connected
+          </option>
+          @for (option of features(); track option.id) {
+            <option
+              [value]="option.id"
+              [selected]="option.id === item.data['Feature']"
+            >
+              {{ option.title }}
+            </option>
+          }
+        </select>
+      </label>
+      <lit-inline
+        [name]="label('Readiness')"
+        [options]="choices['Readiness']"
+        [value]="item.data['Readiness']"
+        [save]="edits.save['Readiness']"
+      />
+      <lit-inline
+        [name]="label('Shipped')"
+        [value]="item.data['Shipped']"
+        [hint]="examples['Shipped']"
+        [save]="edits.save['Shipped']"
+      />
+      @if (discussion(); as source) {
+        <div class="ticket-source">
+          <span i18n>From discussion</span>
+          <button
+            type="button"
+            class="feature-link"
+            (click)="openDiscussion.emit(source.id)"
+          >
+            {{ source.title }}
+          </button>
+        </div>
+      }
+      <div class="details-foot">
+        @if (item.createdBy) {
+          <p i18n>Created by {{ item.createdBy.name }}</p>
+        }
+        @if (item.changedBy) {
+          <p i18n>Last changed by {{ item.changedBy.name }}</p>
+        }
+        @if (item.storage) {
+          <p>
+            @if (item.storage === "both") {
+              <ng-container i18n>◉ Internal and external</ng-container>
+            } @else {
+              <ng-container i18n>● Internal</ng-container>
+            }
+          </p>
+        }
+      </div>
+    </section>
+  </aside>
+</div>
+<lit-notice [edits]="edits" />

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { checkTicket } from "./ticket-smoke.mjs";
 /** A feature is read, edited, changed and connected on its own page. */
 export async function checkFeature(p, shot) {
   const page = p.locator("lit-feature");
@@ -125,7 +126,8 @@ export async function checkFeature(p, shot) {
   await page.getByLabel("Ticket to connect").selectOption("Offline queue");
   await click("Connect");
   await click("Offline queue");
-  const ticket = p.locator("article").filter({ hasText: "Offline queue" });
+  await checkTicket(p, shot);
+  const ticket = p.locator("lit-ticket");
   await ticket.getByRole("button", { name: "Feature · Sync" }).click();
   await page.getByText("0 of 1 tickets done").waitFor();
   await shot("feature");

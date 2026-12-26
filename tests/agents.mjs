@@ -565,7 +565,23 @@ try {
     });
   assert.match(await attach("Cart"), /ID of a feature in the same project/);
   assert.match(await attach(randomUUID()), /Feature belong to the same/);
-  assert.match(await attach(cart.id), /"saved"/);
+  const answer = await attach(cart.id);
+  assert.match(answer, /"saved"/);
+  const remark = {
+    ...project("Shipped to everyone"),
+    kind: "Comment",
+    parent: JSON.parse(answer).id,
+  };
+  assert.equal(await boss.save(remark), "saved");
+  assert.equal(
+    await boss.save({ ...remark, id: randomUUID(), parent: cart.id }),
+    "conflict",
+    "features have no comments",
+  );
+  assert.match(
+    await use("save_comment", { requestKey: randomUUID(), record: remark }),
+    /no write permission for Comment/,
+  );
   console.log("Agents record changes of features and connect tickets");
 
   // Deleting needs the exact name, and for agents its own permission.

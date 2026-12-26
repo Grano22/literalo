@@ -1,0 +1,67 @@
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from "@angular/core";
+import { choices, statuses, type Item } from "../../../../packages/shared";
+import { Comments } from "../comments";
+import { Copy } from "../copy";
+import { examples, optionIcon } from "../editor";
+import { Inline } from "../inline";
+import { label, nameHints } from "../labels";
+import { NoticeBar, RecordEdits } from "../record-edits";
+import { Workspace } from "../workspace";
+
+/** One page for a ticket: its stage, texts, details and comments. */
+@Component({
+  selector: "lit-ticket",
+  imports: [Comments, Copy, Inline, NoticeBar],
+  templateUrl: "./ticket.html",
+})
+export class TicketPage {
+  store = inject(Workspace);
+  ticket = input.required<Item>();
+  back = output();
+  openFeature = output<string>();
+  openDiscussion = output<string>();
+  edits = new RecordEdits(this.store, () => this.ticket());
+  label = label;
+  choices = choices;
+  examples = examples;
+  optionIcon = optionIcon;
+  nameHint = nameHints.Ticket;
+  brief = ["Comprehensive description", "Acceptance criteria", "Plan"];
+  limits = ["Usage", "Platform/Compatibility", "Tradeoffs"];
+  stages = statuses.filter((status) => status !== "Archived");
+  /** The position in the stages, or -1 when the ticket is archived. */
+  stage = computed(() =>
+    this.stages.findIndex((x) => x === this.ticket().data["Status"]),
+  );
+  next = computed(() => this.stages[this.stage() + 1]);
+  private find(id?: string) {
+    return this.store.items().find((item) => item.id === id);
+  }
+  feature = computed(() => this.find(this.ticket().data["Feature"]));
+  discussion = computed(() => this.find(this.ticket().source));
+  features = computed(() =>
+    this.store
+      .items()
+      .filter(
+        ({ kind, parent }) =>
+          kind === "Feature" && parent === this.ticket().parent,
+      ),
+  );
+  private top = viewChild.required<ElementRef<HTMLElement>>("top");
+  constructor() {
+    // The entry that had the focus is gone.
+    afterNextRender(() => {
+      scrollTo(0, 0);
+      this.top().nativeElement.focus({ preventScroll: true });
+    });
+  }
+}

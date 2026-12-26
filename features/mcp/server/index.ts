@@ -41,7 +41,7 @@ const parentHelp = (kind: Kind) =>
   kind === "Project"
     ? "null"
     : kind === "Comment"
-      ? "the ID of its discussion"
+      ? "the ID of its discussion or ticket"
       : "the ID of its project";
 type Reply = import("@modelcontextprotocol/server").CallToolResult;
 /** Models read tool results. Many harnesses hide protocol errors from them. */
@@ -90,7 +90,7 @@ const listInput = z.object({
   cursor: z.string().optional(),
 });
 const workflow =
-  "Projects hold features, tickets and discussions. Discussions hold comments. Tickets can name their feature. After you changed a feature in the code, record it with patch_feature. A result of saved means done, pending means repeat the same call, conflict comes with a reason. Look with the list tools before you create something, create the project first, and tell the user when a permission is missing.";
+  "Projects hold features, tickets and discussions. Discussions and tickets hold comments. Tickets can name their feature. After you changed a feature in the code, record it with patch_feature. A result of saved means done, pending means repeat the same call, conflict comes with a reason. Look with the list tools before you create something, create the project first, and tell the user when a permission is missing.";
 const remember =
   "Note the account ID where you will find it again: in this conversation, in your memory if you have one, or in the agent file of the project (AGENTS.md, CLAUDE.md or similar) if the user agrees. It is not a secret.";
 function offset(cursor?: string) {

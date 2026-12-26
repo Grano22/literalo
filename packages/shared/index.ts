@@ -251,7 +251,7 @@ export const item = z
       context.addIssue({ code: "custom", message, path });
     if ((x.kind === "Project") !== (x.parent === null))
       problem(
-        "Projects need parent null. Comments need the ID of a discussion, other records the ID of a project",
+        "Projects need parent null. Comments need the ID of a discussion or ticket, other records the ID of a project",
         "parent",
       );
     if ((x.assets || x.styleGuide) && x.kind !== "Project")

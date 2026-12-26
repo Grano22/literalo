@@ -55,8 +55,11 @@ export class Copy {
       await navigator.clipboard.writeText(this.value());
       this.state.set("copied");
     } catch {
-      const text = this.host.parentElement?.querySelector(".copy-text");
-      if (text) getSelection()?.selectAllChildren(text);
+      const text = this.host.parentElement?.querySelector(
+        ".copy-text, code, textarea",
+      );
+      if (text instanceof HTMLTextAreaElement) text.select();
+      else if (text) getSelection()?.selectAllChildren(text);
       this.state.set("selected");
     }
     this.timer = window.setTimeout(() => this.state.set(""), 2500);

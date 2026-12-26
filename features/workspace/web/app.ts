@@ -33,6 +33,8 @@ import {
   type AssetKey,
 } from "../../../packages/shared";
 import { Copy } from "./copy";
+import { readAttachment } from "./read-file";
+import { TicketPage } from "./tickets/ticket";
 import { Tags, splitTags } from "./tags";
 import { examples, optionIcon } from "./editor";
 import { NgTemplateOutlet } from "@angular/common";
@@ -72,6 +74,7 @@ import {
     StyleGuideFields,
     Assets,
     Copy,
+    TicketPage,
     Tags,
     FormsModule,
     NgTemplateOutlet,
@@ -142,9 +145,9 @@ export class App {
   get project() {
     return this.store.items().find((x) => x.id === this.selected);
   }
-  /** The feature whose page is open. */
+  /** The feature or ticket whose page is open. */
   opened = "";
-  get feature() {
+  get openRecord() {
     return this.records.find(({ id }) => id === this.opened);
   }
   get features() {
@@ -162,6 +165,10 @@ export class App {
   }
   openTicket(id: string) {
     this.go(3);
+    this.opened = id;
+  }
+  openDiscussion(id: string) {
+    this.go(4);
     this.query = id;
   }
   newTicket(feature: string) {
@@ -292,18 +299,14 @@ export class App {
       return;
     }
     this.problem.set("");
-    const reader = new FileReader();
     this.saving.set(true);
-    reader.onload = () =>
-      (draft.file = {
-        name: file.name,
-        type: file.type as (typeof formats)[number],
-        content: String(reader.result).split(",")[1],
-      });
-    reader.onerror = () =>
+    try {
+      draft.file = await readAttachment(file);
+    } catch {
       this.problem.set($localize`Unable to read the file.`);
-    reader.onloadend = () => this.saving.set(false);
-    reader.readAsDataURL(file);
+    } finally {
+      this.saving.set(false);
+    }
   }
   toggle(option: string) {
     const d = this.draft.data;
@@ -361,7 +364,7 @@ export class App {
   /** Text and controls keep the pointer. The rest of a ticket drags it. */
   grab(event: Event) {
     const inside = (event.target as Element).closest(
-      ".copy-field, button, select, a",
+      ".copy-field, button:not(.link), select, a",
     );
     (event.currentTarget as HTMLElement).draggable =
       this.page === 3 && this.board && !inside;

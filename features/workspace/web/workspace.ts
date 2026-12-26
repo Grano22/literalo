@@ -151,6 +151,32 @@ export class Workspace {
     this.changes = next;
     return next;
   }
+  private created = { record: "", key: "", id: "" };
+  /** Adds a record. Returns an empty text when saved. */
+  async create(
+    record: Pick<Item, "kind" | "parent" | "title" | "data" | "file">,
+  ): Promise<string> {
+    // The same IDs again, so repeating a lost answer adds nothing twice.
+    const text = JSON.stringify(record);
+    if (this.created.record !== text)
+      this.created = {
+        record: text,
+        key: crypto.randomUUID(),
+        id: crypto.randomUUID(),
+      };
+    const { key, id } = this.created;
+    const request = { key, item: { ...record, id, revision: 0 } };
+    try {
+      let result = await client.save(request);
+      if (result === "pending") result = await client.save(request);
+      if (result === "pending") return $localize`Still queued. Retry to check.`;
+      this.created = { record: "", key: "", id: "" };
+      await this.refresh();
+      return result === "saved" ? "" : $localize`This record no longer exists.`;
+    } catch {
+      return $localize`Could not confirm save. Check the fields and connection, then retry.`;
+    }
+  }
   private recorded = { change: "", key: "" };
   /** Gives a feature a new state. Returns an empty text when recorded. */
   async patch(id: string, change: FeaturePatch): Promise<string> {

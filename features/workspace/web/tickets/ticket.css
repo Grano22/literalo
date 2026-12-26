@@ -1,0 +1,137 @@
+lit-ticket {
+  display: block;
+}
+.ticket-hero {
+  padding-block: clamp(14px, 2vw, 22px);
+}
+.ticket-hero .ticket-id {
+  flex-wrap: wrap;
+}
+.track {
+  margin-bottom: 20px;
+}
+/* Segments wrap on narrow screens, so no stage is out of sight. */
+.stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+  gap: 10px 5px;
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+.stages button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-top: 5px solid #d8e2dd;
+  border-radius: 3px 3px 9px 9px;
+  background: transparent;
+  color: #506460;
+  font-size: 13px;
+  padding: 9px 6px 8px;
+  text-align: left;
+}
+.stages button.done {
+  border-top-color: #7fbcab;
+  color: #2b5a50;
+}
+.stages button[aria-current] {
+  border-top-color: #086658;
+  background: #e3f3ed;
+  color: #075b50;
+  font-weight: 700;
+}
+.ticket-text {
+  position: relative;
+  padding: 14px 0 10px;
+}
+.ticket-text + .ticket-text {
+  border-top: 1px solid #e9efec;
+}
+.ticket-text .inline-label {
+  color: #18332f;
+  font-size: 14px;
+  padding-right: 36px;
+}
+.ticket-text lit-copy {
+  position: absolute;
+  top: 9px;
+  right: -8px;
+}
+.ticket-feature,
+.ticket-source {
+  display: block;
+  color: #506460;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ticket-feature .form-select {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.ticket-source {
+  margin-top: 14px;
+}
+.ticket-source .feature-link {
+  display: block;
+  text-align: left;
+}
+.comments {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+  margin: 14px 0 20px;
+  padding: 0;
+}
+.comments li:not(.hint) {
+  display: flex;
+  gap: 12px;
+}
+.comments li > div {
+  min-width: 0;
+}
+.comments b {
+  font-size: 14px;
+}
+.comments p {
+  margin: 2px 0 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.comment-face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #e0e3fb;
+  color: #3a3f8f;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.comment-form .form-textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.comment-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+.comment-tools input {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+}
