@@ -414,6 +414,21 @@
             }
           </section>
         }
+        @case ("table") {
+          <section class="board-options" aria-label="Table" i18n-aria-label>
+            @if (state.table; as table) {
+              <lit-table-panel
+                [table]="table.piece"
+                [colors]="colors()"
+                [fills]="fills()"
+                (change)="tableSession.set($event)"
+                (markdown)="copyMarkdown()"
+              />
+            } @else {
+              <lit-table-create (table)="addTable($event)" />
+            }
+          </section>
+        }
         @case ("icon") {
           <section
             class="board-options"
@@ -648,6 +663,28 @@
               </button>
             }
           }
+          @if (state.table; as table) {
+            @if (table.within) {
+              <lit-table-tools
+                [session]="tableSession"
+                [revision]="table"
+                [open]="menu()"
+                [colors]="colors()"
+                [fills]="fills()"
+                (toggle)="open($event)"
+                (act)="onTable($event)"
+              />
+            } @else {
+              <button
+                type="button"
+                [attr.aria-pressed]="library() === 'table' && panel()"
+                (click)="styleTable()"
+              >
+                <lit-icon name="table" />
+                <ng-container i18n>Table style</ng-container>
+              </button>
+            }
+          }
           @if (state.correctable) {
             <div class="board-menu">
               <button
@@ -851,7 +888,7 @@
               }
             </div>
           }
-          @if (state.bordered) {
+          @if (state.bordered && !state.inner) {
             <div class="board-menu">
               <button
                 type="button"
@@ -958,7 +995,7 @@
               <lit-icon name="end" />
             </button>
           }
-          @if (state.worded) {
+          @if (state.worded && !state.inner) {
             <div class="board-menu">
               <button
                 type="button"
@@ -1253,7 +1290,7 @@
               <lit-icon name="ungroup" />
             </button>
           }
-          @if (state.labelled) {
+          @if (state.labelled && !state.table?.within) {
             <div class="board-menu">
               <button
                 type="button"
@@ -1280,7 +1317,7 @@
               }
             </div>
           }
-          @if (state.labelled || state.mind) {
+          @if (!state.table?.within && (state.labelled || state.mind)) {
             <div class="board-menu">
               <button
                 type="button"
@@ -1304,7 +1341,7 @@
               }
             </div>
           }
-          @if (state.authors.length) {
+          @if (state.authors.length && !state.table?.within) {
             <button
               type="button"
               class="icon-button"
@@ -1318,7 +1355,7 @@
             </button>
           }
           <span class="board-line"></span>
-          @if (!state.mind?.chosen?.length && !state.mind?.part) {
+          @if (!state.inner) {
             <button
               type="button"
               class="icon-button"
@@ -1353,7 +1390,7 @@
           >
             <lit-icon name="copy" />
           </button>
-          @if (!state.mind?.chosen?.length && !state.mind?.part) {
+          @if (!state.inner) {
             <button
               type="button"
               class="icon-button"
@@ -1508,6 +1545,13 @@
                   <dt>{{ x.key }}</dt>
                   <dd>{{ x.name }}</dd>
                 </div>
+              }
+            </dl>
+            <h2 i18n>In a table</h2>
+            <dl>
+              @for (x of tableShortcuts; track x[0]) {
+                <dt>{{ x[0] }}</dt>
+                <dd>{{ x[1] }}</dd>
               }
             </dl>
             <h2 i18n>In a mind map</h2>

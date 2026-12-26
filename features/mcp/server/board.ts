@@ -13,6 +13,11 @@ import {
   treeOf,
   type Tree,
 } from "../../../packages/shared/mind";
+import {
+  markdownRow,
+  textsOf,
+  wordsOfTable,
+} from "../../../packages/shared/table";
 
 // Tells agents what a board means. How it looks stays out, because it costs
 // many letters and says little.
@@ -32,12 +37,13 @@ export function piecesOf(hash: string, bytes: Uint8Array) {
   return pieces;
 }
 
+type Table = Of<"table">;
 export type Question = {
   types?: Piece["type"][];
   query?: string;
   /** Only what lies in this frame. */
   frame?: number;
-  /** Only the topics of this mind map, and only those below a topic. */
+  /** Only the topics of this mind map and those below a topic, or all rows of this table. */
   map?: number;
   topic?: number;
   depth?: number;
@@ -67,6 +73,8 @@ function kindOf(piece: Piece) {
       return "component " + piece.component;
     case "mind":
       return "mind map";
+    case "table":
+      return `table ${piece.rows.length}×${piece.columns.length}`;
     case "pad":
       return "stack of notes";
     default:
@@ -122,7 +130,9 @@ function matches(piece: Piece, query?: string) {
         ]
       : piece.type === "pad"
         ? piece.notes
-        : [];
+        : piece.type === "table"
+          ? wordsOfTable(piece)
+          : [];
   if (piece.type === "link") return has(query, piece.text, kindOf(piece));
   const labels = (piece.labels ?? []).map((x) => x.text);
   const { text, href, author } = piece;
@@ -132,6 +142,42 @@ const found = ({ topics }: Of<"mind">, query: string) =>
   topics.filter(({ text, note, remark, labels, assignee, href }) =>
     has(query, text, note, remark, assignee, href, ...(labels ?? [])),
   );
+/** How many rows are shown until a table is asked for by itself. */
+const fewRows = 20;
+/** The rows with their numbers. A search keeps those that match. */
+function pickRows(table: Table, { map }: Question, query?: string) {
+  const all = table.rows.map((row, i) => ({
+    number: i + 1,
+    section: row.section,
+    texts: textsOf(row, table.columns.length),
+  }));
+  const head = table.head ? all.shift() : undefined;
+  const fits = all.filter(({ texts }) => has(query, ...texts));
+  // The search may have meant the table itself, such as one of its labels.
+  const rows = fits.length ? fits : all;
+  const shown = map === undefined ? rows.slice(0, fewRows) : rows;
+  return { head, rows: shown, more: rows.length - shown.length };
+}
+/** A table as Markdown. Titles between its rows are set apart. */
+function tableRows(table: Table, ask: Question, query?: string) {
+  const { head, rows, more } = pickRows(table, ask, query);
+  const lines = head
+    ? [markdownRow(head.texts), "|" + " --- |".repeat(table.columns.length)]
+    : [];
+  for (const { section, texts } of rows)
+    lines.push(section ? `| — ${line(texts[0])} —` : markdownRow(texts));
+  if (more)
+    lines.push(`(${more} more rows, ask with map ${table.id} to read all)`);
+  return lines;
+}
+function dataOf(table: Table, ask: Question, query?: string) {
+  const { head, rows, more } = pickRows(table, ask, query);
+  return {
+    columns: head?.texts,
+    rows: rows.map((x) => (x.section ? { title: x.texts[0] } : x.texts)),
+    moreRows: more || undefined,
+  };
+}
 /** What to read of a board, in the order in which people read it. */
 function choose(pieces: Piece[], ask: Question) {
   const query = ask.query?.trim().toLowerCase() || undefined;
@@ -185,7 +231,7 @@ function wordsOf(piece: Boxed, reactions?: Map<string, string[]>) {
   const words = [
     `${piece.id}.`,
     kindOf(piece),
-    text ? quoted(text) : "(no text)",
+    ...(piece.type === "table" ? [] : [text ? quoted(text) : "(no text)"]),
   ];
   const labels = (piece.labels ?? []).map((x) => `[${line(x.text)}]`);
   if (piece.type === "card") {
@@ -238,6 +284,7 @@ export function rowsOf(pieces: Piece[], ask: Question): string[] {
   const { query, frames, byId, boxed, links } = choose(pieces, ask);
   if (ask.map !== undefined) {
     const map = byId.get(ask.map);
+    if (map?.type === "table") return tableRows(map, ask, query);
     return map?.type === "mind" ? mindRows(map, ask, query) : [];
   }
   const reactions = reactionsOf(ask.reactions);
@@ -249,6 +296,7 @@ export function rowsOf(pieces: Piece[], ask: Question): string[] {
     if (piece.type === "pad")
       for (const note of piece.notes) if (note) pad("- " + quoted(note));
     if (piece.type === "mind") mindRows(piece, ask, query).forEach(pad);
+    if (piece.type === "table") tableRows(piece, ask, query).forEach(pad);
   };
   const sections = new Map<number | undefined, Boxed[]>();
   for (const piece of boxed) {
@@ -292,6 +340,12 @@ export function objectsOf(pieces: Piece[], ask: Question): object[] {
   const { query, frames, byId, boxed, links } = choose(pieces, ask);
   if (ask.map !== undefined) {
     const map = byId.get(ask.map);
+    if (map?.type === "table")
+      return pickRows(map, ask, query).rows.map(({ number, section, texts }) =>
+        section
+          ? { row: number, title: texts[0] }
+          : { row: number, cells: texts },
+      );
     if (map?.type !== "mind") return [];
     const tree = treeOf(map.topics);
     const branch =
@@ -347,6 +401,7 @@ export function objectsOf(pieces: Piece[], ask: Question): object[] {
       ...(piece.type === "pad" && { notes: piece.notes.filter(Boolean) }),
       ...(piece.type === "image" && { asset: piece.asset }),
       ...(piece.type === "mind" && { topics: piece.topics.length }),
+      ...(piece.type === "table" && dataOf(piece, ask, query)),
       ...(ask.places && {
         x: Math.round(piece.x),
         y: Math.round(piece.y),

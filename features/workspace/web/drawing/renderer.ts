@@ -23,6 +23,9 @@ import {
 import { paintMind } from "./mind/painter";
 import { Pictures } from "./pictures";
 import type { Scene } from "./scene";
+import type { Grips } from "./table/grips";
+import type { Place } from "./table/layout";
+import { paintTable } from "./table/painter";
 import type { Guide } from "./snap";
 import { dashes } from "./markup";
 import { signColor, signPath } from "./svg";
@@ -51,6 +54,8 @@ export type Overlay = {
   /** Topics that are being moved, and where they would go. */
   drop?: { boxes: Box[]; near?: Box; line?: [Point, Point] };
   guides: Guide[];
+  /** The bars at the edges of a table. */
+  grips?: Grips;
   /** The edges of the format, and how much should stay free inside. */
   boundary?: Box & { free?: number };
 };
@@ -85,6 +90,8 @@ export class Renderer {
   editing: number | null = null;
   /** The topic of a map whose words are in that field. */
   topic: () => number | undefined = () => undefined;
+  /** The same for the cell of a table. */
+  cell: () => Place | undefined = () => undefined;
   /** While a map is presented, only these topics are clear. */
   light?: ReadonlySet<number>;
   /** The map that is presented. Nothing else is shown meanwhile. */
@@ -372,6 +379,11 @@ export class Renderer {
       else this.gap(context, piece);
     } else if (piece.type === "mind") {
       this.mind(context, piece, k);
+    } else if (piece.type === "table") {
+      const { x, y, width, height } = this.box;
+      const box = { x: x - piece.x, y: y - piece.y, width, height };
+      const hidden = words ? undefined : this.cell();
+      paintTable(context, piece, box, k, hidden);
     } else if (piece.type === "text") {
       if (words) this.words(context, piece, geometry);
     } else {
@@ -719,6 +731,11 @@ export class Renderer {
       context.beginPath();
       context.roundRect(x, y, box.width * scale, box.height * scale, round);
     };
+    if (over.grips) {
+      context.save();
+      over.grips.paint(context);
+      context.restore();
+    }
     if (over.near) {
       boxed(over.near);
       context.stroke();
@@ -726,6 +743,12 @@ export class Renderer {
     context.lineWidth = 2.5;
     for (const box of over.chosen ?? []) {
       boxed(box);
+      // White beside it, because the color below may be the same.
+      context.save();
+      context.strokeStyle = "white";
+      context.lineWidth = 5;
+      context.stroke();
+      context.restore();
       context.stroke();
     }
     if (over.drop) {

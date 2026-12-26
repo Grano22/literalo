@@ -63,7 +63,7 @@ The server prints its MCP address at startup. Connect your MCP client using Stre
 
 Use `tools/list` and its cursor to discover allowed tools. `find_tool` supports exact and partial names. `create_ticket` defaults to Draft. Use `list_tickets` with `projectId`, `status`, `query`, `filters`, `sort`, `limit` and the returned cursor. The other kinds have equivalent list and get tools, plus save tools for creation and updates. Preserve the same record ID and request key across write retries. An update requires the current revision. Get tools include file bytes only when requested.
 
-Agents with Asset read permission can read boards and mind maps with `get_board_objects`. It returns short text or JSON, page by page, and can be narrowed down to a frame, a type, a search or a branch of a mind map. With Asset write permission they can also react to objects with an emoji through `react_to_board_objects`.
+Agents with Asset read permission can read boards, tables and mind maps with `get_board_objects`. It returns short text or JSON, page by page, and can be narrowed down to a frame, a type, a search or a branch of a mind map. With Asset write permission they can also react to objects with an emoji through `react_to_board_objects`.
 
 Run `npm run test:mcp` against an isolated workspace on port 4396.
 

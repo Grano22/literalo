@@ -24,6 +24,7 @@ import { loadFont } from "./fonts";
 import { inkColor, readable } from "./colors";
 import { footOf, type Mark } from "./marks";
 import { forgetLayout, layoutOf, spotOf } from "./mind/layout";
+import { forgetTable } from "./table/layout";
 import { largest, lineHeight, textWidth, wrap, type Align } from "./text";
 
 export { inkColor, readable };
@@ -59,6 +60,9 @@ const room: Record<string, number> = {
 /** Pictures have their text beside them and keep their proportions. */
 export const isPicture = (piece: Piece): piece is Of<"icon"> | Of<"image"> =>
   piece.type === "icon" || piece.type === "image";
+/** These stay level, so their words can always be read. */
+export const isLevel = (piece: Piece): piece is Of<"mind"> | Of<"table"> =>
+  piece.type === "mind" || piece.type === "table";
 /** How wide the text of a piece may get before it breaks. */
 export function spaceOf(piece: Boxed) {
   if (piece.type === "note" || piece.type === "pad")
@@ -76,7 +80,7 @@ export const strip = 0.14;
 /** Others lay out their text by themselves. */
 export type Lettered = Exclude<
   Boxed,
-  { type: "frame" | "ui" | "card" | "mind" }
+  { type: "frame" | "ui" | "card" | "mind" | "table" }
 >;
 /** Where the lines of a text start, end or have their middle. */
 export function lettersAt(piece: Lettered, geometry: Geometry) {
@@ -123,7 +127,7 @@ const highOf = ({ text, size }: Geometry) =>
   Math.max(1, text.length) * size * lineHeight;
 function build(piece: Boxed): Geometry {
   // Measured again once the font is there.
-  if (piece.type === "mind") {
+  if (piece.type === "mind" || piece.type === "table") {
     if (piece.font)
       for (const bold of [false, true]) void loadFont(piece.font, bold);
   } else if ("font" in piece && piece.font)
@@ -164,6 +168,7 @@ export function geometryOf(piece: Boxed) {
 export function forget(piece: Piece) {
   known.delete(piece);
   if (piece.type === "mind") forgetLayout(piece);
+  if (piece.type === "table") forgetTable(piece);
 }
 /** Moving or turning a piece keeps its geometry, however long its path is. */
 export function shifted<T extends Boxed>(piece: T, x: number, y: number): T {

@@ -1,3 +1,4 @@
+import { wordsOfTable } from "../../../../packages/shared/table";
 import type { Point } from "./path";
 import type { Piece } from "./pieces";
 
@@ -44,7 +45,9 @@ export function wordsIn(piece: Piece) {
         ? piece.notes
         : piece.type === "mind"
           ? piece.topics.map(({ text }) => text)
-          : [];
+          : piece.type === "table"
+            ? wordsOfTable(piece)
+            : [];
   return [piece.text, ...more].filter(Boolean).join("\n").toLowerCase();
 }
 /** The cluster an object belongs to. Empty when it has nothing of the kind. */

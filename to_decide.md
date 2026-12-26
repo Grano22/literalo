@@ -50,3 +50,6 @@
 - Agents need permission to write assets to react. There is no smaller permission for reactions only.
 - An installation with an older version removes reactions from records that it syncs.
 - Older versions of Literalo cannot open boards with ribbons, captions at the top or hidden captions. Hidden captions keep their words in the file, and agents read them.
+- Older versions of Literalo cannot open boards with tables either. Rows and columns have no ID of their own, so agents name a row by its number, and that changes when rows are moved.
+- A strong line of a table is kept with the row or column before it. Moving or sorting that one leaves the line where it is.
+- Copied text with the same number of tabs in every line, or a Markdown table, becomes a table on the board. Before, it became sticky notes or a text.

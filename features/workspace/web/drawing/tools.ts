@@ -17,6 +17,7 @@ import { takeOff } from "./pads";
 import { lifted } from "./peel";
 import {
   fitted,
+  isLevel,
   isPicture,
   meets,
   outerOf,
@@ -31,6 +32,7 @@ import {
 } from "./pieces";
 import { settled } from "./mind/layout";
 import type { Held } from "./mind/session";
+import { sized as enlarged } from "./table/layout";
 import type { Handle } from "./renderer";
 import { Snap } from "./snap";
 
@@ -107,6 +109,7 @@ export function scaled(piece: Piece, fixed: Point, by: number): Piece {
   };
   if (piece.type === "mind")
     return settled({ ...piece, ...box, scale: mapScale(piece, by) });
+  if (piece.type === "table") return enlarged({ ...piece, ...box }, by);
   if ("size" in piece && piece.size)
     return { ...piece, ...box, size: sized(piece.size * by) };
   return { ...piece, ...box };
@@ -135,6 +138,10 @@ function pulled(piece: Boxed, handle: Handle, to: Point, keep: boolean): Boxed {
   if (next.type === "mind") {
     const by = Math.max(width / piece.width, height / piece.height);
     next = settled({ ...next, scale: mapScale(next, by) });
+  }
+  if (next.type === "table") {
+    const by = Math.max(width / piece.width, height / piece.height);
+    next = enlarged(next, by);
   }
   if (next.type === "text")
     next = fitted(
@@ -311,6 +318,13 @@ function select(editor: Editor): Tool {
         // Dragging the dot of a side needs a way, a click does nothing.
         return;
       }
+      const table = editor.table.piece;
+      held = alt ? undefined : editor.table.down(press);
+      if (held) {
+        drag = held.move ? moveBy([table!]) : (held.drag ?? null);
+        click = held.click ?? null;
+        return;
+      }
       const signed = shift || alt ? undefined : editor.signed(point);
       const piece = signed ?? scene.at(point, 8 / view.scale);
       if (piece?.type === "mind" && !piece.locked) {
@@ -331,7 +345,7 @@ function select(editor: Editor): Tool {
             .within(box)
             .filter((x) => !x.locked)
             .filter((x) =>
-              x.type === "frame" || x.type === "mind"
+              x.type === "frame" || isLevel(x)
                 ? holds(box, outerOf(x))
                 : meets(x, scene.geometry(x.id), box) ||
                   holds(box, scene.bounds([x])),
@@ -348,6 +362,8 @@ function select(editor: Editor): Tool {
         click = () => editor.select([piece.id]);
       const moving = editor.pieces.filter((x) => !x.locked);
       if (signed) click = () => editor.follow(signed);
+      else if (table && table === piece)
+        click = () => editor.table.clicked(point);
       if (!moving.length) return;
       if (piece.type === "pad" && !shift && !alt && onSheet(piece, point)) {
         editor.select([piece.id]);

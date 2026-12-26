@@ -30,6 +30,7 @@ import {
 import { mix } from "./colors";
 import { system } from "./fonts";
 import { markupOf } from "./ui";
+import { tableMarkup } from "./table/markup";
 import { dashes, escape, round, wordMarkup as words } from "./markup";
 import { lineHeight } from "./text";
 
@@ -55,8 +56,8 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
   const { width, height, x, y, angle } = piece;
   const [cx, cy] = [width / 2, height / 2];
   const text = () => {
-    if (piece.type === "ui" || piece.type === "card" || piece.type === "mind")
-      return "";
+    if (piece.type === "ui" || piece.type === "card") return "";
+    if (piece.type === "mind" || piece.type === "table") return "";
     if (piece.type === "frame")
       return words(geometry, 0, -14, "#506460", "left");
     const { align, x, middle, color } = lettersAt(piece, geometry);
@@ -87,6 +88,7 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
   if (box)
     body += `<rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.width)}" height="${round(box.height)}" rx="${roundness}" fill="${ribbon}"/>`;
   if (piece.type === "mind") body = mindMarkup(piece, images);
+  if (piece.type === "table") body = tableMarkup(piece);
   if (piece.type === "ui") body = markupOf(piece);
   else if (piece.type === "card") body = markupOf(cardUi(piece));
   else body += text();

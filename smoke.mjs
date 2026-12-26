@@ -8,6 +8,7 @@ import {
   checkComponents,
   checkDrawing,
   checkIcons,
+  checkTables,
   checkImages,
   checkKeys,
   checkNotes,
@@ -352,6 +353,7 @@ try {
     await checkKeys(p);
     await checkNotes(p, shot);
     await checkIcons(p, shot);
+    await checkTables(p, shot);
     await checkImages(p, shot);
     await checkComponents(p, shot);
     await checkCards(p, shot);

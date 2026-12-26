@@ -12,6 +12,9 @@ import {
   removed,
 } from "../features/workspace/web/drawing/mind/change.ts";
 import { mindMarkup } from "../features/workspace/web/drawing/mind/markup.ts";
+import { setCells } from "../features/workspace/web/drawing/table/change.ts";
+import { settled as laid } from "../features/workspace/web/drawing/table/layout.ts";
+import { paintTable } from "../features/workspace/web/drawing/table/painter.ts";
 import { piecesOf, rowsOf } from "../features/mcp/server/board.ts";
 import { toSvg } from "../features/workspace/web/drawing/svg.ts";
 import { geometryOf } from "../features/workspace/web/drawing/pieces.ts";
@@ -103,6 +106,34 @@ within(
 within("4041 topics: ask again for a part", 5, () => {
   rowsOf(piecesOf("file 6", file), { map: 1, query: "number 77" });
 });
+
+let table = laid({
+  ...{ type: "table", id: 1, z: 1, x: 0, y: 0, width: 1, height: 1 },
+  ...{ size: 16, head: true, banded: "odd" },
+  columns: Array.from({ length: 12 }, () => ({ width: 140 })),
+  rows: Array.from({ length: 1000 }, (_, row) => ({
+    cells: Array.from({ length: 12 }, (_, i) => `Cell ${i} of row ${row}`),
+  })),
+});
+within("12,000 cells: a letter", 2, (i) => {
+  const area = { top: 500, bottom: 500, left: 5, right: 5 };
+  const cell = (cell) => ({ ...cell, text: "Words " + i });
+  table = laid(setCells(table, area, cell));
+});
+within(
+  "12,000 cells: a column gets wider",
+  40,
+  (i) => {
+    const [first, ...rest] = table.columns;
+    laid({ ...table, columns: [{ ...first, width: 150 + i }, ...rest] });
+  },
+  7,
+);
+// Only what can be seen is painted, however many rows there are.
+const paper = new Proxy({}, { get: () => () => {}, set: () => true });
+within("12,000 cells: paint what is seen", 3, (i) =>
+  paintTable(paper, table, { x: 0, y: i * 500, width: 1500, height: 900 }, 1),
+);
 
 const scene = new Scene();
 scene.load(

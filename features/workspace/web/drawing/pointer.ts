@@ -96,6 +96,7 @@ export function listen(canvas: HTMLElement, editor: Editor) {
       editor.cancel();
     },
     pointerleave() {
+      editor.table.leave();
       if (!editor.hovered) return;
       editor.hovered = editor.mind.hovered = undefined;
       editor.refresh();

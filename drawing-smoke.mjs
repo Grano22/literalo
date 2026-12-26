@@ -962,6 +962,141 @@ export async function checkIcons(p, shot) {
   await button("Features").click();
 }
 
+/** Fills a table with keys and arranges it with the pointer. */
+export async function checkTables(p, shot) {
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const designer = p.locator("lit-designer");
+  const canvas = designer.getByRole("application", { name: "Drawing area" });
+  const panel = designer.getByRole("region", { name: "Table" });
+  const toolbar = designer.getByRole("toolbar", { name: "Selection" });
+  const act = (name) => toolbar.getByRole("button", { name, exact: true });
+  await button("Project Portfolio").click();
+  await p.getByRole("button", { name: /^View assets/ }).click();
+  await button("Add illustration").click();
+  await canvas.waitFor();
+  const box = await canvas.boundingBox();
+  const [left, top] = [box.x + box.width / 2, box.y + box.height / 2];
+  const read = async () => {
+    const pieces = await p.evaluate(() => {
+      const key = Object.keys(sessionStorage).find((x) =>
+        x.startsWith("literalo-drawing-"),
+      );
+      return JSON.parse(sessionStorage.getItem(key) ?? '{"pieces":[]}').pieces;
+    });
+    return pieces.at(-1);
+  };
+  /** The words of all cells, with a line for each row. */
+  const wordsOf = (table) =>
+    table.rows
+      .map(({ cells }) => cells.map((x) => x.text ?? x).join(","))
+      .join("/");
+  const until = async (what, check) => {
+    let found;
+    for (let i = 0; i < 40; i++) {
+      found = await read();
+      if (found && check(found)) return found;
+      await p.waitForTimeout(50);
+    }
+    throw Error(what + ": " + JSON.stringify(found));
+  };
+  const says = (words) => until(words, (x) => wordsOf(x) === words);
+  const drag = async (from, to) => {
+    await p.mouse.move(...from);
+    await p.mouse.down();
+    await p.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
+    await p.mouse.move(...to, { steps: 3 });
+    await p.mouse.up();
+  };
+
+  // With a size, and then it is filled like a spreadsheet.
+  await canvas.press("d");
+  await panel.getByLabel("Columns").fill("3");
+  await panel.getByLabel("Rows").fill("4");
+  await button("Insert table").click();
+  await designer.getByRole("status").getByText("Row 1, column 1").waitFor();
+  for (const word of ["Name", "Job", "Age", "Ada", "Math", "36", "Lin"]) {
+    await p.keyboard.type(word);
+    await p.keyboard.press("Tab");
+  }
+  await p.keyboard.type("Music");
+  await p.keyboard.press("Enter");
+  await p.keyboard.press("ArrowLeft");
+  await p.keyboard.type("Bo");
+  await p.keyboard.press("Enter");
+  let table = await says("Name,Job,Age/Ada,Math,36/Lin,Music,/Bo,,");
+  await shot("designer-table");
+
+  // Rows and columns are dragged by their bars. The header stays.
+  const high = table.height / 4;
+  let at = (x, y) => [left + table.x + x, top + table.y + y];
+  await drag(at(-12, high * 1.5), at(-12, high * 3.8));
+  await says("Name,Job,Age/Lin,Music,/Bo,,/Ada,Math,36");
+  await drag(at(table.width - 40, -12), at(20, -12));
+  await says("Age,Name,Job/,Lin,Music/,Bo,/36,Ada,Math");
+  // A plus between two bars, and the bars at the end.
+  await p.mouse.click(...at(-12, high * 2));
+  await until("row between", (x) => x.rows.length === 5);
+  await p.mouse.click(...at(table.width + 14, high));
+  table = await until("column at the end", (x) => x.columns.length === 4);
+  await p.mouse.dblclick(...at(table.columns[0].width, high * 1.5));
+  const fits = (x) => x.columns[0].width < table.columns[0].width;
+  table = await until("as wide as its text", fits);
+  const border = table.columns[0].width;
+  await drag(at(border, high * 1.5), at(border + 60, high * 1.5));
+  await until("wider", (x) => x.columns[0].width === border + 60);
+
+  // The menus know rows, columns and cells.
+  await p.mouse.click(...at(border + 90, high * 1.5));
+  await act("Row").click();
+  await act("Strong line below").click();
+  await until("strong line", (x) => x.rows[1].rule);
+  await act("Row").click();
+  await act("Insert a title above").click();
+  await designer.locator("textarea:focus").fill("People");
+  await p.keyboard.press("Enter");
+  await until("title", (x) => x.rows[1].section && x.rows[2].rule);
+  await act("Column").click();
+  await act("Sort A to Z").click();
+  await act("Look").click();
+  await act("Light Pink").click();
+  await act("Bold").click();
+  await until("own look", ({ rows }) =>
+    rows.some(({ cells }) => cells.some((x) => x.bold && x.fill)),
+  );
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Escape");
+  await panel.getByRole("button", { name: "Odd rows", exact: true }).click();
+  await panel.getByRole("button", { name: "Light", exact: true }).click();
+  await until("striped", (x) => x.banded === "odd" && x.headLook === "light");
+  await shot("designer-table-style");
+
+  // Copied cells become a table.
+  await canvas.focus();
+  await p.keyboard.press("Escape");
+  await p.evaluate(() => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", "City\tPeople\nOslo\t700000");
+    const event = { clipboardData, bubbles: true, cancelable: true };
+    document.activeElement.dispatchEvent(new ClipboardEvent("paste", event));
+  });
+  await says("City,People/Oslo,700000");
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Delete");
+  await until("removed", (x) => x.rows[0].cells[0] === "Age");
+
+  await designer.getByLabel("Name", { exact: true }).fill("Team");
+  await button("Save illustration").click();
+  await p.getByText("Saved Team.").waitFor();
+  const card = p.locator(".asset-card").filter({ hasText: "Team" });
+  const svg = await card.locator("img").evaluate(async (img) => {
+    await img.decode();
+    return (await fetch(img.src)).text();
+  });
+  assert.match(svg, />People</);
+  await shot("table-saved");
+  await button("Features").click();
+}
+
 /** Brings pictures onto the board in every way, and keeps them in the file. */
 export async function checkImages(p, shot) {
   const button = (name) => p.getByRole("button", { name, exact: true });

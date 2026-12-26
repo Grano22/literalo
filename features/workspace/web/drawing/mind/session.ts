@@ -64,6 +64,8 @@ export type Held = {
   click?: () => void;
   up?: () => void;
   stop?: () => void;
+  /** The whole piece is moved. */
+  move?: true;
 };
 const topicList = z
   .array(topicSchema(z.string().max(2000).refine(isAddress)))
@@ -781,6 +783,7 @@ export class MindSession {
       const box = { x: x + dx + words.x, y: y + dy + words.y };
       return {
         ...place({ ...box, width: words.width, height: high }),
+        part: "topic" + writing.id,
         text: topic.text,
         align: words.align,
         color: style.color,
@@ -799,6 +802,7 @@ export class MindSession {
       : { x: (at?.x ?? 0) - wide / 2, y: (at?.y ?? 0) - 9 };
     return {
       ...place({ ...box, width: wide, height: 18 }),
+      part: writing.type + writing.id,
       text,
       align: (area ? "left" : "center") as Align,
       color: "#17302a",

@@ -233,6 +233,33 @@ try {
       }),
     { done: () => outline.waitFor(), once: true },
   );
+
+  // A table with 1000 rows and 12 columns.
+  const cells = Array.from({ length: 1000 }, (_, row) =>
+    Array.from({ length: 12 }, (_, i) => `Cell ${i} of ${row}`).join("\t"),
+  );
+  await p.evaluate(
+    (text) => navigator.clipboard.writeText(text),
+    cells.join("\n"),
+  );
+  const status = p.locator("lit-designer").getByRole("status");
+  await canvas.focus();
+  for (let i = 0; i < 3; i++) await p.keyboard.press("Escape");
+  await step("Paste 12,000 cells", longest, press("ControlOrMeta+v"), {
+    done: async () => {
+      await status.getByText("Row 1, column 1: Cell 0 of 0").waitFor();
+      await painted();
+    },
+    once: true,
+  });
+  await step("Go to another cell", 5, press("ArrowDown"));
+  await step("Write a letter in a cell", 8, (i) =>
+    p.keyboard.type("abcdef"[i]),
+  );
+  await step("Leave the cell", longest, press("Enter"), { once: true });
+  await step("Move a row", 12, press("Alt+ArrowDown"));
+  await step("Add a row", 12, press("ControlOrMeta+Enter"));
+  await step("Undo in a table", 12, press("ControlOrMeta+z"));
   const slow = results.filter(
     ({ work, limit, block }) =>
       (work < Infinity && work > limit) || block > longest * factor,

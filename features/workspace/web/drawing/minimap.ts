@@ -1,3 +1,4 @@
+import { tintOf } from "./table/look";
 import type { Editor } from "./editor";
 import { layoutOf } from "./mind/layout";
 import { boundsOf, cornersOf, type Point } from "./path";
@@ -77,6 +78,13 @@ export class Minimap {
             node.height * by,
           );
         }
+        continue;
+      }
+      if (piece.type === "table") {
+        context.fillStyle = "#dce9e5";
+        context.fillRect(x, y, width, height);
+        context.fillStyle = tintOf(piece);
+        context.fillRect(x, y, width, height / piece.rows.length);
         continue;
       }
       // White would not be seen on the white map.

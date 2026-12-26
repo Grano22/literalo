@@ -501,10 +501,67 @@ lit-cluster-fields form {
   gap: 10px;
 }
 lit-caption-fields,
+lit-table-create,
+lit-table-panel,
 lit-emoji-fields,
 lit-emoji-fields form {
   display: grid;
   gap: 8px;
+}
+lit-table-tools {
+  display: contents;
+}
+.table-menu {
+  gap: 2px;
+}
+.board-context .table-menu button {
+  justify-content: flex-start;
+}
+.size-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+}
+.size-grid button {
+  aspect-ratio: 1;
+  min-height: 0;
+  border: 1px solid #bccdc7;
+  border-radius: 4px;
+  background: white;
+  padding: 0;
+}
+.size-grid button.on {
+  border-color: #0f968b;
+  background: #cfe9e3;
+}
+.size-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.size-fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.size-fields .form-input,
+lit-table-create .form-textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  font-size: 14px;
+  padding-block: 7px;
+}
+.size-fields button {
+  grid-column: 1 / -1;
+}
+:is(lit-table-create, lit-table-panel) h2 {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.table-checks {
+  display: grid;
+  gap: 6px;
 }
 .ribbon-colors summary {
   margin-bottom: 8px;
@@ -987,12 +1044,25 @@ lit-card-panel {
 }
 .figure-group summary {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
+.figure-group summary::before {
+  width: 6px;
+  height: 6px;
+  border: solid #506460;
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: rotate(-45deg);
+}
+.figure-group[open] > summary::before {
+  transform: rotate(45deg);
+}
 .figure-group summary span {
+  margin-left: auto;
   color: #506460;
   font-weight: 500;
 }

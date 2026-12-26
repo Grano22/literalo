@@ -29,6 +29,7 @@ import { takeOff } from "./pads";
 import {
   board,
   fitted,
+  isLevel,
   isPicture,
   outerOf,
   shifted,
@@ -46,6 +47,8 @@ import type { MindData } from "../../../../packages/shared/mind";
 import { settled } from "./mind/layout";
 import { MindSession } from "./mind/session";
 import { Renderer, type Handle, type Overlay } from "./renderer";
+import { settled as laid, type Table } from "./table/layout";
+import { TableSession } from "./table/session";
 import { Scene } from "./scene";
 import type { Guide } from "./snap";
 import { forgetWidths, type Align, type Vertical } from "./text";
@@ -99,7 +102,8 @@ const letters = ["size", "font", "bold", "italic", "align"] as const;
 /** Text that lies in a box can also be at its top or bottom. */
 const boxed = [...letters, "vertical"] as const;
 const caption = ["ribbon", "above", "bare"] as const;
-const hasBorder = ({ type }: Piece) => type === "note" || type === "card";
+const hasBorder = ({ type }: Piece) =>
+  type === "note" || type === "card" || type === "table";
 /** Whether a piece can be without something. */
 const optional = (piece: Piece, key: keyof Look) =>
   key === "fill"
@@ -117,6 +121,7 @@ const styled = {
   icon: ["color", "letterColor", ...letters, ...caption],
   image: ["letterColor", ...letters, ...caption],
   ui: ["color", "dark"],
+  table: ["color", "stroke", "dash", "letterColor", ...boxed],
   frame: [],
   mind: [],
   link: ["color", "stroke", "dash", "route", "heads"],
@@ -187,6 +192,7 @@ export class Editor {
     this.renderer.painted = () => this.changed();
     this.renderer.topic = () =>
       this.mind.writing?.type === "topic" ? this.mind.writing.id : undefined;
+    this.renderer.cell = () => this.table.writing;
     this.tools = createTools(this);
     this.unheard = onFont((font) => {
       forgetWidths();
@@ -195,11 +201,19 @@ export class Editor {
       for (const piece of this.scene.all())
         if (piece.type === "mind" && piece.font === font)
           this.scene.adjust(settled(piece, piece));
+        else if (piece.type === "table" && piece.font === font)
+          this.scene.adjust(laid(piece));
     });
   }
   private unheard: () => void;
   /** What is chosen and done inside of a mind map. */
   mind = new MindSession(this);
+  /** The same inside of a table. */
+  table = new TableSession(this);
+  /** What is chosen inside of the one piece that is selected. */
+  get session() {
+    return this.mind.piece ? this.mind : this.table.piece && this.table;
+  }
   stop() {
     clearTimeout(this.timer);
     this.unheard();
@@ -234,6 +248,7 @@ export class Editor {
         if (group && groups.has(group)) found.add(id);
     this.selection = found;
     this.mind.follow();
+    this.table.follow();
     this.refresh();
   };
   toggle(id: number) {
@@ -284,7 +299,7 @@ export class Editor {
   handles(): Handle[] {
     const { pieces, view } = this;
     if (this.tool !== "select" || !pieces.length || this.writing) return [];
-    if (pieces.some((piece) => piece.locked) || this.mind.within) return [];
+    if (pieces.some((piece) => piece.locked) || this.session?.within) return [];
     const [one] = pieces;
     if (pieces.length === 1 && one.type === "link") {
       const [from, to] = this.scene.geometry(one.id).ends!;
@@ -313,7 +328,7 @@ export class Editor {
         const side = !x || !y;
         if (side && pieces.length > 1) continue;
         if (side && one.type === "text" && !x) continue;
-        if (side && (isPicture(one) || one.type === "mind")) continue;
+        if (side && (isPicture(one) || isLevel(one))) continue;
         const way = Math.round((Math.atan2(y, x) * 180) / Math.PI + angle);
         const cursor = cursors[((Math.round(way / 45) % 4) + 4) % 4];
         handles.push({
@@ -326,14 +341,14 @@ export class Editor {
       }
     if (!this.busy) {
       const corner = { kind: "rotate", x: -1, y: 1, cursor: "grab" } as const;
-      // Maps stay level, so their words can always be read.
-      if (pieces.every(({ type }) => type !== "mind"))
+      if (!pieces.some(isLevel))
         handles.push({ ...corner, point: at(-1, 1, 20) });
       if (pieces.length === 1 && one.type !== "frame")
         for (const { x, y } of ways)
           handles.push({
             kind: "link",
-            point: at(x, y, 22),
+            // The bars of a table lie between.
+            point: at(x, y, one.type === "table" ? 40 : 22),
             x,
             y,
             cursor: "crosshair",
@@ -364,6 +379,7 @@ export class Editor {
     const { pieces, selection } = this;
     if (this.renderer.alone) return { outlines: [], handles: [], guides: [] };
     const { mind } = this;
+    const table = this.table.overlay();
     const frame = this.writing || mind.within ? undefined : this.frame();
     const link = pieces.length === 1 && pieces[0].type === "link";
     const hover = this.target ?? (this.busy ? undefined : this.hovered);
@@ -374,9 +390,10 @@ export class Editor {
       handles: this.busy && !link ? [] : this.handles(),
       hover:
         hover && !selection.has(hover.id) && !mind.hovered ? hover : undefined,
-      chosen: this.writing ? [] : mind.outlines(),
+      chosen: this.writing ? [] : [...mind.outlines(), ...table.chosen],
+      grips: this.busy ? undefined : table.grips,
       near: this.busy ? undefined : mind.hovered,
-      drop: mind.drop,
+      drop: mind.drop ?? (table.line && { boxes: [], line: table.line }),
       frame: link ? undefined : frame?.corners,
       outlines:
         pieces.length > 1 && pieces.length < 300
@@ -428,9 +445,17 @@ export class Editor {
     }
     const reaction = tool === "select" && scene.reactionAt(point);
     const handle = reaction ? undefined : this.handleAt(point);
-    const piece = handle ? undefined : scene.at(point, 8 / view.scale);
+    const grip =
+      tool === "select" && !handle && !reaction
+        ? this.table.hover(point)
+        : this.table.leave();
+    const piece = handle || grip ? undefined : scene.at(point, 8 / view.scale);
     this.cursor =
-      tool === "link"
+      grip ??
+      (piece && piece === this.table.piece && this.table.within
+        ? "cell"
+        : undefined) ??
+      (tool === "link"
         ? "crosshair"
         : (handle?.cursor ??
           (reaction || this.signed(point) ? "pointer" : undefined) ??
@@ -438,7 +463,7 @@ export class Editor {
             ? "grab"
             : piece
               ? "move"
-              : "default"));
+              : "default")));
     const { hovered } = this.mind;
     const map = tool === "select" && piece?.type === "mind" ? piece : undefined;
     const cursor = this.mind.hover(map?.locked ? undefined : map, point);
@@ -635,6 +660,7 @@ export class Editor {
       if (piece.type === "icon" && piece.tile && look.color)
         Object.assign(next, { tile: look.color, color: piece.color });
       const changed = next as Piece;
+      if (changed.type === "table") return laid(changed);
       return changed.type === "text" ? fitted(changed) : changed;
     });
     const { style } = this;
@@ -673,7 +699,7 @@ export class Editor {
       }
       if (kind === "note" && fill) style.note = fill;
       if (kind === "shape" && "fill" in look) style.fill = fill;
-      if (kind !== "note" && kind !== "icon" && kind !== "image" && size)
+      if ((kind === "shape" || kind === "text" || kind === "link") && size)
         style.size = size;
     }
     // Neither a new component nor a changed one should look like a stranger.
@@ -828,8 +854,7 @@ export class Editor {
   }
   /** Turns around the middle, without a pointer. Frames stay level. */
   turn(angle: number) {
-    if (this.pieces.some(({ type }) => type === "frame" || type === "mind"))
-      return;
+    if (this.pieces.some((x) => x.type === "frame" || isLevel(x))) return;
     const center = centerOf(this.scene.bounds(this.pieces));
     this.change((piece) => turned(piece, center, angle));
   }
@@ -1031,7 +1056,7 @@ export class Editor {
   /** Puts a label on the selection, or takes it off. */
   mark(label: Label, on: boolean) {
     this.change((piece) => {
-      if (piece.type === "link" || piece.type === "mind") return piece;
+      if (piece.type === "link" || isLevel(piece)) return piece;
       const { labels = [], ...rest } = piece;
       const others = labels.filter(({ text }) => text !== label.text);
       if (on && others.length >= 20) return piece;
@@ -1227,6 +1252,25 @@ export class Editor {
     this.mind.pick([map.topics[0].id]);
     return id;
   }
+  /** Places a table, and chooses its first cell. */
+  addTable(
+    look: Omit<Table, "id" | "z" | "x" | "y" | "width" | "height" | "type">,
+    point?: Point,
+  ) {
+    const id = this.scene.nextId();
+    const table = laid({
+      ...look,
+      ...{ type: "table", id, z: this.scene.above() },
+      ...{ x: 0, y: 0, width: 1, height: 1 },
+    } as Table);
+    const { width, height } = table;
+    const { x, y } = point
+      ? { x: point.x - width / 2, y: point.y - height / 2 }
+      : this.free(width, height);
+    this.put([laid({ ...table, x: round(x, 1), y: round(y, 1) })]);
+    this.table.pickCell({ row: 0, column: 0 });
+    return id;
+  }
   /** Places pictures in a row, around a point if there is one. */
   addImages(
     images: { asset: string; width: number; height: number }[],
@@ -1283,6 +1327,7 @@ export class Editor {
     const piece = this.scene.get(id);
     if (!piece || piece.locked) return;
     if (piece.type === "mind") return void this.mind.open(piece, point);
+    if (piece.type === "table") return void this.table.open(piece, point);
     this.select([id]);
     if (piece.type === "card") {
       this.scene.settle();
@@ -1302,6 +1347,7 @@ export class Editor {
     const piece = this.scene.get(this.writing);
     if (!piece) return;
     if (piece.type === "mind") return this.mind.type(text);
+    if (piece.type === "table") return this.table.type(text);
     const next = { ...piece, text: text.slice(0, 5000) } as Piece;
     if (!text && next.type !== "text") delete next.text;
     this.scene.live([next.type === "text" ? fitted(next) : next]);
@@ -1311,6 +1357,7 @@ export class Editor {
     this.writing = this.renderer.editing = null;
     if (!piece) return;
     if (piece.type === "mind") this.mind.wrote();
+    if (piece.type === "table") this.table.wrote();
     if (piece.type === "text" && !piece.text.trim())
       this.scene.live([], [piece.id]);
     else this.scene.repaint(piece.id);

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { mindFields } from "./mind";
+import { tableFields } from "./table";
 
 // What a board holds, for the page that draws it and for agents that read it.
 
@@ -206,6 +207,17 @@ const piece = z.discriminatedUnion("type", [
     ...mindFields(z.string().max(2000).refine(isAddress)),
     type: z.literal("mind"),
     text: z.undefined().optional(),
+  }),
+  z.strictObject({
+    ...box,
+    ...border,
+    ...tableFields,
+    type: z.literal("table"),
+    text: z.undefined().optional(),
+    size,
+    ...letters,
+    letterColor,
+    vertical,
   }),
   z.strictObject({
     ...box,

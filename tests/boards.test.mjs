@@ -132,6 +132,47 @@ describe("boards for agents", () => {
       },
     ]);
   });
+  test("tables are read as rows, large ones only in part", () => {
+    const rows = [
+      { cells: ["Name", { text: "Cost", bold: true }] },
+      { cells: ["Now"], section: true },
+      { cells: [{ text: "a | b", fill: "#fff1a1" }] },
+      ...Array.from({ length: 30 }, (_, i) => ({
+        cells: ["Row " + i, "" + i],
+      })),
+    ];
+    const table = {
+      ...{ type: "table", id: 1, z: 1, x: 0, y: 0, width: 200, height: 900 },
+      ...{ size: 16, head: true, rows },
+      columns: [{ width: 100 }, { width: 100 }],
+    };
+    const read = file([table, note(2, 500, 0, "Beside")], "tables");
+    const all = rowsOf(read, {}).map((x) => x.trim());
+    expect(all.slice(0, 6)).toEqual([
+      "- 1. table 33×2",
+      "| Name | Cost |",
+      "| --- | --- |",
+      "| — Now —",
+      "| a \\| b |  |",
+      "| Row 0 | 0 |",
+    ]);
+    expect(all.at(-2)).toBe("(12 more rows, ask with map 1 to read all)");
+    expect(rowsOf(read, { map: 1 })).toHaveLength(34);
+    expect(rowsOf(read, { map: 1, query: "row 7" })).toEqual([
+      "| Name | Cost |",
+      "| --- | --- |",
+      "| Row 7 | 7 |",
+    ]);
+    // A search finds the table by its cells.
+    expect(rowsOf(read, { query: "row 29" })[0]).toBe("- 1. table 33×2");
+    const [one] = objectsOf(read, { types: ["table"] });
+    expect(one.columns).toEqual(["Name", "Cost"]);
+    expect(one.rows.slice(0, 2)).toEqual([{ title: "Now" }, ["a | b", ""]]);
+    expect(one.moreRows).toBe(12);
+    expect(objectsOf(read, { map: 1 })[1]).toEqual({
+      ...{ row: 3, cells: ["a | b", ""] },
+    });
+  });
   test("gives objects without their looks", () => {
     const objects = objectsOf(board, {});
     expect(objects).toHaveLength(10);
