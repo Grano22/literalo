@@ -16,6 +16,7 @@ export async function workspace(
   isVerifiedUser: (id: string) => boolean,
   settings: SyncSettings,
   formerAdmins: string[],
+  sharesAccounts: () => boolean,
 ) {
   // A separate file prevents old single-user executables from reading member data.
   const database = new Database(join(directory, "workspaces.sqlite"));
@@ -67,15 +68,20 @@ export async function workspace(
   if (importLegacy) database.exec("DETACH DATABASE legacy");
   database
     .transaction(() => {
-      for (const former of formerAdmins)
-        for (const table of ["items", "inbox", "sync_installation"])
-          if (
-            database
-              .query(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
-              )
-              .get(table)
-          )
+      for (const table of [
+        "items",
+        "inbox",
+        "sync_outbox",
+        "sync_installation",
+      ])
+        if (
+          database
+            .query(
+              `SELECT 1 FROM pragma_table_info('${table}') WHERE name='owner'`,
+            )
+            .get()
+        )
+          for (const former of formerAdmins)
             database
               .query(`UPDATE OR IGNORE ${table} SET owner=? WHERE owner=?`)
               .run(adminId, former);
@@ -90,8 +96,9 @@ export async function workspace(
   const sync = workspaceSync(
     database,
     adminId,
-    () => events.dispatchEvent(new Event(adminId)),
+    (owner) => events.dispatchEvent(new Event(owner)),
     settings.active,
+    sharesAccounts,
   );
   const queue = new Queue<string>("inbox", { embedded: true });
   const lookup = (id: string) =>
@@ -174,7 +181,7 @@ export async function workspace(
       .execute();
     return rows.map((r): Item => {
       const record = JSON.parse(r.body);
-      return owner === adminId && sync ? sync.listed(record) : record;
+      return sync ? sync.listed(owner, record) : record;
     });
   }
   async function save(
@@ -239,10 +246,9 @@ export async function workspace(
       return settings.handle(request, projects);
     },
     async attachment(owner: string, id: string, hash: string) {
-      if (owner !== adminId || !sync)
-        return new Response(null, { status: 404 });
+      if (!sync) return new Response(null, { status: 404 });
       try {
-        const bytes = await sync.download(id, hash);
+        const bytes = await sync.download(owner, id, hash);
         return bytes
           ? new Response(Buffer.from(bytes), {
               headers: {

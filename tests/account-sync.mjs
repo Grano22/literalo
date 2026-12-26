@@ -295,6 +295,58 @@ try {
   );
   console.log("Password changes, revocations and removals replicate");
 
+  // Member projects follow the member and never mix with other workspaces.
+  const saveItem = async (client, item) =>
+    (
+      await (
+        await client.post("/rpc/save", { json: { key: randomUUID(), item } })
+      ).json()
+    ).json;
+  const items = async (client) =>
+    (await (await client.post("/rpc/list", {})).json()).json.items;
+  const project = (id, title) => ({
+    id,
+    kind: "Project",
+    parent: null,
+    revision: 0,
+    title,
+    data: {},
+  });
+  const shared = randomUUID();
+  // Changing the password replaced the member's own session too.
+  assert.equal((await eastMember.post("/rpc/list", {})).status, 401);
+  assert.equal(await eastMember.signIn(memberEmail, next), 200);
+  const memberNow = west.client();
+  assert.equal(await memberNow.signIn(memberEmail, next), 200);
+  assert.equal(await saveItem(westAdmin, project(shared, "Admin's")), "saved");
+  assert.equal(await saveItem(memberNow, project(shared, "Member's")), "saved");
+  const titled = async (client, title) =>
+    (await items(client)).some(
+      (item) => item.title === title && item.storage === "both",
+    );
+  await until(() => titled(eastMember, "Member's"), "the member project");
+  await until(() => titled(eastAdmin, "Admin's"), "the administrator project");
+  assert.deepEqual(
+    (await items(eastMember)).map((item) => item.title),
+    ["Member's"],
+  );
+  assert.ok(!(await items(eastAdmin)).some((x) => x.title === "Member's"));
+  const [theirs] = await items(eastMember);
+  assert.equal(
+    await saveItem(eastMember, { ...theirs, title: "Edited in east" }),
+    "saved",
+  );
+  await until(() => titled(memberNow, "Edited in east"), "the member edit");
+  assert.ok(await titled(westAdmin, "Admin's"));
+  assert.equal(
+    postgres(
+      `SELECT count(*) FROM literalo_sync_log WHERE namespace='${namespace}' AND owner IS NOT NULL`,
+    ),
+    "0",
+    "older versions cannot see member records",
+  );
+  console.log("Member projects sync separately from the administrator's");
+
   // A stale offline edit cannot bring a removed passkey back.
   await stop(east);
   assert.equal(
@@ -329,13 +381,13 @@ try {
     db.prepare(`SELECT id FROM "user"`).get(),
   ).id;
   await stop(placeholder);
-  const project = randomUUID();
-  const items = new DatabaseSync(join(home, "workspaces.sqlite"));
-  items.prepare("INSERT INTO items VALUES(?,?,?)").run(
+  const draft = randomUUID();
+  const workspaceDb = new DatabaseSync(join(home, "workspaces.sqlite"));
+  workspaceDb.prepare("INSERT INTO items VALUES(?,?,?)").run(
     oldId,
-    project,
+    draft,
     JSON.stringify({
-      id: project,
+      id: draft,
       kind: "Project",
       parent: null,
       title: "Local draft",
@@ -343,13 +395,13 @@ try {
       revision: 1,
     }),
   );
-  items.close();
+  workspaceDb.close();
   const south = await start("south", 4391);
   assert.equal(south.setup, null, south.errors());
   const southAdmin = south.client();
   assert.equal(await southAdmin.signIn(email, password), 200);
   const list = await (await southAdmin.post("/rpc/list", {})).json();
-  assert.ok(list.json.items.some((item) => item.id === project));
+  assert.ok(list.json.items.some((item) => item.id === draft));
   console.log("An unused placeholder hands over its records");
 
   // Independent administrators are never merged.
@@ -361,6 +413,16 @@ try {
     password: own,
   });
   await stop(before);
+  const outsider = randomUUID();
+  const northDb = new DatabaseSync(join(dir, "north", "workspaces.sqlite"));
+  northDb
+    .prepare("INSERT INTO items VALUES(?,?,?)")
+    .run(
+      "north-member",
+      outsider,
+      JSON.stringify(project(outsider, "Private")),
+    );
+  northDb.close();
   const count = () =>
     postgres(
       `SELECT count(*),max(seq) FROM literalo_accounts WHERE namespace='${namespace}'`,
@@ -375,6 +437,13 @@ try {
   );
   await delay(2500);
   assert.equal(count(), rows);
+  assert.equal(
+    postgres(
+      `SELECT count(*) FROM literalo_sync_log WHERE record_id='${outsider}'`,
+    ),
+    "0",
+    "a refused installation keeps its members' projects",
+  );
   assert.equal(await north.client().signIn(email, password), 401);
   console.log("Installations with different administrators stay separate");
 
@@ -407,6 +476,8 @@ try {
   console.log("Wrong keys, outages at first start and tampering are refused");
 } finally {
   for (const child of children) await stop(child);
-  postgres(`DELETE FROM literalo_accounts WHERE namespace='${namespace}'`);
+  postgres(
+    `DELETE FROM literalo_accounts WHERE namespace='${namespace}'; DELETE FROM literalo_sync_log WHERE namespace LIKE '${namespace}%'`,
+  );
   rmSync(dir, { recursive: true, force: true });
 }

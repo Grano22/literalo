@@ -85,7 +85,7 @@ Add `accountsKey` to the `global` target to sync verified users, passwords, pass
 openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
 ```
 
-A new installation started with this file fetches the external administrator and skips setup, so sign in with the existing password. The database must be reachable for that first start. Later starts work offline. Installations that already have different administrators are not merged. Sessions, email links and OAuth tokens never leave an installation. Member projects are not synced yet.
+A new installation started with this file fetches the external administrator and skips setup, so sign in with the existing password. The database must be reachable for that first start. Later starts work offline. Installations that already have different administrators are not merged. Sessions, email links and OAuth tokens never leave an installation. Projects and attachments of all users sync as well. Unlike accounts, projects are not encrypted in the external database, so anyone who operates it can read them.
 
 ## Administrator settings
 

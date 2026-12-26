@@ -360,6 +360,8 @@ export function accountSync(
     async bootstrap() {
       for (const entry of replicas) conflicts += await entry.pull();
     },
+    /** True once this installation is known to share the administrator. */
+    joined: () => confirmed,
     refuse() {
       if (problem !== "admin")
         console.warn(

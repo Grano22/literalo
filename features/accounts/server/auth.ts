@@ -450,6 +450,7 @@ export async function accounts(
   sync?.start();
   return {
     replicate: sync?.replicate,
+    sharesAccounts: () => !!sync?.joined(),
     formerAdmins: db
       .query<{ id: string }, []>("SELECT id FROM former_admins")
       .all()

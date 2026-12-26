@@ -6,12 +6,18 @@ import { item, maxFileSize, type Item } from "../../../packages/shared";
 
 type Target = ReturnType<typeof connect>;
 type LocalRow = { id: string; body: string };
-type Pending = LocalRow & { key: string; project: string };
-type RemoteRow = { seq: string; op: string; project: string; body: string };
+type Pending = LocalRow & { key: string; project: string; owner: string };
+type RemoteRow = {
+  seq: string;
+  op: string;
+  project: string;
+  owner: string | null;
+  body: string;
+};
 const hash = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
 
-function connect(config: SyncTarget, project?: string) {
+function connect(config: SyncTarget, project?: string, members = false) {
   const sql = new SQL(config.database, {
     max: 2,
     connectionTimeout: 5,
@@ -20,7 +26,8 @@ function connect(config: SyncTarget, project?: string) {
   const s3 = config.s3
     ? new S3Client({ ...config.s3, virtualHostedStyle: false })
     : undefined;
-  const namespace = config.namespace;
+  // A slash is not valid in a configured namespace, so streams cannot collide.
+  const namespace = config.namespace + (members ? "/members" : "");
   const cursorKey = hash(
     Buffer.from(JSON.stringify([config.database, namespace, project])),
   );
@@ -33,26 +40,29 @@ function connect(config: SyncTarget, project?: string) {
       namespace TEXT NOT NULL, op TEXT NOT NULL, project TEXT NOT NULL,
       record_id TEXT NOT NULL, body TEXT NOT NULL, UNIQUE(namespace,op)
     )`;
+    await sql`ALTER TABLE literalo_sync_log ADD COLUMN IF NOT EXISTS owner TEXT`;
     await sql`CREATE INDEX IF NOT EXISTS literalo_sync_stream ON literalo_sync_log(namespace,seq)`;
     await sql`CREATE INDEX IF NOT EXISTS literalo_sync_record ON literalo_sync_log(namespace,record_id,seq DESC)`;
     ready = true;
   }
   async function publish(op: Pending, record: Item) {
+    const owner = members ? op.owner : null;
     await sql.begin(async (tx) => {
       // Serialize journal appends per namespace so a reader never skips an uncommitted sequence.
       await tx`SELECT pg_advisory_xact_lock(hashtext(${namespace}))`;
       const [old] =
-        await tx`SELECT body FROM literalo_sync_log WHERE namespace=${namespace} AND record_id=${record.id} ORDER BY seq DESC LIMIT 1`;
+        await tx`SELECT body FROM literalo_sync_log WHERE namespace=${namespace} AND record_id=${record.id} AND owner IS NOT DISTINCT FROM ${owner} ORDER BY seq DESC LIMIT 1`;
       const revision = old
         ? Math.max(record.revision, JSON.parse(old.body).revision + 1)
         : record.revision;
-      await tx`INSERT INTO literalo_sync_log(namespace,op,project,record_id,body)
-        VALUES(${namespace},${op.key},${op.project},${record.id},${JSON.stringify({ ...record, revision })})
+      await tx`INSERT INTO literalo_sync_log(namespace,op,project,owner,record_id,body)
+        VALUES(${namespace},${op.key},${op.project},${owner},${record.id},${JSON.stringify({ ...record, revision })})
         ON CONFLICT(namespace,op) DO NOTHING`;
     });
   }
   return {
     project,
+    members,
     cursorKey,
     object,
     init,
@@ -60,7 +70,7 @@ function connect(config: SyncTarget, project?: string) {
     changes: (cursor: string) =>
       sql<
         RemoteRow[]
-      >`SELECT seq::text,op,project,body FROM literalo_sync_log WHERE namespace=${namespace} AND seq>${cursor}::bigint ORDER BY seq LIMIT 100`,
+      >`SELECT seq::text,op,project,owner,body FROM literalo_sync_log WHERE namespace=${namespace} AND seq>${cursor}::bigint ORDER BY seq LIMIT 100`,
   };
 }
 function files(record: Item) {
@@ -71,9 +81,10 @@ function files(record: Item) {
 }
 export function workspaceSync(
   db: Database,
-  owner: string,
-  changed: () => void,
+  admin: string,
+  changed: (owner: string) => void,
   config: SyncConfig,
+  sharesAccounts: () => boolean,
 ) {
   const targets = new Map(
     Object.entries(config.projects).map(([id, value]) => [
@@ -83,9 +94,13 @@ export function workspaceSync(
   );
   const global = config.global ? connect(config.global) : undefined;
   if (!global && !targets.size) return;
-  const overrides = JSON.stringify([...targets.keys()]);
-  const targetFor = (project: string): Target | undefined =>
-    targets.get(project) ?? global;
+  // User IDs match between installations only when accounts sync too.
+  const members = config.global?.accountsKey
+    ? connect(config.global, undefined, true)
+    : undefined;
+  const covers = (owner: string) => owner === admin || !!members;
+  const targetFor = (owner: string, project: string): Target | undefined =>
+    owner === admin ? (targets.get(project) ?? global) : members;
   db.exec(`
     CREATE TABLE IF NOT EXISTS sync_outbox(
       key TEXT PRIMARY KEY DEFAULT(lower(hex(randomblob(16)))), id TEXT NOT NULL,project TEXT NOT NULL,body TEXT NOT NULL);
@@ -95,10 +110,22 @@ export function workspaceSync(
     CREATE TABLE IF NOT EXISTS sync_blobs(hash TEXT PRIMARY KEY,bytes BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS sync_installation(id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT NOT NULL,applying INTEGER NOT NULL);
   `);
-  db.query("INSERT OR IGNORE INTO sync_installation VALUES(1,?,0)").run(owner);
+  const column = (table: string, name: string, definition: string) => {
+    if (
+      !db
+        .query(`SELECT 1 FROM pragma_table_info('${table}') WHERE name=?`)
+        .get(name)
+    )
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
+  };
+  column("sync_outbox", "owner", "TEXT NOT NULL DEFAULT ''");
+  column("sync_installation", "members", "INTEGER NOT NULL DEFAULT 0");
+  db.query(
+    "INSERT OR IGNORE INTO sync_installation(id,owner,applying) VALUES(1,?,0)",
+  ).run(admin);
   if (
     db.query<{ owner: string }, []>("SELECT owner FROM sync_installation").get()
-      ?.owner !== owner
+      ?.owner !== admin
   )
     throw Error("Sync storage belongs to another workspace owner");
   const projectExpression = (
@@ -108,30 +135,44 @@ export function workspaceSync(
     WHEN 'Comment' THEN (SELECT json_extract(body,'$.parent') FROM items WHERE owner=${row}.owner AND id=json_extract(${row}.body,'$.parent'))
     ELSE json_extract(${row}.body,'$.parent') END`;
   db.transaction(() => {
+    db.query("UPDATE sync_installation SET members=?").run(Number(!!members));
+    db.query("UPDATE sync_outbox SET owner=? WHERE owner=''").run(admin);
     for (const action of ["INSERT", "UPDATE"]) {
-      db.exec(`CREATE TRIGGER IF NOT EXISTS sync_${action.toLowerCase()} AFTER ${action} ON items
-        WHEN EXISTS(SELECT 1 FROM sync_installation WHERE owner=NEW.owner AND applying=0)
-        BEGIN INSERT INTO sync_outbox(id,project,body) VALUES(NEW.id,${projectExpression("NEW")},NEW.body); END`);
+      const name = "sync_" + action.toLowerCase();
+      db.exec(`DROP TRIGGER IF EXISTS ${name};
+        CREATE TRIGGER ${name} AFTER ${action} ON items
+        WHEN EXISTS(SELECT 1 FROM sync_installation WHERE applying=0 AND (owner=NEW.owner OR members=1))
+        BEGIN INSERT INTO sync_outbox(id,project,owner,body) VALUES(NEW.id,${projectExpression("NEW")},NEW.owner,NEW.body); END`);
     }
-    if (!db.query("SELECT 1 FROM sync_cursor WHERE target='seed'").get()) {
+    const seed = (name: string, scope: string) => {
+      if (db.query("SELECT 1 FROM sync_cursor WHERE target=?").get(name))
+        return;
       db.query(
-        `INSERT INTO sync_outbox(id,project,body) SELECT x.id,${projectExpression("x")},x.body FROM items x WHERE x.owner=? ORDER BY x.rowid`,
-      ).run(owner);
-      db.exec("INSERT INTO sync_cursor VALUES('seed','0')");
-    }
+        `INSERT INTO sync_outbox(id,project,owner,body) SELECT x.id,${projectExpression("x")},x.owner,x.body FROM items x WHERE x.owner${scope}? ORDER BY x.rowid`,
+      ).run(admin);
+      db.query("INSERT INTO sync_cursor VALUES(?,'0')").run(name);
+    };
+    seed("seed", "=");
+    if (members) seed("seed-members", "<>");
   }).immediate();
   const localBlob = db.query<{ bytes: Uint8Array }, [string]>(
     "SELECT bytes FROM sync_blobs WHERE hash=?",
   );
   const cache = db.query("INSERT OR IGNORE INTO sync_blobs VALUES(?,?)");
-  const hasPending = db.query("SELECT 1 FROM sync_outbox WHERE id=? LIMIT 1");
+  const hasPending = db.query(
+    "SELECT 1 FROM sync_outbox WHERE owner=? AND id=? LIMIT 1",
+  );
   const hasRemote = db.query("SELECT 1 FROM sync_confirmed WHERE id=?");
   const current = db.query<LocalRow, [string, string]>(
     "SELECT id,body FROM items WHERE owner=? AND id=?",
   );
-  function listed(record: Item) {
+  const confirmation = (owner: string, id: string) =>
+    owner === admin ? id : owner + ":" + id;
+  function listed(owner: string, record: Item) {
+    if (!covers(owner)) return record;
     record.storage =
-      hasRemote.get(record.id) && !hasPending.get(record.id)
+      hasRemote.get(confirmation(owner, record.id)) &&
+      !hasPending.get(owner, record.id)
         ? "both"
         : "internal";
     for (const file of files(record)) {
@@ -142,7 +183,8 @@ export function workspaceSync(
     }
     return record;
   }
-  async function download(id: string, key: string) {
+  async function download(owner: string, id: string, key: string) {
+    if (!covers(owner)) return;
     const row = current.get(owner, id);
     if (!row) return;
     const record = item.parse(JSON.parse(row.body));
@@ -160,7 +202,7 @@ export function workspaceSync(
           ? item.parse(JSON.parse(parent.body)).parent
           : record.parent;
     if (!project) return;
-    const object = targetFor(project)?.object(key);
+    const object = targetFor(owner, project)?.object(key);
     if (!object) return;
     const size = await object.size;
     if (size < 1 || size > maxFileSize) throw Error("Invalid attachment size");
@@ -168,7 +210,7 @@ export function workspaceSync(
     if (bytes.length > maxFileSize || hash(bytes) !== key)
       throw Error("Attachment checksum mismatch");
     cache.run(key, bytes);
-    changed();
+    changed(owner);
     return bytes;
   }
   async function upload(target: Target, record: Item) {
@@ -197,57 +239,63 @@ export function workspaceSync(
   );
   const mark = db.query("INSERT OR IGNORE INTO sync_confirmed VALUES(?)");
   const apply = db.transaction((target: Target, rows: RemoteRow[]) => {
-    let updated = false;
+    const updated = new Set<string>();
     const label = target.cursorKey;
     db.exec("UPDATE sync_installation SET applying=1");
     for (const row of rows) {
       const record = item.parse(JSON.parse(row.body));
-      if (targetFor(row.project) === target) {
-        if (hasPending.get(record.id)) break;
+      const owner = target.members ? row.owner : admin;
+      if (owner && targetFor(owner, row.project) === target) {
+        if (hasPending.get(owner, record.id)) break;
         delete record.storage;
         put.run(owner, record.id, JSON.stringify(record));
-        mark.run(record.id);
-        updated = true;
+        mark.run(confirmation(owner, record.id));
+        updated.add(owner);
       }
       advance.run(label, row.seq);
     }
     db.exec("UPDATE sync_installation SET applying=0");
     return updated;
   });
+  const all = [...targets.values(), global, members].filter((x) => !!x);
+  const overrides = JSON.stringify([...targets.keys()]);
+  const outbox = (where: string) =>
+    db.query<Pending, string[]>(
+      `SELECT * FROM sync_outbox WHERE ${where} ORDER BY rowid LIMIT 100`,
+    );
+  const forProject = outbox("owner=? AND project=?");
+  const forGlobal = outbox(
+    "owner=? AND project NOT IN (SELECT value FROM json_each(?))",
+  );
+  const forMembers = outbox("owner<>?");
+  function waiting(target: Target) {
+    if (target.members) return forMembers.all(admin);
+    return target.project
+      ? forProject.all(admin, target.project)
+      : forGlobal.all(admin, overrides);
+  }
   let running = false;
   async function cycle() {
     if (running) return;
     running = true;
     try {
-      for (const target of [...targets.values(), ...(global ? [global] : [])]) {
+      for (const target of all) {
+        if (target.members && !sharesAccounts()) continue;
         try {
           await target.init();
-          const pending = target.project
-            ? db
-                .query<Pending, [string]>(
-                  "SELECT * FROM sync_outbox WHERE project=? ORDER BY rowid LIMIT 100",
-                )
-                .all(target.project)
-            : db
-                .query<Pending, [string]>(
-                  "SELECT * FROM sync_outbox WHERE project NOT IN (SELECT value FROM json_each(?)) ORDER BY rowid LIMIT 100",
-                )
-                .all(overrides);
+          const pending = waiting(target);
           for (const op of pending) {
-            if (targetFor(op.project) !== target) continue;
             await target.publish(
               op,
               await upload(target, item.parse(JSON.parse(op.body))),
             );
             db.query("DELETE FROM sync_outbox WHERE key=?").run(op.key);
           }
-          if (
-            apply.immediate(
-              target,
-              await target.changes(cursor.get(target.cursorKey)?.seq ?? "0"),
-            )
-          )
-            changed();
+          for (const owner of apply.immediate(
+            target,
+            await target.changes(cursor.get(target.cursorKey)?.seq ?? "0"),
+          ))
+            changed(owner);
         } catch (error) {
           console.warn(
             "Workspace sync will retry",

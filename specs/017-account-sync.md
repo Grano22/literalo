@@ -26,7 +26,6 @@ Sync accounts through the external database, including passkeys and other sign-i
 
 ## Remaining gaps
 
-- Workspace sync still covers the administrator's projects only. Members can sign in on every installation, but their own projects stay where they were created.
 - The key cannot be rotated in place. Use a new namespace with a new key.
 - Passkeys work on another computer only when the passkey itself is available there, for example through a synced password manager.
 - If the same email registers separately on two installations before they sync, each keeps its own account. Admin settings counts these.

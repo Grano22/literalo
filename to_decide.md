@@ -5,7 +5,8 @@
 - Latest means creation order. Feature versions and ticket references are free text. Short IDs are display hints. Only discussion-to-ticket links use validated IDs.
 - Ticket moves allow any status transition. Undo creates a compensating revision and refuses to overwrite later edits.
 - The first line of server output is the address to open. The launcher and tests rely on it. Print anything else after it.
-- Account sync requires the same accountsKey on every installation. Losing it makes the external accounts unreadable. Decide on key rotation and whether member projects should sync too.
+- Account sync requires the same accountsKey on every installation. Losing it makes the external accounts unreadable. Decide on key rotation.
+- Member projects sync only with account sync, in the plaintext stream `<namespace>/members`. Decide whether project data should be encrypted like accounts.
 - Projects support one logo, one brand book and up to eight pictures. Existing project attachments remain readable. Threads and replies accept one attachment. Each file is limited to 512 KiB. Every refresh loads the full workspace. Inbox history retains earlier content. Decide on retention, pagination, separate file storage and responsive image variants.
 - English is the only locale. Interface text is extracted to locales/messages.xlf. Choose the next language, how a user selects it, and how to localize email templates. Public indexing stays disabled for private workspace data.
 - Governance, costs, market data, LLM integrations and signed cross-platform releases remain open.

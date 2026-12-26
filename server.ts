@@ -17,6 +17,7 @@ const workspaces = await workspace(
   identity.isVerifiedUser,
   settings,
   identity.formerAdmins,
+  identity.sharesAccounts,
 );
 const { handler, events } = workspaces;
 const mcp = workspaceMcp(directory, workspaces, identity.replicate);
