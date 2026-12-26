@@ -944,8 +944,8 @@ export async function checkImages(p, shot) {
   await give("drop", "Logo.png", "#b3263f", 100, 100, [420, low]);
   const [, two] = await until("dropped", (all) => all.length === 2);
   assert.equal(two.width, 100);
-  await give("drop", "Notes.txt", "", 1, 1, [420, low]);
-  await designer.getByText("Notes.txt · This is not a picture.").waitFor();
+  await give("drop", "Notes.mmd", "", 1, 1, [420, low]);
+  await designer.getByText("Notes.mmd · This is not a picture.").waitFor();
 
   // An address is fetched by the server, which is not reached here.
   const body = await p.evaluate(async () => {

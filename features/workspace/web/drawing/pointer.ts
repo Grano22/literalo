@@ -97,7 +97,7 @@ export function listen(canvas: HTMLElement, editor: Editor) {
     },
     pointerleave() {
       if (!editor.hovered) return;
-      editor.hovered = undefined;
+      editor.hovered = editor.mind.hovered = undefined;
       editor.refresh();
     },
     pointerenter() {
@@ -107,7 +107,7 @@ export function listen(canvas: HTMLElement, editor: Editor) {
       if (editor.tool !== "select") return;
       const point = view.toWorld(at(event));
       const piece = editor.scene.at(point, 8 / view.scale);
-      if (piece) editor.write(piece.id);
+      if (piece) editor.write(piece.id, point);
       else editor.newText(point);
     },
   };

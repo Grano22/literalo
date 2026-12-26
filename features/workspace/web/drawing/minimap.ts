@@ -1,4 +1,5 @@
 import type { Editor } from "./editor";
+import { layoutOf } from "./mind/layout";
 import { boundsOf, cornersOf, type Point } from "./path";
 import { outerOf } from "./pieces";
 
@@ -63,6 +64,19 @@ export class Minimap {
       if (piece.type === "frame") {
         context.strokeStyle = "#a3b5af";
         context.strokeRect(x, y, width, height);
+        continue;
+      }
+      if (piece.type === "mind") {
+        const { scale: by = 1 } = piece;
+        for (const node of layoutOf(piece).nodes.values()) {
+          context.fillStyle = node.style.branch;
+          context.fillRect(
+            x + node.x * by,
+            y + node.y * by,
+            node.width * by,
+            node.height * by,
+          );
+        }
         continue;
       }
       // White would not be seen on the white map.

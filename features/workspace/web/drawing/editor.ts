@@ -39,6 +39,9 @@ import {
   type Piece,
 } from "./pieces";
 import { limit, recognize, type Found } from "./recognize";
+import type { MindData } from "../../../../packages/shared/mind";
+import { settled } from "./mind/layout";
+import { MindSession } from "./mind/session";
 import { Renderer, type Handle, type Overlay } from "./renderer";
 import { Scene } from "./scene";
 import type { Guide } from "./snap";
@@ -107,6 +110,7 @@ const styled = {
   image: ["letterColor", ...letters],
   ui: ["color", "dark"],
   frame: [],
+  mind: [],
   link: ["color", "stroke", "dash", "route", "heads"],
 } as const;
 export type Look = Letters &
@@ -171,13 +175,21 @@ export class Editor {
     this.renderer = new Renderer(base, top, this.scene, this.view);
     this.renderer.overlay = () => this.overlay();
     this.renderer.painted = () => this.changed();
+    this.renderer.topic = () =>
+      this.mind.writing?.type === "topic" ? this.mind.writing.id : undefined;
     this.tools = createTools(this);
     this.unheard = onFont((font) => {
       forgetWidths();
       this.scene.renew((piece) => "font" in piece && piece.font === font);
+      // Topics got wider or narrower, and their places with them.
+      for (const piece of this.scene.all())
+        if (piece.type === "mind" && piece.font === font)
+          this.scene.adjust(settled(piece, piece));
     });
   }
   private unheard: () => void;
+  /** What is chosen and done inside of a mind map. */
+  mind = new MindSession(this);
   stop() {
     clearTimeout(this.timer);
     this.unheard();
@@ -211,6 +223,7 @@ export class Editor {
       for (const { id, group } of this.scene.all())
         if (group && groups.has(group)) found.add(id);
     this.selection = found;
+    this.mind.follow();
     this.refresh();
   };
   toggle(id: number) {
@@ -261,7 +274,7 @@ export class Editor {
   handles(): Handle[] {
     const { pieces, view } = this;
     if (this.tool !== "select" || !pieces.length || this.writing) return [];
-    if (pieces.some((piece) => piece.locked)) return [];
+    if (pieces.some((piece) => piece.locked) || this.mind.within) return [];
     const [one] = pieces;
     if (pieces.length === 1 && one.type === "link") {
       const [from, to] = this.scene.geometry(one.id).ends!;
@@ -290,7 +303,7 @@ export class Editor {
         const side = !x || !y;
         if (side && pieces.length > 1) continue;
         if (side && one.type === "text" && !x) continue;
-        if (side && isPicture(one)) continue;
+        if (side && (isPicture(one) || one.type === "mind")) continue;
         const way = Math.round((Math.atan2(y, x) * 180) / Math.PI + angle);
         const cursor = cursors[((Math.round(way / 45) % 4) + 4) % 4];
         handles.push({
@@ -303,7 +316,9 @@ export class Editor {
       }
     if (!this.busy) {
       const corner = { kind: "rotate", x: -1, y: 1, cursor: "grab" } as const;
-      handles.push({ ...corner, point: at(-1, 1, 20) });
+      // Maps stay level, so their words can always be read.
+      if (pieces.every(({ type }) => type !== "mind"))
+        handles.push({ ...corner, point: at(-1, 1, 20) });
       if (pieces.length === 1 && one.type !== "frame")
         for (const { x, y } of ways)
           handles.push({
@@ -337,7 +352,9 @@ export class Editor {
   }
   private overlay(): Overlay {
     const { pieces, selection } = this;
-    const frame = this.writing ? undefined : this.frame();
+    if (this.renderer.alone) return { outlines: [], handles: [], guides: [] };
+    const { mind } = this;
+    const frame = this.writing || mind.within ? undefined : this.frame();
     const link = pieces.length === 1 && pieces[0].type === "link";
     const hover = this.target ?? (this.busy ? undefined : this.hovered);
     return {
@@ -345,7 +362,11 @@ export class Editor {
       marquee: this.marquee,
       guides: this.guides,
       handles: this.busy && !link ? [] : this.handles(),
-      hover: hover && !selection.has(hover.id) ? hover : undefined,
+      hover:
+        hover && !selection.has(hover.id) && !mind.hovered ? hover : undefined,
+      chosen: this.writing ? [] : mind.outlines(),
+      near: this.busy ? undefined : mind.hovered,
+      drop: mind.drop,
       frame: link ? undefined : frame?.corners,
       outlines:
         pieces.length > 1 && pieces.length < 300
@@ -407,7 +428,11 @@ export class Editor {
             : piece
               ? "move"
               : "default"));
-    if (piece !== this.hovered) {
+    const { hovered } = this.mind;
+    const map = tool === "select" && piece?.type === "mind" ? piece : undefined;
+    const cursor = this.mind.hover(map?.locked ? undefined : map, point);
+    if (map) this.cursor = cursor ?? "default";
+    if (piece !== this.hovered || hovered !== this.mind.hovered) {
       this.hovered = piece;
       this.refresh();
     }
@@ -768,7 +793,8 @@ export class Editor {
   }
   /** Turns around the middle, without a pointer. Frames stay level. */
   turn(angle: number) {
-    if (this.pieces.some(({ type }) => type === "frame")) return;
+    if (this.pieces.some(({ type }) => type === "frame" || type === "mind"))
+      return;
     const center = centerOf(this.scene.bounds(this.pieces));
     this.change((piece) => turned(piece, center, angle));
   }
@@ -904,7 +930,7 @@ export class Editor {
   /** A place in the middle, or beside everything when it would cover things. */
   private free(width: number, height: number) {
     const { scene, view } = this;
-    const middle = centerOf(view.box);
+    const middle = centerOf(view.free);
     const area = {
       x: round(middle.x - width / 2, 1),
       y: round(middle.y - height / 2, 1),
@@ -921,7 +947,7 @@ export class Editor {
     this.use("select");
     this.scene.commit(pieces);
     this.select(pieces.map((x) => x.id));
-    if (!holds(this.view.box, this.scene.bounds(pieces))) this.fit(true);
+    if (!holds(this.view.free, this.scene.bounds(pieces))) this.fit(true);
   }
   /** Places an interface component around a point, or in the middle. */
   addComponent(
@@ -981,6 +1007,19 @@ export class Editor {
   }
   /** The page opens the address. */
   follow = (_piece: Piece) => {};
+  /** Places a mind map, and chooses its center. */
+  addMind(map: MindData, point?: Point) {
+    const start = { ...map, x: 0, y: 0, width: 1, height: 1 };
+    const { width, height } = settled(start);
+    const { x, y } = point
+      ? { x: point.x - width / 2, y: point.y - height / 2 }
+      : this.free(width, height);
+    const id = this.scene.nextId();
+    const place = { x: round(x, 1), y: round(y, 1), width, height };
+    this.put([{ ...map, ...place, type: "mind", id, z: this.scene.above() }]);
+    this.mind.pick([map.topics[0].id]);
+    return id;
+  }
   /** Places pictures in a row, around a point if there is one. */
   addImages(
     images: { asset: string; width: number; height: number }[],
@@ -1033,9 +1072,10 @@ export class Editor {
   }
   /** Opens the fields of a card, which the page shows. */
   opened = (_card: Card) => {};
-  write(id: number) {
+  write(id: number, point?: Point) {
     const piece = this.scene.get(id);
     if (!piece || piece.locked) return;
+    if (piece.type === "mind") return void this.mind.open(piece, point);
     this.select([id]);
     if (piece.type === "card") {
       this.scene.settle();
@@ -1050,6 +1090,7 @@ export class Editor {
   type(text: string) {
     const piece = this.scene.get(this.writing);
     if (!piece) return;
+    if (piece.type === "mind") return this.mind.type(text);
     const next = { ...piece, text: text.slice(0, 5000) } as Piece;
     if (!text && next.type !== "text") delete next.text;
     this.scene.live([next.type === "text" ? fitted(next) : next]);
@@ -1058,6 +1099,7 @@ export class Editor {
     const piece = this.scene.get(this.writing);
     this.writing = this.renderer.editing = null;
     if (!piece) return;
+    if (piece.type === "mind") this.mind.wrote();
     if (piece.type === "text" && !piece.text.trim())
       this.scene.live([], [piece.id]);
     else this.scene.repaint(piece.id);

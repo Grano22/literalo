@@ -5,6 +5,7 @@ import { boundsOf, cornersOf, flatten, pathPattern } from "./path";
 import { iconMarkup, iconOf } from "./icons";
 import type { Embedded } from "./images";
 import { cardUi } from "./cards";
+import { mindMarkup } from "./mind/markup";
 import { left } from "./pads";
 import { shade } from "./peel";
 import {
@@ -18,9 +19,11 @@ import {
   type Geometry,
   type Piece,
 } from "./pieces";
-import { familyOf, system } from "./fonts";
+import { mix } from "./colors";
+import { system } from "./fonts";
 import { markupOf } from "./ui";
-import { lineHeight, type Align, type Face } from "./text";
+import { dashes, escape, round, wordMarkup as words } from "./markup";
+import { lineHeight } from "./text";
 
 export type Board = { pieces: Piece[]; format?: Format; region?: Region };
 const file = z.strictObject({
@@ -35,45 +38,16 @@ const file = z.strictObject({
     .optional(),
   pieces: board,
 });
-const escape = (text: string) =>
-  text.replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!,
-  );
 const unescape = (text: string) =>
   text
     .replaceAll("&lt;", "<")
     .replaceAll("&gt;", ">")
     .replaceAll("&quot;", '"')
     .replaceAll("&amp;", "&");
-const round = (value: number) => Math.round(value * 100) / 100;
 /** An arrow that leaves its place, around zero. */
 export const signPath = "M-3.5 3.5 3.5-3.5M-2-3.5H3.5V2";
 export const signColor = "#0a6b60";
-export const dashes = { dashed: [3, 2.4], dotted: [0.01, 2] };
 
-function words(
-  { text, size }: Geometry,
-  x: number,
-  middle: number,
-  color: string,
-  align: Align = "center",
-  { font, bold, italic }: Face = {},
-) {
-  if (!text.length) return "";
-  const step = size * lineHeight;
-  const top = middle - (text.length * step) / 2 + step * 0.77;
-  const lines = text.map(
-    (line, i) =>
-      `<tspan x="${round(x)}" y="${round(top + i * step)}">${escape(line)}</tspan>`,
-  );
-  const anchor = { left: "start", center: "middle", right: "end" }[align];
-  const face =
-    (font ? ` font-family="${familyOf(font)}"` : "") +
-    (bold ? ' font-weight="700"' : "") +
-    (italic ? ' font-style="italic"' : "");
-  return `<text font-size="${round(size)}" fill="${color}" text-anchor="${anchor}"${face}>${lines.join("")}</text>`;
-}
 function draw(piece: Piece, geometry: Geometry, images: Embedded) {
   const { d } = geometry;
   const line = (piece: { color: string; stroke: number; dash?: string }) => {
@@ -91,7 +65,8 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
   const { width, height, x, y, angle } = piece;
   const [cx, cy] = [width / 2, height / 2];
   const text = () => {
-    if (piece.type === "ui" || piece.type === "card") return "";
+    if (piece.type === "ui" || piece.type === "card" || piece.type === "mind")
+      return "";
     if (piece.type === "frame")
       return words(geometry, 0, -14, "#506460", "left");
     const { align, x, middle, color } = lettersAt(piece, geometry);
@@ -117,6 +92,7 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
     if (images.has(piece.asset))
       body = `<use href="#picture-${piece.asset}" transform="scale(${Math.round(by * 1e4) / 1e4})"/>`;
   }
+  if (piece.type === "mind") body = mindMarkup(piece, images);
   if (piece.type === "ui") body = markupOf(piece);
   else if (piece.type === "card") body = markupOf(cardUi(piece));
   else body += text();
@@ -198,15 +174,6 @@ const first = z.union([
     color: z.string(),
   }),
 ]);
-const light = (color: string, part: number) =>
-  "#" +
-  [1, 3, 5]
-    .map((i) =>
-      Math.round(255 - (255 - parseInt(color.slice(i, i + 2), 16)) * part)
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("");
 function old(value: unknown): Piece {
   const shape = first.parse(value);
   const { id, color } = shape;
@@ -245,6 +212,6 @@ function old(value: unknown): Piece {
     size: 20,
     ink: d,
     ...(plain && { figure: figure.id }),
-    ...(fill && d.includes("Z") && { fill: light(color, fill) }),
+    ...(fill && d.includes("Z") && { fill: mix(color, fill) }),
   };
 }

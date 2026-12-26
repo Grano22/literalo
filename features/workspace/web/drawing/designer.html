@@ -1,5 +1,9 @@
 @let state = ui();
-<div class="board-editor" (click)="back($event)">
+<div
+  class="board-editor"
+  [class.presenting]="desk.steps()"
+  (click)="back($event)"
+>
   <form class="board-bar" (submit)="save($event)">
     <input
       #name
@@ -147,7 +151,7 @@
       keys move. Press the question mark for all keys.
     </p>
     <!-- Every object has its own field, so no text gets into the next one. -->
-    @for (f of state.field ? [state.field] : []; track f.id) {
+    @for (f of state.field ? [state.field] : []; track f.id + f.part) {
       <textarea
         #field
         class="board-field"
@@ -156,6 +160,7 @@
         maxlength="5000"
         [class.wraps]="f.wrap"
         [class.lines]="f.lines"
+        [class.paper]="f.paper"
         [style.text-align]="f.align"
         [style.left.px]="f.x"
         [style.top.px]="f.y"
@@ -375,6 +380,39 @@
             />
           </section>
         }
+        @case ("mind") {
+          <section
+            class="board-options mind-options"
+            aria-label="Mind map"
+            i18n-aria-label
+          >
+            @if (state.mind; as mind) {
+              <lit-mind-panel
+                [session]="mindSession"
+                [state]="mind"
+                [project]="project().id"
+                [colors]="colors()"
+                [images]="images()"
+                [tab]="mindTab()"
+                [busy]="desk.busy()"
+                (tabbed)="mindTab.set($event)"
+                (export)="desk.export($event)"
+                (present)="present()"
+                (picture)="desk.picture($event)"
+                (connect)="desk.connect($event)"
+                (ticket)="desk.ticket()"
+              />
+            } @else {
+              <lit-mind-create
+                [problem]="desk.problem()"
+                (template)="mindTemplate($event)"
+                (project)="desk.project()"
+                (opened)="desk.open($event)"
+                (text)="desk.fromText($event)"
+              />
+            }
+          </section>
+        }
         @case ("icon") {
           <section
             class="board-options"
@@ -461,7 +499,7 @@
       }
     }
 
-    @if (state.toolbar; as place) {
+    @if (!desk.steps() && state.toolbar; as place) {
       <div
         #context
         class="board-context"
@@ -469,7 +507,7 @@
         aria-label="Selection"
         i18n-aria-label
         [class.docked]="place.docked"
-        [style.left.px]="place.docked ? null : place.x"
+        [style.left.px]="place.x ?? null"
         [style.top.px]="place.docked ? null : place.y"
       >
         @if (state.locked) {
@@ -478,6 +516,128 @@
             <ng-container i18n>Unlock</ng-container>
           </button>
         } @else {
+          @if (state.mind; as mind) {
+            @if (mind.one) {
+              <button type="button" (click)="onMind((x) => x.child())">
+                <lit-icon name="child" />
+                <ng-container i18n>Topic below</ng-container>
+              </button>
+              @if (!mind.center) {
+                <button
+                  type="button"
+                  class="icon-button"
+                  title="Topic beside"
+                  i18n-title
+                  aria-label="Topic beside"
+                  i18n-aria-label
+                  (click)="onMind((x) => x.sibling())"
+                >
+                  <lit-icon name="sibling" />
+                </button>
+              }
+            }
+            @if (mind.chosen.length) {
+              <button
+                type="button"
+                class="icon-button"
+                title="Connect to another topic"
+                i18n-title
+                aria-label="Connect to another topic"
+                i18n-aria-label
+                [attr.aria-pressed]="mind.joining"
+                (click)="onMind((x) => x.relate())"
+              >
+                <lit-icon name="relation" />
+              </button>
+              @if (mind.neighbours) {
+                <button
+                  type="button"
+                  class="icon-button"
+                  title="Draw a group around"
+                  i18n-title
+                  aria-label="Draw a group around"
+                  i18n-aria-label
+                  (click)="onMind((x) => x.enclose())"
+                >
+                  <lit-icon name="area" />
+                </button>
+              }
+              @if (mind.neighbours && !mind.center) {
+                <button
+                  type="button"
+                  class="icon-button"
+                  title="Sum up"
+                  i18n-title
+                  aria-label="Sum up"
+                  i18n-aria-label
+                  (click)="onMind((x) => x.summarize())"
+                >
+                  <lit-icon name="sum" />
+                </button>
+              }
+              @if (!mind.center) {
+                <button
+                  type="button"
+                  class="icon-button"
+                  title="Fold or unfold"
+                  i18n-title
+                  aria-label="Fold or unfold"
+                  i18n-aria-label
+                  [attr.aria-pressed]="mind.folded"
+                  (click)="onMind((x) => x.fold())"
+                >
+                  <lit-icon name="fold" />
+                </button>
+              }
+              @if (mind.one && !mind.center && !mind.piece.focus) {
+                <button
+                  type="button"
+                  class="icon-button"
+                  title="Show only this branch"
+                  i18n-title
+                  aria-label="Show only this branch"
+                  i18n-aria-label
+                  (click)="onMind((x) => x.focus(x.one?.id))"
+                >
+                  <lit-icon name="focus" />
+                </button>
+              }
+              <button type="button" (click)="openMind('topic')">
+                <lit-icon name="settings" />
+                <ng-container i18n>Details</ng-container>
+              </button>
+            }
+            @if (mind.part) {
+              <button type="button" (click)="openMind('topic')">
+                <lit-icon name="settings" />
+                <ng-container i18n>Details</ng-container>
+              </button>
+              @for (x of dashes; track x.name) {
+                <button
+                  type="button"
+                  (click)="
+                    onMind((y) => y.setPart({ dash: x.value ?? 'solid' }))
+                  "
+                >
+                  {{ x.name }}
+                </button>
+              }
+            } @else if (!mind.chosen.length) {
+              <button type="button" (click)="openMind('map')">
+                <lit-icon name="settings" />
+                <ng-container i18n>Map</ng-container>
+              </button>
+              <button type="button" (click)="openMind('outline')" i18n>
+                Outline
+              </button>
+              <button type="button" (click)="present()" i18n>Present</button>
+            }
+            @if (mind.piece.focus) {
+              <button type="button" (click)="onMind((x) => x.focus())" i18n>
+                Show the whole map
+              </button>
+            }
+          }
           @if (state.correctable) {
             <div class="board-menu">
               <button
@@ -1021,28 +1181,30 @@
             }
           }
           <span class="board-line"></span>
-          <button
-            type="button"
-            class="icon-button"
-            title="To the front"
-            i18n-title
-            aria-label="To the front"
-            i18n-aria-label
-            (click)="run('front')"
-          >
-            <lit-icon name="front" />
-          </button>
-          <button
-            type="button"
-            class="icon-button"
-            title="To the back"
-            i18n-title
-            aria-label="To the back"
-            i18n-aria-label
-            (click)="run('back')"
-          >
-            <lit-icon name="back" />
-          </button>
+          @if (!state.mind?.chosen?.length && !state.mind?.part) {
+            <button
+              type="button"
+              class="icon-button"
+              title="To the front"
+              i18n-title
+              aria-label="To the front"
+              i18n-aria-label
+              (click)="run('front')"
+            >
+              <lit-icon name="front" />
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              title="To the back"
+              i18n-title
+              aria-label="To the back"
+              i18n-aria-label
+              (click)="run('back')"
+            >
+              <lit-icon name="back" />
+            </button>
+          }
           <button
             type="button"
             class="icon-button"
@@ -1054,17 +1216,19 @@
           >
             <lit-icon name="copy" />
           </button>
-          <button
-            type="button"
-            class="icon-button"
-            title="Lock"
-            i18n-title
-            aria-label="Lock"
-            i18n-aria-label
-            (click)="run('lock')"
-          >
-            <lit-icon name="lock" />
-          </button>
+          @if (!state.mind?.chosen?.length && !state.mind?.part) {
+            <button
+              type="button"
+              class="icon-button"
+              title="Lock"
+              i18n-title
+              aria-label="Lock"
+              i18n-aria-label
+              (click)="run('lock')"
+            >
+              <lit-icon name="lock" />
+            </button>
+          }
           <button
             type="button"
             class="icon-button"
@@ -1097,7 +1261,33 @@
         (closed)="card.set(null)"
       />
     }
-    <p class="board-note" role="status">
+    @if (desk.steps(); as steps) {
+      <div
+        class="board-context docked"
+        role="group"
+        aria-label="Presentation"
+        i18n-aria-label
+      >
+        <button
+          type="button"
+          [disabled]="!steps.at"
+          (click)="desk.step(-1)"
+          i18n
+        >
+          Back
+        </button>
+        <span role="status">{{ steps.at + 1 }} / {{ steps.all.length }}</span>
+        <button type="button" class="primary" (click)="desk.step(1)">
+          @if (steps.at + 1 < steps.all.length) {
+            <ng-container i18n>Next</ng-container>
+          } @else {
+            <ng-container i18n>Finish</ng-container>
+          }
+        </button>
+        <button type="button" (click)="desk.finish()" i18n>Close</button>
+      </div>
+    }
+    <p class="board-note" role="status" [class.beside]="library() && panel()">
       @if (message()) {
         <span>{{ message() }}</span>
       }
@@ -1180,6 +1370,15 @@
                 <div>
                   <dt>{{ x.key }}</dt>
                   <dd>{{ x.name }}</dd>
+                </div>
+              }
+            </dl>
+            <h2 i18n>In a mind map</h2>
+            <dl>
+              @for (x of mindShortcuts; track x[0]) {
+                <div>
+                  <dt>{{ x[0] }}</dt>
+                  <dd>{{ x[1] }}</dd>
                 </div>
               }
             </dl>

@@ -1,5 +1,6 @@
 import { checkEditor, checkStoredAssets } from "./editor-smoke.mjs";
 import { checkBoard } from "./board-smoke.mjs";
+import { checkMindMaps } from "./mind-smoke.mjs";
 import { checkArchitecture } from "./architecture-smoke.mjs";
 import {
   checkArranging,
@@ -354,6 +355,7 @@ try {
     await checkImages(p, shot);
     await checkComponents(p, shot);
     await checkCards(p, shot);
+    await checkMindMaps(p, shot);
     await checkArchitecture(p, shot);
     await click("Discussions");
     await create("+ New Discussion", "Ideas");

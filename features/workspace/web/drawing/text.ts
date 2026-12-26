@@ -12,22 +12,24 @@ const ruler =
   typeof OffscreenCanvas === "undefined"
     ? null
     : new OffscreenCanvas(1, 1).getContext("2d");
-/** Widths at a size of 100, by face and then by text. */
+/** Widths by face and then by text, measured near the size they are used in. */
 const widths = new Map<string, Map<string, number>>();
 export const forgetWidths = () => widths.clear();
 const plain: Face = {};
 export function textWidth(text: string, size: number, face = plain) {
-  const key = faceOf(face, 100);
+  // System fonts set small letters wider, so those are measured as they are.
+  const near = size < 40 ? Math.max(4, Math.round(size)) : 100;
+  const key = faceOf(face, near);
   let known = widths.get(key);
   if (!known) widths.set(key, (known = new Map()));
   let width = known.get(text);
   if (width === undefined) {
     if (ruler) ruler.font = key;
-    width = ruler?.measureText(text).width ?? text.length * 56;
+    width = ruler?.measureText(text).width ?? text.length * near * 0.56;
     if (known.size > 5000) known.clear();
     known.set(text, width);
   }
-  return (width * size) / 100;
+  return (width * size) / near;
 }
 export function wrap(text: string, width: number, size: number, face = plain) {
   const lines: string[] = [];

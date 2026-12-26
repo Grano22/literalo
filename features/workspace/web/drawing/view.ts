@@ -7,6 +7,8 @@ export class View {
   scale = 1;
   width = 0;
   height = 0;
+  /** How many pixels at the left a panel covers. */
+  covered = 0;
   changed = () => {};
 
   toWorld = ({ x, y }: Point): Point => ({
@@ -20,6 +22,12 @@ export class View {
   get box(): Box {
     const { x, y, scale } = this;
     return { x, y, width: this.width / scale, height: this.height / scale };
+  }
+  /** The part that no panel covers. */
+  get free(): Box {
+    const { x, width, ...box } = this.box;
+    const by = this.covered / this.scale;
+    return { ...box, x: x + by, width: width - by };
   }
   pan(x: number, y: number) {
     this.x += x / this.scale;
@@ -40,13 +48,18 @@ export class View {
     this.changed();
   }
   fit(box: Box, most = 1) {
-    const room = Math.min(64, this.width / 10, this.height / 10) * 2;
+    const wide = this.width - this.covered;
+    const room = Math.min(64, wide / 10, this.height / 10) * 2;
     const scale = Math.min(
       most,
-      (this.width - room) / Math.max(box.width, 1),
+      (wide - room) / Math.max(box.width, 1),
       (this.height - room) / Math.max(box.height, 1),
     );
     this.scale = Math.min(8, Math.max(0.02, scale));
-    this.center({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    this.show({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  }
+  /** Brings a place into the middle of what no panel covers. */
+  show({ x, y }: Point) {
+    this.center({ x: x - this.covered / this.scale / 2, y });
   }
 }

@@ -18,10 +18,12 @@ import {
   type Of,
   type Piece,
 } from "./pieces";
+import { paintMind } from "./mind/painter";
 import { Pictures } from "./pictures";
 import type { Scene } from "./scene";
 import type { Guide } from "./snap";
-import { dashes, signColor, signPath } from "./svg";
+import { dashes } from "./markup";
+import { signColor, signPath } from "./svg";
 import { faceOf, lineHeight, type Align, type Face } from "./text";
 import { UiPainter } from "./ui-painter";
 import type { View } from "./view";
@@ -41,6 +43,11 @@ export type Overlay = {
   handles: Handle[];
   hover?: Piece;
   marquee?: Box;
+  /** What is chosen inside of a mind map, and what the pointer is on. */
+  chosen?: Box[];
+  near?: Box;
+  /** Topics that are being moved, and where they would go. */
+  drop?: { boxes: Box[]; near?: Box; line?: [Point, Point] };
   guides: Guide[];
   /** The edges of the format, and how much should stay free inside. */
   boundary?: Box & { free?: number };
@@ -74,13 +81,24 @@ export class Renderer {
   private pen?: Pen & { points: Point[]; done: number };
   /** The piece whose text is being edited in a field above the board. */
   editing: number | null = null;
+  /** The topic of a map whose words are in that field. */
+  topic: () => number | undefined = () => undefined;
+  /** While a map is presented, only these topics are clear. */
+  light?: ReadonlySet<number>;
+  /** The map that is presented. Nothing else is shown meanwhile. */
+  alone?: number;
+  private box: Box = { x: 0, y: 0, width: 0, height: 0 };
   sheets: Sheets;
   uis: UiPainter;
   pictures = new Pictures((keys) => {
     for (const piece of this.scene.all())
       if (
         (piece.type === "icon" && keys.has(iconKey(piece))) ||
-        (piece.type === "image" && keys.has(piece.asset))
+        (piece.type === "image" && keys.has(piece.asset)) ||
+        (piece.type === "mind" &&
+          piece.topics.some(
+            ({ image, icon }) => icon || (image && keys.has(image.asset)),
+          ))
       )
         this.scene.repaint(piece.id);
   });
@@ -264,8 +282,10 @@ export class Renderer {
         width: width / k,
         height: height / k,
       };
+      this.box = box;
       for (const piece of this.scene.within(box))
-        this.draw(context, piece, this.scene.geometry(piece.id));
+        if (piece.id === (this.alone ?? piece.id))
+          this.draw(context, piece, this.scene.geometry(piece.id));
       context.restore();
     }
   }
@@ -344,6 +364,8 @@ export class Renderer {
       const picture = this.uis.get(piece.id, ui, this.shown.k);
       if (picture) context.drawImage(picture, 0, 0, width, height);
       else this.gap(context, piece);
+    } else if (piece.type === "mind") {
+      this.mind(context, piece, k);
     } else if (piece.type === "text") {
       if (words) this.words(context, piece, geometry);
     } else {
@@ -354,6 +376,39 @@ export class Renderer {
       context.strokeRect(0, 0, width, height);
       if (words) this.write(context, geometry, 0, -14, "#506460", "left");
     }
+  }
+  private mind(
+    context: CanvasRenderingContext2D,
+    piece: Of<"mind">,
+    k: number,
+  ) {
+    const { px, py } = this.shown;
+    const { box } = this;
+    const { x, y, scale = 1 } = piece;
+    paintMind(piece, {
+      context,
+      k,
+      x: x * k - px,
+      y: y * k - py,
+      box: {
+        x: (box.x - x) / scale,
+        y: (box.y - y) / scale,
+        width: box.width / scale,
+        height: box.height / scale,
+      },
+      hidden: piece.id === this.editing ? this.topic() : undefined,
+      light: this.light,
+      picture: (mark, k) => {
+        const icon = mark.type === "icon";
+        const source = async () => {
+          if (!icon) return this.addressOf(mark.asset);
+          const data = await loadIcon(mark.icon);
+          return data && iconPicture(data, mark);
+        };
+        const key = icon ? mark.icon + mark.color : mark.asset;
+        this.picture(context, mark, key, source, k);
+      },
+    });
   }
   /** Shows that a piece leads somewhere. */
   private sign(context: CanvasRenderingContext2D, piece: Boxed) {
@@ -377,11 +432,12 @@ export class Renderer {
   }
   private picture(
     context: CanvasRenderingContext2D,
-    { width, height }: Boxed,
+    { width, height }: { width: number; height: number },
     key: string,
     source: () => Promise<string | undefined>,
+    k = this.shown.k,
   ) {
-    const size = Math.max(width, height) * this.shown.k;
+    const size = Math.max(width, height) * k;
     const picture = this.pictures.get(key, source, size);
     if (picture) return context.drawImage(picture, 0, 0, width, height);
     this.gap(context, { width, height });
@@ -615,6 +671,37 @@ export class Renderer {
         trail(
           cornersOf({ ...hover, x: 0, y: 0 }).map((x) => toWorld(hover, x)),
         );
+    }
+    const boxed = (box: Box, round = 6) => {
+      const { x, y } = view.toScreen(box);
+      const { scale } = view;
+      context.beginPath();
+      context.roundRect(x, y, box.width * scale, box.height * scale, round);
+    };
+    if (over.near) {
+      boxed(over.near);
+      context.stroke();
+    }
+    context.lineWidth = 2.5;
+    for (const box of over.chosen ?? []) {
+      boxed(box);
+      context.stroke();
+    }
+    if (over.drop) {
+      const { boxes, near, line } = over.drop;
+      context.fillStyle = "rgb(15 150 139 / 18%)";
+      for (const box of boxes) {
+        boxed(box);
+        context.fill();
+      }
+      if (near) {
+        boxed(near);
+        context.stroke();
+      }
+      if (line) {
+        context.lineWidth = 4;
+        trail(line);
+      }
     }
     context.lineWidth = 1;
     for (const outline of over.outlines) trail(outline);

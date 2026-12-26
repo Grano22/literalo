@@ -1,0 +1,488 @@
+@let map = state().piece;
+@let run = session();
+<div class="choices mind-tabs" role="group" aria-label="Show" i18n-aria-label>
+  @for (x of tabs; track x.id) {
+    <button
+      type="button"
+      [attr.aria-pressed]="tab() === x.id"
+      (click)="tabbed.emit(x.id)"
+    >
+      {{ x.name }}
+    </button>
+  }
+</div>
+@switch (tab()) {
+  @case ("topic") {
+    @if (state().part; as part) {
+      <label>
+        @if (part.type === "area") {
+          <ng-container i18n>Title of the group</ng-container>
+        } @else {
+          <ng-container i18n>Words on the connection</ng-container>
+        }
+        <input
+          #partText
+          class="form-input"
+          maxlength="500"
+          [value]="run.partData?.text ?? ''"
+          (change)="run.setPart({ text: partText.value })"
+        />
+      </label>
+      <lit-swatches
+        name="Color"
+        i18n-name
+        [colors]="colors()"
+        [value]="run.partData?.color"
+        (pick)="run.setPart({ color: $event })"
+      />
+    } @else if (!state().chosen.length) {
+      <p class="hint" i18n>
+        Choose a topic on the map. Tab adds a topic below it, Enter one beside
+        it, and typing changes its words.
+      </p>
+    } @else {
+      @for (group of groups; track group.name) {
+        <div class="mind-symbols" role="group" [attr.aria-label]="group.name">
+          @for (id of group.ids; track id) {
+            <button
+              type="button"
+              [title]="symbolNames[id]"
+              [attr.aria-label]="symbolNames[id]"
+              [attr.aria-pressed]="has(id)"
+              (click)="run.symbol(id)"
+            >
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                @for (x of art[id]; track $index) {
+                  <path
+                    [attr.d]="x.d"
+                    [attr.fill]="x.fill ?? 'none'"
+                    [attr.stroke]="x.stroke"
+                    [attr.stroke-width]="x.width"
+                  />
+                }
+              </svg>
+            </button>
+          }
+        </div>
+      }
+      <!-- Another topic gets fields of its own, so nothing is mixed up. -->
+      @for (topic of state().one ? [state().one!] : []; track topic.id) {
+        <label
+          ><ng-container i18n>Note</ng-container>
+          <textarea
+            #note
+            class="form-textarea"
+            rows="4"
+            maxlength="12000"
+            [value]="topic.note ?? ''"
+            (change)="words('note', note.value)"
+          ></textarea>
+        </label>
+        <div>
+          <label for="mind-web" i18n>Web address</label>
+          <input
+            #web
+            id="mind-web"
+            class="form-input"
+            type="text"
+            inputmode="url"
+            autocomplete="off"
+            maxlength="2000"
+            placeholder="https://"
+            aria-describedby="mind-web-problem"
+            [value]="topic.href ?? ''"
+            (change)="setWeb(web.value)"
+          />
+          <p id="mind-web-problem" class="board-problem" role="alert">
+            {{ webProblem() }}
+          </p>
+        </div>
+        <div class="mind-labels">
+          <lit-tags
+            [value]="topic.labels?.join(', ') ?? ''"
+            (valueChange)="setLabels($event)"
+          />
+        </div>
+        <label
+          ><ng-container i18n>Remark above the topic</ng-container>
+          <input
+            #remark
+            class="form-input"
+            maxlength="500"
+            [value]="topic.remark ?? ''"
+            (change)="words('remark', remark.value)"
+          />
+        </label>
+        <details class="figure-group" [open]="topic.done !== undefined">
+          <summary i18n>Task</summary>
+          <div class="choices" role="group" aria-label="Done" i18n-aria-label>
+            <button
+              type="button"
+              [attr.aria-pressed]="topic.done === undefined"
+              (click)="set({ done: undefined })"
+              i18n
+            >
+              No task
+            </button>
+            @for (x of steps; track x) {
+              <button
+                type="button"
+                [attr.aria-pressed]="topic.done === x"
+                (click)="set({ done: x })"
+              >
+                {{ x }}%
+              </button>
+            }
+          </div>
+          <div class="ticket-days">
+            <label
+              ><ng-container i18n>From</ng-container>
+              <input
+                #from
+                type="date"
+                class="form-input"
+                [value]="topic.from ?? ''"
+                (change)="day('from', from.value)"
+              />
+            </label>
+            <label
+              ><ng-container i18n>To</ng-container>
+              <input
+                #to
+                type="date"
+                class="form-input"
+                [value]="topic.to ?? ''"
+                (change)="day('to', to.value)"
+              />
+            </label>
+          </div>
+          <label for="mind-assignee" i18n>Assignee</label>
+          <lit-person
+            key="mind-assignee"
+            [value]="topic.assignee ?? ''"
+            (valueChange)="assign($event)"
+          />
+        </details>
+        <details class="figure-group" [open]="!!topic.record">
+          <summary i18n>Ticket or feature</summary>
+          @if (topic.record) {
+            <div class="card-connected">
+              <span>
+                <lit-icon name="web" />
+                {{ record()?.title ?? "#" + topic.record.slice(0, 8) }}
+              </span>
+              <button
+                type="button"
+                class="soft"
+                (click)="connect.emit(undefined)"
+                i18n
+              >
+                Detach
+              </button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="soft"
+              [disabled]="busy()"
+              (click)="ticket.emit()"
+              i18n
+            >
+              Create a ticket
+            </button>
+            <input
+              #search
+              type="search"
+              class="form-input"
+              aria-label="Search tickets and features"
+              i18n-aria-label
+              placeholder="Search…"
+              i18n-placeholder
+              [value]="query()"
+              (input)="query.set(search.value)"
+            />
+            <ul class="board-list">
+              @for (x of found(); track x.id) {
+                <li>
+                  <button type="button" (click)="connect.emit(x)">
+                    <span>{{ x.title }}</span>
+                    <small>{{ label(x.kind) }}</small>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </details>
+        <details class="figure-group">
+          <summary i18n>Icon</summary>
+          @if (topic.icon) {
+            <button
+              type="button"
+              class="soft"
+              (click)="set({ icon: undefined })"
+              i18n
+            >
+              Remove the icon
+            </button>
+          }
+          <lit-icon-panel
+            [color]="'#17302a'"
+            (pick)="set({ icon: $event.icon })"
+            (insert)="set({ icon: $event.icon })"
+          />
+        </details>
+        <details class="figure-group">
+          <summary i18n>Picture</summary>
+          @if (topic.image) {
+            <button
+              type="button"
+              class="soft"
+              (click)="picture.emit(undefined)"
+              i18n
+            >
+              Remove the picture
+            </button>
+          }
+          <ul class="board-list">
+            @for (x of images().slice(0, 40); track x.id) {
+              <li>
+                <button type="button" (click)="picture.emit(x.id)">
+                  <span>{{ x.title }}</span>
+                </button>
+              </li>
+            } @empty {
+              <li class="hint" i18n>This project has no pictures yet.</li>
+            }
+          </ul>
+        </details>
+      }
+      <details class="figure-group" open>
+        <summary i18n>Look</summary>
+        <div
+          class="figure-list"
+          role="group"
+          aria-label="Shape"
+          i18n-aria-label
+        >
+          @for (x of shapes; track x.id) {
+            <button
+              type="button"
+              [title]="x.name"
+              [attr.aria-label]="x.name"
+              [attr.aria-pressed]="look()?.shape === x.id"
+              (click)="
+                set({ shape: common().shape === x.id ? undefined : x.id })
+              "
+            >
+              <svg
+                aria-hidden="true"
+                width="34"
+                height="20"
+                viewBox="-1 -1 34 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              >
+                @if (x.d) {
+                  <path [attr.d]="x.d" />
+                } @else {
+                  <path d="M6 9h20" stroke-dasharray="2 3" />
+                }
+              </svg>
+            </button>
+          }
+        </div>
+        <span i18n>Fill</span>
+        <lit-swatches
+          name="Fill"
+          i18n-name
+          [empty]="noFill"
+          [colors]="colors()"
+          [value]="common().fill"
+          (pick)="set({ fill: $event || undefined })"
+        />
+        <span i18n>Branch</span>
+        <lit-swatches
+          name="Branch"
+          i18n-name
+          [empty]="noColor"
+          [colors]="colors()"
+          [value]="common().color"
+          (pick)="set({ color: $event || undefined })"
+        />
+        <div class="choices" role="group" aria-label="Text" i18n-aria-label>
+          @for (x of sizes; track x.name) {
+            <button
+              type="button"
+              [attr.aria-pressed]="common().size === x.value"
+              (click)="set({ size: x.value })"
+            >
+              {{ x.name }}
+            </button>
+          }
+          <button
+            type="button"
+            class="icon-button"
+            title="Bold"
+            i18n-title
+            aria-label="Bold"
+            i18n-aria-label
+            [attr.aria-pressed]="!!look()?.bold"
+            (click)="set({ bold: !look()?.bold })"
+          >
+            <lit-icon name="bold" />
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            title="Italic"
+            i18n-title
+            aria-label="Italic"
+            i18n-aria-label
+            [attr.aria-pressed]="!!look()?.italic"
+            (click)="set({ italic: look()?.italic ? undefined : true })"
+          >
+            <lit-icon name="italic" />
+          </button>
+        </div>
+      </details>
+      <details class="figure-group">
+        <summary i18n>Arrangement of this branch</summary>
+        @if (common().structure) {
+          <button
+            type="button"
+            class="soft"
+            (click)="set({ structure: undefined })"
+            i18n
+          >
+            Like the map
+          </button>
+        }
+        <lit-structures
+          [theme]="map.theme"
+          [value]="common().structure"
+          (pick)="run.arrange($event)"
+        />
+      </details>
+    }
+  }
+  @case ("map") {
+    <h2 i18n>Arrangement</h2>
+    <lit-structures
+      [theme]="map.theme"
+      [value]="map.structure"
+      (pick)="run.style({ structure: $event })"
+    />
+    @if (map.structure === "balanced") {
+      <button type="button" class="soft" (click)="run.balance()" i18n>
+        Balance both sides
+      </button>
+    }
+    <h2 i18n>Theme</h2>
+    <div
+      class="mind-list small"
+      role="group"
+      aria-label="Theme"
+      i18n-aria-label
+    >
+      @for (x of themes; track x.id) {
+        <button
+          type="button"
+          [title]="x.name"
+          [attr.aria-label]="x.name"
+          [attr.aria-pressed]="map.theme === x.id"
+          (click)="run.style({ theme: x.id, line: undefined })"
+        >
+          <img alt="" [src]="sample('balanced', x.id)" />
+        </button>
+      }
+    </div>
+    <h2 i18n>Lines</h2>
+    <div class="choices" role="group" aria-label="Lines" i18n-aria-label>
+      @for (x of lines; track x.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="map.line === x.id"
+          (click)="run.style({ line: map.line === x.id ? undefined : x.id })"
+        >
+          {{ x.name }}
+        </button>
+      }
+    </div>
+    <label class="switch-line">
+      <input
+        type="checkbox"
+        class="form-checkbox"
+        [checked]="!map.plain"
+        (change)="run.style({ plain: map.plain ? undefined : true })"
+      />
+      <ng-container i18n>A color for each branch</ng-container>
+    </label>
+    <label class="switch-line">
+      <input
+        type="checkbox"
+        class="form-checkbox"
+        [checked]="!!map.compact"
+        (change)="run.style({ compact: map.compact ? undefined : true })"
+      />
+      <ng-container i18n>Compact</ng-container>
+    </label>
+    <label class="switch-line">
+      <input
+        type="checkbox"
+        class="form-checkbox"
+        [checked]="!!map.numbered"
+        (change)="run.style({ numbered: map.numbered ? undefined : true })"
+      />
+      <ng-container i18n>Number the topics</ng-container>
+    </label>
+    <label
+      ><ng-container i18n>Font</ng-container>
+      <select
+        #font
+        class="form-select"
+        (change)="run.style({ font: font.value || undefined })"
+      >
+        <option value="" [selected]="!map.font" i18n>Usual</option>
+        @for (x of fonts; track x.id) {
+          <option [value]="x.id" [selected]="map.font === x.id">
+            {{ x.id }}
+          </option>
+        }
+      </select>
+    </label>
+    <h2 i18n>Show levels</h2>
+    <div class="choices" role="group" aria-label="Show levels" i18n-aria-label>
+      @for (x of [1, 2, 3]; track x) {
+        <button type="button" (click)="run.level(x)">{{ x }}</button>
+      }
+      <button type="button" (click)="run.level(1000)" i18n>All</button>
+    </div>
+    <button type="button" class="soft" (click)="present.emit()" i18n>
+      Present
+    </button>
+    <h2 i18n>Take it elsewhere</h2>
+    <div class="choices">
+      @for (x of exports; track x.id) {
+        <button type="button" (click)="export.emit(x.id)">{{ x.name }}</button>
+      }
+    </div>
+  }
+  @case ("outline") {
+    <lit-mind-outline
+      [mind]="map"
+      [chosen]="state().topics"
+      (reach)="run.reach($event)"
+      (fold)="run.fold($event)"
+      (write)="run.reach($event); run.write()"
+    />
+  }
+}

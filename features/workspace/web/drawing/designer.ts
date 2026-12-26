@@ -31,6 +31,7 @@ import {
   cardUi,
   cardWords,
   only,
+  timeOf,
   type Card,
   type CardKind,
 } from "./cards";
@@ -44,16 +45,24 @@ import {
   type Figure,
   type Group,
 } from "./figures";
-import { fontRules } from "./fonts";
+import { fontRules, type Used } from "./fonts";
 import { formatOf, formats } from "./formats";
 import { IconPanel, partType } from "./icon-panel";
 import { loadIcon } from "./icons";
 import { ImagePanel, imageType } from "./image-panel";
 import { imagesIn, loadImage, prepare, shrunk, sizeOf } from "./images";
 import { LetterFields } from "./letters";
+import { MindCreate } from "./mind/create";
+import { MindDesk } from "./mind/desk";
+import { isMindFile } from "./mind/files";
+import { layoutOf } from "./mind/layout";
+import { mapOf, type Template } from "./mind/names";
+import { mindWords } from "./mind/node";
+import { MindPanel } from "./mind/panel";
+import { fieldFace } from "./mind/session";
 import { Minimap } from "./minimap";
 import { Figures, Icon, Swatches, type IconName } from "./parts";
-import { boundsOf } from "./path";
+import { boundsOf, cornersOf } from "./path";
 import { lettersAt, spaceOf, toWorld, type Piece } from "./pieces";
 import { listen } from "./pointer";
 import type { Found } from "./recognize";
@@ -67,8 +76,9 @@ import { UiPanel, uiTexts, uiType } from "./ui-panel";
 const remembered = "literalo-figures";
 const looks = "literalo-board";
 const clip = "application/x-literalo";
+const topicClip = "application/x-literalo-topics";
 /** These are not placed by a tool, they only have a panel. */
-const shelves = ["image", "ui"] as const;
+const shelves = ["mind", "image", "ui"] as const;
 type Shelf = (typeof shelves)[number];
 type Choice = ToolId | Shelf;
 const isShelf = (choice: Choice): choice is Shelf =>
@@ -100,6 +110,8 @@ type Menu =
     ImagePanel,
     LetterFields,
     License,
+    MindCreate,
+    MindPanel,
     Swatches,
     UiPanel,
   ],
@@ -137,6 +149,7 @@ export class Designer implements OnInit, OnDestroy {
     { id: "link", name: $localize`Connector`, icon: "link", key: "L" },
     { id: "note", name: $localize`Sticky note`, icon: "note", key: "N" },
     { id: "card", name: $localize`Card`, icon: "card", key: "C" },
+    { id: "mind", name: $localize`Mind map`, icon: "mind", key: "B" },
     {
       id: "icon",
       name: $localize`Icons and components`,
@@ -227,6 +240,19 @@ export class Designer implements OnInit, OnDestroy {
     })),
     ...this.colors(),
   ]);
+  /** What the keys do while topics of a map are chosen. */
+  mindShortcuts: [string, string][] = [
+    ["Tab, Insert", $localize`Topic below`],
+    ["Enter, ⇧ Enter", $localize`Topic beside, before`],
+    ["⌘/Ctrl Enter", $localize`Topic in between, above`],
+    ["A–Z", $localize`Replace the words`],
+    ["F2", $localize`Change the words, ⇧ Enter begins a line`],
+    ["← ↑ → ↓", $localize`Go to other topics, with ⇧ add them`],
+    ["⌥/Alt ↑ ↓ ← →", $localize`Change the order or the level`],
+    ["⌘/Ctrl /", $localize`Fold or unfold`],
+    ["⌘/Ctrl Delete", $localize`Delete only the topic, keep those below`],
+    ["Escape", $localize`Leave the topic, then the map`],
+  ];
   shortcuts: [string, string][] = [
     ["⌘/Ctrl Z, ⇧ Z", $localize`Undo, redo`],
     ["⌘/Ctrl C, X, V, D", $localize`Copy, cut, paste, duplicate`],
@@ -248,6 +274,8 @@ export class Designer implements OnInit, OnDestroy {
   ];
 
   private editor!: Editor;
+  desk!: MindDesk;
+  mindTab = signal<"topic" | "map" | "outline">("topic");
   private minimap!: Minimap;
   private input!: ReturnType<typeof listen>;
   /** Counts the changes of the editor, which itself knows no signals. */
@@ -306,10 +334,12 @@ export class Designer implements OnInit, OnDestroy {
       label,
       locale: this.locale,
     } satisfies typeof cardWords);
+    mindWords.time = (from, to) => timeOf({ from, to });
     // Cards show what their tickets and features say now.
     effect(() => {
       this.store.items();
       void this.followRecords();
+      this.desk?.follow();
       this.revision.update((n) => n + 1);
     });
     try {
@@ -335,6 +365,11 @@ export class Designer implements OnInit, OnDestroy {
         localStorage.setItem(looks, JSON.stringify(look));
       } catch {}
     });
+    effect(() => {
+      const open = this.panel() && this.library() === "mind";
+      const { view } = this.editor;
+      view.covered = open && view.width > 900 ? 378 : 0;
+    });
     // A button that disappears takes the focus along, and the keys with it.
     afterEveryRender(() => {
       if (document.activeElement === document.body) this.focus();
@@ -349,7 +384,10 @@ export class Designer implements OnInit, OnDestroy {
     effect(() => {
       const field = this.field()?.nativeElement;
       field?.focus();
-      field?.select();
+      const { writing } = this.editor.mind;
+      // What was typed on a topic stays, and more letters follow it.
+      if (writing && this.editor.mind.begun) field?.setSelectionRange(1e6, 1e6);
+      else field?.select();
     });
   }
   async ngOnInit() {
@@ -358,6 +396,31 @@ export class Designer implements OnInit, OnDestroy {
     this.editor = editor;
     this.minimap = new Minimap(this.map().nativeElement, editor);
     this.input = listen(top, editor);
+    this.desk = new MindDesk(editor, {
+      // On a phone the panel would cover the new map.
+      added: () => {
+        if (editor.view.width < 700) this.panel.set(false);
+        this.focus();
+      },
+      store: this.store,
+      project: this.project,
+      pictureOf: this.pictureOf,
+      say: (message) => this.message.set(message),
+    });
+    editor.mind.names = {
+      topic: $localize`New topic`,
+      sum: $localize`Summary`,
+      loose: $localize`Loose topic`,
+    };
+    editor.mind.renamed = (topic) => void this.desk.rename(topic);
+    editor.mind.signed = (topic, kind) => {
+      if (kind === "link" && topic.href)
+        window.open(topic.href, "_blank", "noopener,noreferrer");
+      else if (kind === "record") {
+        const page = this.pageOf(topic);
+        if (page) window.open(page, "_blank", "noopener");
+      } else this.openMind("topic");
+    };
     const { scene } = editor;
     const repaint = scene.changed;
     scene.changed = (areas) => {
@@ -388,13 +451,13 @@ export class Designer implements OnInit, OnDestroy {
       if (editor.selection !== chosen) {
         const before = chosen;
         chosen = editor.selection;
-        // Letters and borders take several choices, so they stay with the same pieces.
+        // Some menus take several choices, so they stay with the same pieces.
         const same =
           before.size === chosen.size &&
           [...chosen].every((x) => before.has(x));
         const stays =
           this.menu() === "details" ||
-          (same && (this.menu() === "size" || this.menu() === "border"));
+          (same && ["size", "border", "align"].includes(this.menu() ?? ""));
         if (!stays) this.menu.set(null);
       }
       this.revision.update((n) => n + 1);
@@ -442,11 +505,13 @@ export class Designer implements OnInit, OnDestroy {
     this.editor.format = format;
     if (region) this.editor.region = region;
     void this.followRecords();
+    this.desk.follow();
   }
   ngOnDestroy() {
     this.keep();
     this.resized.disconnect();
     this.input.stop();
+    this.desk.stop();
     this.minimap.stop();
     this.editor.stop();
   }
@@ -455,6 +520,8 @@ export class Designer implements OnInit, OnDestroy {
     if (!clientWidth) return;
     const ratio = Math.min(devicePixelRatio, 2);
     this.editor.renderer.resize(clientWidth, clientHeight, ratio);
+    // The board fills the window while it is presented.
+    if (this.desk?.steps()) this.desk.look();
   }
   /** The grid is a background that follows the view. */
   private follow() {
@@ -482,8 +549,12 @@ export class Designer implements OnInit, OnDestroy {
     const [one] = pieces;
     const single = pieces.length === 1;
     const locked = pieces.some((x) => x.locked);
-    const frame = editor.frame();
-    const box = frame && boundsOf(frame.corners.map(view.toScreen));
+    const { mind } = editor;
+    const inner = mind.outlines();
+    const corners = inner.length
+      ? inner.flatMap(cornersOf)
+      : editor.frame()?.corners;
+    const box = corners && boundsOf(corners.map(view.toScreen));
     const correctable = editor.correctable;
     const shown = new Set(
       correctable.map((x) => (x.type === "shape" ? x.figure : "link")),
@@ -507,10 +578,23 @@ export class Designer implements OnInit, OnDestroy {
       emptied: of("shape"),
       bordered: of("note", "card"),
       card: single && one.type === "card",
+      mind: mind.piece && {
+        piece: mind.piece,
+        topics: mind.topics,
+        chosen: mind.chosen,
+        one: mind.one,
+        part: mind.part,
+        neighbours: mind.neighbours,
+        joining: !!mind.joining,
+        // The center has no siblings and cannot be folded.
+        center: mind.one === mind.piece.topics[0],
+        folded: mind.chosen.some((x) => x.folded),
+      },
       linkable:
         single &&
         one.type !== "link" &&
         one.type !== "frame" &&
+        one.type !== "mind" &&
         one.type !== "pad",
       href: single && "href" in one ? one.href : undefined,
       page: single && one.type === "card" ? this.pageOf(one) : undefined,
@@ -560,6 +644,9 @@ export class Designer implements OnInit, OnDestroy {
   private place(box: { x: number; y: number; width: number; height: number }) {
     const { width, height } = this.editor.view;
     if (this.editor.tool !== "select" || width < 700) return { docked: true };
+    // Above a topic it would hide those beside it.
+    if (this.editor.mind.within)
+      return { x: (width + this.editor.view.covered) / 2, y: 14 };
     const half = this.wide() / 2 + 8;
     // Beside the tools, and beside a panel that stays open.
     const free = this.library() && this.panel() ? 342 : 70;
@@ -574,6 +661,7 @@ export class Designer implements OnInit, OnDestroy {
   }
   private writingField(piece?: Piece) {
     if (!piece) return;
+    if (piece.type === "mind") return this.topicField();
     const { view, scene } = this.editor;
     const geometry = scene.geometry(piece.id);
     const size = geometry.size;
@@ -596,8 +684,17 @@ export class Designer implements OnInit, OnDestroy {
       const rows = Math.min(8, text.split("\n").length + 1);
       const face = "14px/20px system-ui, sans-serif";
       const place = { x: at.x, y: at.y + 8, width, high: rows * 20 + 20 };
+      const part = "";
       const look = { align: "left", angle: 0, color, wrap: true, face, scale };
-      return { id: piece.id, ...place, ...look, text, lines: true };
+      return {
+        id: piece.id,
+        ...place,
+        ...look,
+        part,
+        text,
+        lines: true,
+        paper: false,
+      };
     } else if (piece.type === "text" || piece.type === "frame") {
       align = (piece.type === "text" && piece.align) || "left";
       wrap = piece.type === "text" && !!piece.fixed;
@@ -632,6 +729,29 @@ export class Designer implements OnInit, OnDestroy {
       angle,
       color,
       text,
+      part: "",
+      paper: false,
+      lines: false,
+    };
+  }
+  private topicField() {
+    const { view, mind } = this.editor;
+    const field = mind.field();
+    if (!field || !mind.writing) return;
+    const { text, align, color, size, face, paper } = field;
+    return {
+      id: mind.piece!.id,
+      part: mind.writing.type + mind.writing.id,
+      ...view.toScreen(field),
+      // Room for the letter that is typed next.
+      width: field.width + size,
+      high: field.height,
+      face: fieldFace(face, size * view.scale),
+      scale: view.scale,
+      wrap: true,
+      paper,
+      ...{ text, align, color },
+      angle: 0,
       lines: false,
     };
   }
@@ -639,12 +759,31 @@ export class Designer implements OnInit, OnDestroy {
     if (!pieces.length) return "";
     if (pieces.length > 1)
       return $localize`${pieces.length}:count: objects selected`;
+    const { topics, one, part, partData, joining } = this.editor.mind;
+    if (joining)
+      return $localize`Choose the topic to connect to, or press Escape.`;
+    if (one) return this.sayTopic();
+    if (topics.size) return $localize`${topics.size}:count: topics selected`;
+    if (part)
+      return (
+        (part.type === "area" ? $localize`Group` : $localize`Connection`) +
+        (partData?.text ? " “" + partData.text + "”" : "")
+      );
     const all = this.editor.scene.all();
     return $localize`${this.nameOf(pieces[0])}:object: · ${all.indexOf(pieces[0]) + 1}:place: of ${all.length}:count:`;
   }
+  /** Says where the chosen topic is, for people who do not see the map. */
+  private sayTopic() {
+    const { piece, one } = this.editor.mind;
+    const { level } = layoutOf(piece!).nodes.get(one!.id)!;
+    const below = piece!.topics.filter((x) => x.parent === one!.id).length;
+    const name = one!.text.replace(/\s+/g, " ").slice(0, 60);
+    return $localize`Topic “${name}:name:” · level ${level + 1}:level: · ${below}:count: below`;
+  }
   nameOf(piece: Piece) {
     if (piece.type === "card") piece = this.live(piece);
-    const words = piece.text?.replace(/\s+/g, " ").slice(0, 40);
+    const text = piece.type === "mind" ? piece.topics[0].text : piece.text;
+    const words = text?.replace(/\s+/g, " ").slice(0, 40);
     if (piece.type === "text") return words || $localize`Text`;
     if (piece.type === "frame") return words || $localize`Frame`;
     if (piece.type === "image") {
@@ -669,6 +808,7 @@ export class Designer implements OnInit, OnDestroy {
           pad: $localize`Stack of sticky notes`,
           link: $localize`Connector`,
           card: card || "",
+          mind: $localize`Mind map`,
         }[piece.type];
     return words ? name + " “" + words + "”" : name;
   }
@@ -743,7 +883,15 @@ export class Designer implements OnInit, OnDestroy {
     if (asset) return void this.addImages([asset], point);
     const component = data.getData(uiType);
     if (component) return this.addComponent(component, point);
-    if (data.files.length) return void this.addFiles([...data.files], point);
+    const files = [...data.files];
+    const maps = files.filter(isMindFile);
+    if (maps.length) void this.desk.open(maps, point);
+    if (files.length > maps.length)
+      return void this.addFiles(
+        files.filter((x) => !isMindFile(x)),
+        point,
+      );
+    if (maps.length) return;
     const [address] = data.getData("text/uri-list").split("\n");
     if (address) void this.addAddress(address.trim(), point);
   }
@@ -759,6 +907,32 @@ export class Designer implements OnInit, OnDestroy {
     this.editor.addComponent({ component: id, text, width, height }, point);
   }
 
+  // Mind maps
+  /** Opens the panel beside the tools with a part of what a map has. */
+  openMind(tab: "topic" | "map" | "outline") {
+    this.mindTab.set(tab);
+    this.library.set("mind");
+    this.panel.set(true);
+  }
+  mindTemplate(template: Template) {
+    this.mindTab.set("topic");
+    this.desk.add(mapOf(template));
+  }
+  /** Runs something on the map, and keeps the keys on the board. */
+  onMind(run: (mind: Editor["mind"]) => void) {
+    run(this.editor.mind);
+    this.focus();
+  }
+  get mindSession() {
+    return this.editor.mind;
+  }
+  present() {
+    this.menu.set(null);
+    this.panel.set(false);
+    this.desk.present();
+    this.focus();
+  }
+
   // Cards and links
   /** The card whose fields are open. */
   card = signal<number | null>(null);
@@ -767,7 +941,7 @@ export class Designer implements OnInit, OnDestroy {
     return piece?.type === "card" ? this.live(piece) : undefined;
   });
   private lives = new WeakMap<object, WeakMap<Card, Card>>();
-  private recordOf({ record }: Card) {
+  private recordOf({ record }: { record?: string }) {
     return record
       ? this.store.items().find(({ id }) => id === record)
       : undefined;
@@ -815,7 +989,7 @@ export class Designer implements OnInit, OnDestroy {
     );
   }
   /** The page of the ticket or feature that a card stands for. */
-  private pageOf(card: Card) {
+  private pageOf(card: { record?: string }) {
     const item = this.recordOf(card);
     return item?.parent
       ? toPath({
@@ -1076,9 +1250,10 @@ export class Designer implements OnInit, OnDestroy {
       | "redo",
   ) {
     const { editor } = this;
+    const { mind } = editor;
     ({
-      duplicate: () => editor.duplicate(),
-      remove: () => editor.remove(),
+      duplicate: () => (mind.within ? mind.duplicate() : editor.duplicate()),
+      remove: () => (mind.within ? mind.remove() : editor.remove()),
       connect: () => editor.connect(),
       group: () => editor.group(true),
       ungroup: () => editor.group(false),
@@ -1093,7 +1268,9 @@ export class Designer implements OnInit, OnDestroy {
   }
   write() {
     const [piece] = this.editor.pieces;
-    if (piece) this.editor.write(piece.id);
+    if (piece?.type === "mind" && this.editor.mind.within)
+      this.editor.mind.write();
+    else if (piece) this.editor.write(piece.id);
   }
   type(text: string) {
     this.editor.type(text);
@@ -1104,7 +1281,20 @@ export class Designer implements OnInit, OnDestroy {
   }
   typed(event: KeyboardEvent, id: number) {
     event.stopPropagation();
+    if (event.isComposing) return;
     const enter = event.key === "Enter";
+    const { mind, writing } = this.editor;
+    if (writing && mind.writing) {
+      // Tab goes on with the next topic, Shift and Enter begin a new line.
+      const next = event.key === "Tab" && !event.shiftKey;
+      const last = event.key === "Escape" || (enter && !event.shiftKey);
+      if (!next && !last) return;
+      event.preventDefault();
+      this.wrote(id);
+      this.focus();
+      if (next) mind.child();
+      return;
+    }
     const done =
       event.key === "Escape" || (enter && (event.metaKey || event.ctrlKey));
     if (!done && !(enter && this.ui().one?.type === "frame")) return;
@@ -1146,8 +1336,19 @@ export class Designer implements OnInit, OnDestroy {
     const { editor } = this;
     const mod = event.metaKey || event.ctrlKey;
     const key = event.key.toLowerCase();
+    if (this.desk.steps()) return this.presentKey(event, key);
+    const board = event.target === this.top().nativeElement;
+    // Letters that come before the field is there belong to it as well.
+    if (editor.mind.writing && board) {
+      if (event.key.length !== 1 || mod)
+        return this.typed(event, editor.mind.piece!.id);
+      event.preventDefault();
+      return editor.mind.type((editor.mind.field()?.text ?? "") + event.key);
+    }
     if (key === "escape") {
       if (this.menu()) this.menu.set(null);
+      else if (editor.mind.joining) editor.mind.relate();
+      else if (editor.mind.within && !editor.cancel()) editor.mind.pick([]);
       else if (!editor.cancel()) {
         if (editor.selection.size) editor.select([]);
         else {
@@ -1163,11 +1364,35 @@ export class Designer implements OnInit, OnDestroy {
       return void this.save();
     }
     if (this.typing(event.target)) return;
-    const board = event.target === this.top().nativeElement;
+    const own = board && editor.mind.piece && editor.mind.key(event);
+    if (own) {
+      event.preventDefault();
+      return own();
+    }
     const run = mod ? this.withMod(event, key) : this.plain(event, key, board);
     if (!run) return;
     event.preventDefault();
     run();
+  }
+  private presentKey(event: KeyboardEvent, key: string) {
+    const by = {
+      arrowright: 1,
+      arrowdown: 1,
+      pagedown: 1,
+      " ": 1,
+      enter: 1,
+      arrowleft: -1,
+      arrowup: -1,
+      pageup: -1,
+    }[key];
+    // Buttons answer these keys by themselves.
+    const button = (event.target as Element).matches("button");
+    if (key === "escape") this.desk.finish();
+    else if (by && !(button && (key === " " || key === "enter")))
+      this.desk.step(by);
+    else return;
+    event.preventDefault();
+    if (!this.desk.steps()) this.focus();
   }
   private withMod({ shiftKey }: KeyboardEvent, key: string) {
     const { editor } = this;
@@ -1253,6 +1478,13 @@ export class Designer implements OnInit, OnDestroy {
     const { editor } = this;
     if (this.outside(event) || !editor.selection.size) return;
     event.preventDefault();
+    const topics = editor.mind.copy();
+    if (topics) {
+      event.clipboardData!.setData(topicClip, JSON.stringify(topics.topics));
+      event.clipboardData!.setData("text/plain", topics.text);
+      if (cut) editor.mind.remove();
+      return;
+    }
     const pieces = editor.copied();
     const texts = pieces.flatMap(({ text }) => text || []);
     event.clipboardData!.setData(clip, JSON.stringify(pieces));
@@ -1268,6 +1500,13 @@ export class Designer implements OnInit, OnDestroy {
     const files = [...event.clipboardData!.files];
     if (!own && !text && !files.length) return;
     event.preventDefault();
+    if (editor.mind.one && !own && text) {
+      let topics: unknown;
+      try {
+        topics = JSON.parse(event.clipboardData!.getData(topicClip) || "0");
+      } catch {}
+      if (editor.mind.paste(topics, text)) return;
+    }
     if (!own && !text) return void this.addFiles(files);
     try {
       if (own && editor.paste(JSON.parse(own))) return;
@@ -1343,7 +1582,13 @@ export class Designer implements OnInit, OnDestroy {
       );
     try {
       await Promise.all(
-        pieces.flatMap((x) => (x.type === "icon" ? loadIcon(x.icon) : [])),
+        pieces.flatMap((x) =>
+          x.type === "icon"
+            ? loadIcon(x.icon)
+            : x.type === "mind"
+              ? x.topics.flatMap(({ icon }) => (icon ? loadIcon(icon) : []))
+              : [],
+        ),
       );
     } catch {
       this.busy.set(false);
@@ -1351,9 +1596,23 @@ export class Designer implements OnInit, OnDestroy {
       return;
     }
     const sizes = new Map<string, { width: number; height: number }>();
-    for (const x of pieces)
-      if (x.type === "image" && x.width > (sizes.get(x.asset)?.width ?? 0))
-        sizes.set(x.asset, { width: x.width, height: x.height });
+    const shown = pieces.flatMap((x) => {
+      if (x.type === "image") return x;
+      if (x.type !== "mind") return [];
+      const { scale = 1 } = x;
+      return x.topics.flatMap(({ image }) =>
+        image
+          ? {
+              ...image,
+              width: image.width * scale,
+              height: image.height * scale,
+            }
+          : [],
+      );
+    });
+    for (const { asset, width, height } of shown)
+      if (width > (sizes.get(asset)?.width ?? 0))
+        sizes.set(asset, { width, height });
     const embed = await prepare(sizes, this.pictureOf).catch(() => undefined);
     if (!embed) {
       this.busy.set(false);
@@ -1363,9 +1622,14 @@ export class Designer implements OnInit, OnDestroy {
       return;
     }
     const rules = await fontRules(
-      pieces.flatMap((x) =>
-        "font" in x ? { ...x, text: scene.geometry(x.id).text.join(" ") } : [],
-      ),
+      pieces.flatMap((x): Used[] => {
+        if (x.type === "mind") {
+          const text = x.topics.map(({ text }) => text).join(" ");
+          return [false, true].map((bold) => ({ font: x.font, bold, text }));
+        }
+        const { text } = scene.geometry(x.id);
+        return "font" in x ? [{ ...x, text: text.join(" ") }] : [];
+      }),
     );
     // The words of components come with their styles.
     const own = pieces.some((x) => x.type === "ui" || x.type === "card");

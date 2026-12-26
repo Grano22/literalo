@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mindFields } from "../../../../packages/shared/mind";
 import { figureOf } from "./figures";
 import { iconPattern } from "./icons";
 import { connect } from "./links";
@@ -17,6 +18,8 @@ import {
 import { cardColors, cardKinds } from "./cards";
 import { loadFont } from "./fonts";
 import { isAddress } from "./address";
+import { inkColor, readable } from "./colors";
+import { forgetLayout, layoutOf, spotOf } from "./mind/layout";
 import { largest, lineHeight, textWidth, wrap, type Align } from "./text";
 
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -182,6 +185,12 @@ const piece = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     ...box,
+    ...mindFields(z.string().max(2000).refine(isAddress)),
+    type: z.literal("mind"),
+    text: z.undefined().optional(),
+  }),
+  z.strictObject({
+    ...box,
     type: z.literal("frame"),
     text: words.optional(),
   }),
@@ -198,6 +207,7 @@ const piece = z.discriminatedUnion("type", [
     ink: path.optional(),
   }),
 ]);
+export { inkColor, readable };
 export const board = z.array(piece).max(20_000);
 export type Piece = z.infer<typeof piece>;
 export type Of<T extends Piece["type"]> = Extract<Piece, { type: T }>;
@@ -245,7 +255,10 @@ export function spaceOf(piece: Boxed) {
 /** The part of a stack that is glued. Here it is moved, not torn. */
 export const strip = 0.14;
 /** Others lay out their text by themselves. */
-export type Lettered = Exclude<Boxed, { type: "frame" | "ui" | "card" }>;
+export type Lettered = Exclude<
+  Boxed,
+  { type: "frame" | "ui" | "card" | "mind" }
+>;
 /** Where the lines of a text start, end or have their middle. */
 export function lettersAt(piece: Lettered, geometry: Geometry) {
   const text = piece.type === "text";
@@ -268,7 +281,11 @@ const highOf = ({ text, size }: Geometry) =>
   Math.max(1, text.length) * size * lineHeight;
 function build(piece: Boxed): Geometry {
   // Measured again once the font is there.
-  if ("font" in piece && piece.font) void loadFont(piece.font, piece.bold);
+  if (piece.type === "mind") {
+    if (piece.font)
+      for (const bold of [false, true]) void loadFont(piece.font, bold);
+  } else if ("font" in piece && piece.font)
+    void loadFont(piece.font, piece.bold);
   const { width, height } = piece;
   let d = `M0 0 L${width} 0 L${width} ${height} L0 ${height} Z`;
   let [text, size]: [string[], number] = [[], 16];
@@ -301,7 +318,10 @@ export function geometryOf(piece: Boxed) {
   if (!geometry) known.set(piece, (geometry = build(piece)));
   return geometry;
 }
-export const forget = (piece: Piece) => known.delete(piece);
+export function forget(piece: Piece) {
+  known.delete(piece);
+  if (piece.type === "mind") forgetLayout(piece);
+}
 /** Moving or turning a piece keeps its geometry, however long its path is. */
 export function shifted<T extends Boxed>(piece: T, x: number, y: number): T {
   const next = { ...piece, x: piece.x + x, y: piece.y + y };
@@ -442,6 +462,12 @@ export function touches(
     return edge <= slack ? 2 : 0;
   }
   if (!inside) return 0;
+  if (piece.type === "mind") {
+    // Between its topics a map lets others through.
+    const { scale = 1 } = piece;
+    const at = { x: x / scale, y: y / scale };
+    return spotOf(layoutOf(piece), at, slack / scale) ? 2 : 1;
+  }
   if (piece.type !== "shape") return 2;
   const { least, within } = reach(geometry.lines, { x, y });
   if (least <= (piece.stroke / 2 + slack) ** 2) return 2;
@@ -474,13 +500,6 @@ function crosses(a: Point, b: Point, box: Box) {
     to = Math.min(to, Math.max(t, u));
   }
   return from <= to;
-}
-export const inkColor = "#17302a";
-/** White or dark, whatever can be read on a color. */
-export function readable(fill?: string) {
-  if (!fill) return inkColor;
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16));
-  return r * 0.299 + g * 0.587 + b * 0.114 < 140 ? "#ffffff" : inkColor;
 }
 /** Where the sign of a link is, and how large it is. */
 export const signSize = 10;

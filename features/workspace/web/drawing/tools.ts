@@ -29,6 +29,8 @@ import {
   type Of,
   type Piece,
 } from "./pieces";
+import { settled } from "./mind/layout";
+import type { Held } from "./mind/session";
 import type { Handle } from "./renderer";
 import { Snap } from "./snap";
 
@@ -103,10 +105,14 @@ export function scaled(piece: Piece, fixed: Point, by: number): Piece {
     width: Math.max(1, piece.width * by),
     height: Math.max(1, piece.height * by),
   };
+  if (piece.type === "mind")
+    return settled({ ...piece, ...box, scale: mapScale(piece, by) });
   if ("size" in piece && piece.size)
     return { ...piece, ...box, size: sized(piece.size * by) };
   return { ...piece, ...box };
 }
+const mapScale = ({ scale = 1 }: Of<"mind">, by: number) =>
+  Math.min(10, Math.max(0.1, scale * by));
 const sized = (size: number) => Math.min(2000, Math.max(2, size));
 
 /** Pulls a corner or an edge. The opposite one stays, also when turned. */
@@ -126,6 +132,10 @@ function pulled(piece: Boxed, handle: Handle, to: Point, keep: boolean): Boxed {
     [width, height] = [piece.width * by, piece.height * by];
   }
   let next: Boxed = { ...piece, width, height };
+  if (next.type === "mind") {
+    const by = Math.max(width / piece.width, height / piece.height);
+    next = settled({ ...next, scale: mapScale(next, by) });
+  }
   if (next.type === "text")
     next = fitted(
       corner
@@ -149,9 +159,12 @@ function select(editor: Editor): Tool {
   let drag: Drag | null = null;
   let began = false;
   let click: (() => void) | null = null;
+  /** What was taken inside of a mind map. */
+  let held: Held | undefined;
 
   const reset = () => {
     drag = click = null;
+    held = undefined;
     began = false;
     editor.marquee = undefined;
     editor.guides = [];
@@ -309,6 +322,14 @@ function select(editor: Editor): Tool {
       }
       const signed = shift || alt ? undefined : editor.signed(point);
       const piece = signed ?? scene.at(point, 8 / view.scale);
+      if (piece?.type === "mind" && !piece.locked) {
+        held = editor.mind.down(piece, press);
+        if (held) {
+          drag = held.drag ?? null;
+          click = held.click ?? null;
+          return;
+        }
+      }
       if (!piece) {
         const before = shift ? [...editor.selection] : [];
         if (!shift) editor.select([]);
@@ -319,7 +340,7 @@ function select(editor: Editor): Tool {
             .within(box)
             .filter((x) => !x.locked)
             .filter((x) =>
-              x.type === "frame"
+              x.type === "frame" || x.type === "mind"
                 ? holds(box, outerOf(x))
                 : meets(x, scene.geometry(x.id), box) ||
                   holds(box, scene.bounds([x])),
@@ -360,8 +381,10 @@ function select(editor: Editor): Tool {
     },
     up() {
       editor.renderer.sheets.release();
-      if (began) scene.settle();
-      else click?.();
+      if (began) {
+        held?.up?.();
+        scene.settle();
+      } else click?.();
       editor.target = undefined;
       const made = began;
       reset();
@@ -369,6 +392,7 @@ function select(editor: Editor): Tool {
     },
     cancel() {
       editor.renderer.sheets.drop();
+      held?.stop?.();
       scene.cancel();
       editor.target = undefined;
       reset();

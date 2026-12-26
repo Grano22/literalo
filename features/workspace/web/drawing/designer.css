@@ -182,6 +182,168 @@ lit-designer {
   margin: 0;
   padding: 3px 9px;
 }
+.board-field.paper {
+  border-radius: 4px;
+  background: white;
+  outline: 2px solid #0f968b;
+}
+/* While a map is presented, only the board is shown. */
+.board-editor.presenting {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  background: white;
+}
+.presenting
+  :is(.board-bar, .board-tools, .board-options, .board-corner, .board-note) {
+  display: none;
+}
+.presenting .board-stage > canvas {
+  pointer-events: none;
+}
+.presenting .board-context span {
+  min-width: 64px;
+  text-align: center;
+}
+.board-options.mind-options {
+  width: 300px;
+}
+lit-mind-panel :is(.form-input, .form-select, .form-textarea),
+lit-mind-create .form-textarea,
+lit-mind-outline .form-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  font-size: 14px;
+  padding-block: 7px;
+}
+lit-mind-panel label:not(.switch-line) {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+lit-mind-panel .figure-group > span {
+  font-size: 14px;
+  font-weight: 600;
+}
+lit-mind-panel .figure-group[open] {
+  display: grid;
+  gap: 10px;
+}
+lit-mind-panel .ticket-days {
+  margin: 0;
+}
+lit-mind-panel .ticket-days .form-input {
+  padding-inline: 6px;
+}
+.mind-tabs {
+  position: sticky;
+  z-index: 1;
+  top: -14px;
+  background: white;
+  margin: -6px 0;
+  padding: 6px 0;
+}
+.mind-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.mind-list.small {
+  grid-template-columns: repeat(4, 1fr);
+}
+.mind-list button {
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  font-size: 12px;
+  line-height: 1.2;
+  padding: 7px 5px;
+}
+.mind-list img {
+  width: 100%;
+  height: 62px;
+  margin: 0;
+  object-fit: contain;
+}
+.mind-list.small img {
+  height: 40px;
+}
+.mind-symbols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.board-editor .mind-symbols button {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  min-height: 30px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: none;
+  padding: 3px;
+}
+.board-editor .mind-symbols button[aria-pressed="true"] {
+  border-color: #086658;
+  background: #e0f1ea;
+}
+.mind-outline {
+  display: grid;
+  max-height: 60dvh;
+  overflow: auto;
+  font-size: 14px;
+}
+.mind-outline li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  padding: 5px 8px;
+}
+.mind-outline li:hover {
+  background: #f1f6f3;
+}
+.mind-outline li[aria-selected="true"] {
+  background: #d9eee6;
+  font-weight: 600;
+}
+.mind-outline li:focus-visible {
+  outline: 2px solid #087568;
+  outline-offset: -2px;
+}
+.mind-twist {
+  flex: none;
+  width: 14px;
+  color: #506460;
+  text-align: center;
+}
+.mind-done {
+  color: #086658;
+  font-size: 12px;
+  font-weight: 600;
+}
+/* A panel would cover what is said below it. */
+@media (min-width: 901px) {
+  .board-note.beside {
+    left: 392px;
+  }
+}
+.file-button {
+  display: inline-block;
+  border: 1px solid #b9d5cb;
+  cursor: pointer;
+  text-align: center;
+}
+.file-button:focus-within {
+  outline: 2px solid #087568;
+  outline-offset: 2px;
+}
 /* The browser lays out components in here to draw them. Nobody sees it. */
 .board-stage > .ui-stage {
   z-index: -1;
@@ -406,6 +568,9 @@ dl.board-pop dd {
   font-size: 13px;
   padding: 6px 4px;
 }
+lit-mind-create,
+lit-mind-panel,
+lit-mind-outline,
 lit-letters,
 lit-icon-panel,
 lit-image-panel,

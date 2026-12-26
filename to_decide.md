@@ -32,6 +32,8 @@
 - Illustrations keep their shapes as JSON in the `metadata` of the SVG file. Files that people downloaded stay editable only while this format is read. Version 2 has pieces, format and region. The first version is still read.
 - The names of figures, formats, fonts, icons and interface components are stored in these files. An icon that a later version of its set drops is shown as missing.
 - Cards store the kinds custom, feature, task and story, the names of their label colors, people as names, and the ID of their ticket or feature. Whoever downloads an illustration can read these. Assignee and Owner of a ticket are names too, while the Owner of a project is an account. Decide whether tickets should name accounts, for example for a list of one's own work.
+- Mind maps store the names of their arrangements, themes, symbols, shapes and lines, and the IDs of topics, which agents may keep. Renaming one breaks saved maps. IDs are only unique within their map.
+- A connected topic and its ticket share the title. Whoever renames one renames the other.
 - An illustration names its pictures by asset and also holds a copy of each. The copy does not change when the asset does, until the illustration is saved again. Renaming one breaks the drawings that use it.
 - The names of diagram types are stored with the assets and used by agents. Renaming one needs a migration.
 - An asset counts as an architecture diagram as soon as it has a diagram type.

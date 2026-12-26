@@ -42,3 +42,4 @@
 | [037 Interface components](037-interface-components.md) | Implemented |
 | [038 Cards on the board](038-cards.md) | Implemented |
 | [039 People and times on tickets](039-ticket-people-and-times.md) | Implemented |
+| [040 Mind maps](040-mind-maps.md) | Implemented |
