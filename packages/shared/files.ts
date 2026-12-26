@@ -25,11 +25,17 @@ export const assetFormats = [
   "model/x-zip",
 ] as const;
 export const isModel = (type = "") => type.startsWith("model/");
+/** Pictures of pixels. Vector pictures are read as a whole and stay small. */
+export const isPhoto = (type = "") => /^image\/(?!svg)/.test(type);
+/** The most bytes of a file. Above `maxAssetSize` it is kept in parts. */
+export const mostBytes = (type = "") =>
+  isModel(type) ? maxModelSize : isPhoto(type) ? maxPhotoSize : maxAssetSize;
 export type AssetFormat = (typeof assetFormats)[number];
 export const maxAssetSize = 2 * 1024 * 1024;
 export const maxArchiveSize = 20 * 1024 * 1024;
 export const maxArchiveFiles = 100;
 export const maxModelSize = 100 * 1024 * 1024;
+export const maxPhotoSize = 50 * 1024 * 1024;
 /** Large files travel and are stored in parts of this size. */
 export const partSize = 4 * 1024 * 1024;
 export const partsOf = (size: number) => Math.ceil(size / partSize);

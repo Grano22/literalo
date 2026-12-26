@@ -45,6 +45,7 @@ const colors: Record<Side, string> = {
 @Component({
   selector: "lit-model",
   templateUrl: "./viewer.html",
+  host: { class: "viewer-view" },
 })
 export class ModelViewer implements OnDestroy {
   private locale = inject(LOCALE_ID);

@@ -14,6 +14,7 @@ import { Inline } from "../inline";
 import { NoticeBar, RecordEdits } from "../record-edits";
 import { Tags } from "../tags";
 import { ModelViewer } from "../models/viewer";
+import { PhotoViewer } from "../photos/viewer";
 import { Workspace } from "../workspace";
 import { Designer } from "../drawing/designer";
 import { License } from "./license";
@@ -30,6 +31,7 @@ import { fileAddress, kindOfFile, Preview } from "./preview";
     License,
     ModelViewer,
     NoticeBar,
+    PhotoViewer,
     Preview,
     Tags,
   ],

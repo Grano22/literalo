@@ -11,7 +11,8 @@
       <h3 i18n>From this device</h3>
       <p class="hint" i18n>
         Drop pictures, SVG, PDF, fonts, text, diagram sources or a ZIP file
-        here. Up to 2 MiB each, 20 MiB for a ZIP file.
+        here. Pictures up to 50 MiB, a ZIP file up to 20 MiB, others up to 2
+        MiB.
       </p>
       <p class="hint" i18n>
         3D models up to 100 MiB: GLB, glTF, OBJ, FBX, STL, PLY, 3MF, DAE, USDZ
@@ -88,7 +89,9 @@
           <li>
             <lit-preview
               [type]="file.type"
-              [address]="'data:' + file.type + ';base64,' + file.content"
+              [address]="
+                file.preview ?? 'data:' + file.type + ';base64,' + file.content
+              "
             />
             <div>
               <input

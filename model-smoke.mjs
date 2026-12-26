@@ -25,11 +25,11 @@ export async function checkModels(p, shot) {
   });
   const open = async (title) => {
     await library.locator(".asset-card").filter({ hasText: title }).click();
-    await viewer.locator(".model-ball, .model-note").first().waitFor();
+    await viewer.locator(".model-ball, .viewer-note").first().waitFor();
     await viewer.getByText("Loading the model…").waitFor({ state: "detached" });
   };
   const fact = (name) =>
-    viewer.locator(".model-facts dt", { hasText: name }).locator("+ dd");
+    viewer.locator(".viewer-facts dt", { hasText: name }).locator("+ dd");
   /** Tells one picture from another. */
   const look = async () => {
     await p.evaluate(

@@ -1,6 +1,6 @@
-<div #frame class="model-viewer" [class.walking]="look().walking">
-  <div class="model-bar">
-    <div class="model-choice" role="group" aria-label="View" i18n-aria-label>
+<div #frame class="viewer" [class.walking]="look().walking">
+  <div class="viewer-bar">
+    <div class="viewer-choice" role="group" aria-label="View" i18n-aria-label>
       @for (x of views; track x.value) {
         <button
           type="button"
@@ -12,7 +12,7 @@
       }
     </div>
     <div
-      class="model-choice"
+      class="viewer-choice"
       role="group"
       aria-label="Navigation"
       i18n-aria-label
@@ -34,7 +34,7 @@
         First person
       </button>
     </div>
-    <div class="model-choice" role="group" aria-label="Camera" i18n-aria-label>
+    <div class="viewer-choice" role="group" aria-label="Camera" i18n-aria-label>
       <button
         type="button"
         [attr.aria-pressed]="!look().flat || look().walking"
@@ -53,7 +53,7 @@
         Orthographic
       </button>
     </div>
-    <span class="model-gap"></span>
+    <span class="viewer-gap"></span>
     <button type="button" (click)="engine?.fit()" i18n>Show all</button>
     <button
       type="button"
@@ -89,10 +89,10 @@
       Inspector
     </button>
   </div>
-  <div class="model-body">
+  <div class="viewer-body">
     <div
       #stage
-      class="model-stage"
+      class="viewer-stage"
       [class.both]="look().view === 'both'"
       (pointerdown)="known.set(true)"
       (keydown)="known.set(true)"
@@ -120,17 +120,17 @@
       ></div>
       <p id="model-keys" class="sr-only">{{ hint() }}</p>
       @if (state() === "loading") {
-        <p class="model-note" role="status" i18n>Loading the model…</p>
+        <p class="viewer-note" role="status" i18n>Loading the model…</p>
       } @else if (state() === "failed") {
-        <p class="model-note" role="alert">{{ problem() }}</p>
+        <p class="viewer-note" role="alert">{{ problem() }}</p>
       } @else {
         @if (busy()) {
-          <p class="model-hint" role="status">{{ working }}</p>
+          <p class="viewer-hint" role="status">{{ working }}</p>
         } @else if (!known()) {
-          <p class="model-hint">{{ hint() }}</p>
+          <p class="viewer-hint">{{ hint() }}</p>
         }
         @if (look().view !== "3d" && !facts()?.uvs) {
-          <p class="model-note flat-note" role="status" i18n>
+          <p class="viewer-note flat-note" role="status" i18n>
             This model has no UVs.
           </p>
         }
@@ -179,7 +179,7 @@
     </div>
     @if (panel()) {
       <div
-        class="model-panel"
+        class="viewer-panel"
         role="region"
         aria-label="Inspector"
         i18n-aria-label
@@ -187,7 +187,7 @@
         @for (group of surfaceGroups; track group.name) {
           <h3 [id]="'model-' + $index">{{ group.name }}</h3>
           <div
-            class="model-chips"
+            class="viewer-chips"
             role="group"
             [attr.aria-labelledby]="'model-' + $index"
           >
@@ -203,7 +203,7 @@
           </div>
         }
         @if (look().surface === "matcap") {
-          <div class="model-line">
+          <div class="viewer-line">
             <select
               #matcap
               class="form-select"
@@ -231,7 +231,7 @@
           </div>
         }
         @if (repeating()) {
-          <label class="model-range">
+          <label class="viewer-range">
             <span i18n>Repeat the checker</span>
             <input
               #repeats
@@ -249,7 +249,7 @@
 
         <h3 i18n>Lines</h3>
         @for (x of lines; track x.on) {
-          <div class="model-line">
+          <div class="viewer-line">
             <label>
               <input
                 type="checkbox"
@@ -270,7 +270,7 @@
           </div>
         }
         @if (look().edges) {
-          <label class="model-range">
+          <label class="viewer-range">
             <span i18n>Edges from {{ look().edgeAngle }}°</span>
             <input
               #angle
@@ -283,7 +283,7 @@
           </label>
         }
         @if (look().needles) {
-          <label class="model-range">
+          <label class="viewer-range">
             <span i18n>Length of the normals</span>
             <input
               #needleSize
@@ -298,7 +298,7 @@
         }
 
         <h3 id="model-explode" i18n>Explode</h3>
-        <label class="model-range">
+        <label class="viewer-range">
           <span i18n>Distance of the parts · {{ parts() }}</span>
           <input
             #explode
@@ -311,7 +311,7 @@
           />
         </label>
         <div
-          class="model-chips"
+          class="viewer-chips"
           role="group"
           aria-label="Direction"
           i18n-aria-label
@@ -326,7 +326,7 @@
             </button>
           }
         </div>
-        <label class="model-check">
+        <label class="viewer-check">
           <input
             type="checkbox"
             class="form-checkbox"
@@ -338,7 +338,7 @@
 
         @if (look().view !== "3d") {
           <h3 i18n>2D</h3>
-          <label class="model-field">
+          <label class="viewer-field">
             <ng-container i18n>Material</ng-container>
             <select
               #material
@@ -355,7 +355,7 @@
               }
             </select>
           </label>
-          <label class="model-field">
+          <label class="viewer-field">
             <ng-container i18n>Texture</ng-container>
             <select
               #map
@@ -373,7 +373,7 @@
 
         @if (facts()?.clips?.length) {
           <h3 i18n>Animation</h3>
-          <div class="model-line">
+          <div class="viewer-line">
             <select
               #clip
               class="form-select"
@@ -404,7 +404,7 @@
         }
 
         <h3 i18n>Scene</h3>
-        <div class="model-line">
+        <div class="viewer-line">
           <span i18n>Background</span>
           <input
             #background
@@ -415,7 +415,7 @@
             (input)="set({ background: background.value })"
           />
         </div>
-        <label class="model-range">
+        <label class="viewer-range">
           <span i18n>Light</span>
           <input
             #light
@@ -427,7 +427,7 @@
             (input)="set({ light: light.valueAsNumber })"
           />
         </label>
-        <label class="model-range">
+        <label class="viewer-range">
           <span i18n>Direction of the light</span>
           <input
             #lightTurn
@@ -439,7 +439,7 @@
           />
         </label>
         @if (look().turning) {
-          <label class="model-range">
+          <label class="viewer-range">
             <span i18n>Speed of turning</span>
             <input
               #turnSpeed
@@ -453,7 +453,7 @@
           </label>
         }
         @if (look().walking) {
-          <label class="model-range">
+          <label class="viewer-range">
             <span i18n>Walking speed</span>
             <input
               #pace
@@ -466,7 +466,7 @@
             />
           </label>
         }
-        <label class="model-check">
+        <label class="viewer-check">
           <input
             type="checkbox"
             class="form-checkbox"
@@ -478,7 +478,7 @@
 
         @if (facts(); as x) {
           <h3 i18n>About the model</h3>
-          <dl class="model-facts">
+          <dl class="viewer-facts">
             <dt i18n>Triangles</dt>
             <dd>{{ number(x.triangles) }}</dd>
             <dt i18n>Vertices</dt>

@@ -11,6 +11,8 @@ import { RPCHandler } from "@orpc/server/fetch";
 import {
   contract,
   isModel,
+  isPhoto,
+  mostBytes,
   maxAssetSize,
   type Author,
   type FeaturePatch,
@@ -316,7 +318,12 @@ export async function workspace(
             .update(Buffer.from(x.file.content, "base64"))
             .digest("hex");
         else if (x.file.blob === old?.file?.blob) x.file = old?.file;
-        else if (large && isModel(x.file.type)) x.file.size = large.size;
+        else if (
+          large &&
+          (isModel(x.file.type) || isPhoto(x.file.type)) &&
+          large.size <= mostBytes(x.file.type)
+        )
+          x.file.size = large.size;
         else delete x.file;
       }
       const valid =

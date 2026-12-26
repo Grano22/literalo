@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 /** Starts on any page of the project Atlas and ends in its feature list. */
 export async function checkDrawing(p, shot) {
@@ -241,7 +242,7 @@ export async function checkDrawing(p, shot) {
 
   // It opens again, and even now the correction can change.
   const page = p.locator("lit-asset");
-  const picture = () => page.locator("lit-preview img").getAttribute("src");
+  const picture = () => downloaded(p, page);
   const old = await picture();
   await button("Edit drawing").click();
   await expectNames(...all);
@@ -1315,9 +1316,7 @@ export async function checkImages(p, shot) {
   await shot("images-again");
   await button("Save illustration").click();
   await button("Edit drawing").waitFor();
-  const again = await p
-    .locator("lit-asset lit-preview img")
-    .evaluate(async ({ src }) => (await fetch(src)).text());
+  const again = await downloaded(p, p.locator("lit-asset"));
   // What is small already is not compressed again.
   const logo = RegExp(`picture-${two.asset}"[^>]*href="([^"]+)`);
   assert.equal(again.match(logo)[1], svg.match(logo)[1]);
@@ -1671,4 +1670,13 @@ export async function checkCards(p, shot) {
   assert.doesNotMatch(svg, /javascript:|<script/);
   await shot("cards-saved");
   await button("Features").click();
+}
+
+/** The file of the asset that is open. */
+async function downloaded(p, page) {
+  const [download] = await Promise.all([
+    p.waitForEvent("download"),
+    page.getByRole("button", { name: "Download", exact: true }).click(),
+  ]);
+  return readFileSync(await download.path(), "utf8");
 }

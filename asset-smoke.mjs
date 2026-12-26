@@ -90,7 +90,7 @@ export async function checkAssets(p, shot) {
   // The page of one asset.
   const page = p.locator("lit-asset");
   await page.getByText("This license asks you to name the author").waitFor();
-  assert.ok(await page.locator("img").evaluate((img) => img.naturalWidth > 0));
+  await page.locator("lit-photo .viewer-facts").waitFor();
   assert.doesNotMatch(await p.title(), /broken/);
   await page.getByLabel("Author", { exact: true }).fill("Ada");
   await page.getByLabel("Author", { exact: true }).press("Enter");

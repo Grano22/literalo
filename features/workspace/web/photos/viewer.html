@@ -1,0 +1,541 @@
+@if (state() === "plain") {
+  <lit-preview [type]="type()" [address]="address()" />
+  <p class="hint" role="status">{{ problem() }}</p>
+} @else {
+  <div #whole class="viewer">
+    <div class="viewer-bar" role="group" aria-label="View" i18n-aria-label>
+      <button type="button" [attr.aria-pressed]="fits()" (click)="fit()" i18n>
+        Fit
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="view().zoom === 1"
+        title="One pixel of the picture is one of the screen"
+        i18n-title
+        (click)="zoomTo(1)"
+      >
+        1:1
+      </button>
+      <button
+        type="button"
+        aria-label="Zoom out"
+        i18n-aria-label
+        (click)="zoomBy(0.8)"
+      >
+        −
+      </button>
+      <output class="photo-zoom" aria-label="Zoom" i18n-aria-label>{{
+        percent()
+      }}</output>
+      <button
+        type="button"
+        aria-label="Zoom in"
+        i18n-aria-label
+        (click)="zoomBy(1.25)"
+      >
+        +
+      </button>
+      <button type="button" (click)="turnBy(-90)" i18n>↺ Left</button>
+      <button type="button" (click)="turnBy(90)" i18n>↻ Right</button>
+      <button
+        type="button"
+        title="Mirror left and right"
+        i18n-title
+        (click)="mirror('flipX')"
+        i18n
+      >
+        ⇋ Mirror
+      </button>
+      <button
+        type="button"
+        title="Mirror top and bottom"
+        i18n-title
+        (click)="mirror('flipY')"
+        i18n
+      >
+        ⥮ Flip
+      </button>
+      <span class="viewer-gap"></span>
+      <button
+        type="button"
+        [attr.aria-pressed]="look().original"
+        [disabled]="!edited()"
+        (click)="set({ original: !look().original })"
+        i18n
+      >
+        Original
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="full()"
+        (click)="toggleFull()"
+        i18n
+      >
+        Full screen
+      </button>
+      <button
+        type="button"
+        [attr.aria-expanded]="panel()"
+        (click)="panel.set(!panel())"
+        i18n
+      >
+        Inspector
+      </button>
+    </div>
+    <div class="viewer-body">
+      <div #stage class="viewer-stage">
+        <canvas #canvas aria-hidden="true"></canvas>
+        <div
+          #area
+          class="photo-area"
+          role="application"
+          tabindex="0"
+          [attr.aria-label]="spoken()"
+          aria-describedby="photo-keys"
+          (pointerdown)="press($event)"
+          (pointermove)="move($event)"
+          (pointerup)="release($event)"
+          (pointercancel)="release($event)"
+          (pointerleave)="spot.set(undefined)"
+          (dblclick)="toggleZoom($event)"
+          (keydown)="key($event)"
+        ></div>
+        <p id="photo-keys" class="sr-only" i18n>
+          Arrow keys move, + and − zoom, 0 fits, 1 shows one to one, R turns.
+        </p>
+        @if (state() === "loading") {
+          <p class="viewer-note" role="status" i18n>Loading the picture…</p>
+        }
+        @if (spot(); as x) {
+          <p class="viewer-hint">
+            <span class="photo-color" [style.background]="x.hex"></span
+            >{{ x.text }}
+          </p>
+        }
+      </div>
+      @if (panel() && state() === "shown") {
+        <div
+          class="viewer-panel"
+          role="region"
+          aria-label="Inspector"
+          i18n-aria-label
+        >
+          <div
+            class="viewer-choice photo-tabs"
+            role="group"
+            aria-label="Show"
+            i18n-aria-label
+          >
+            @for (x of tabs(); track x.value) {
+              <button
+                type="button"
+                [attr.aria-pressed]="tab() === x.value"
+                (click)="tab.set(x.value)"
+              >
+                {{ x.name }}
+              </button>
+            }
+          </div>
+          @switch (tab()) {
+            @case ("info") {
+              <dl class="viewer-facts">
+                @for (x of facts(); track x.name) {
+                  <dt>{{ x.name }}</dt>
+                  <dd>{{ x.value }}</dd>
+                }
+              </dl>
+              @if (report()?.palette; as palette) {
+                <h3 i18n>Palette</h3>
+                <ul class="photo-palette">
+                  @for (color of palette; track $index) {
+                    <li [style.background]="color" [title]="color">
+                      <span class="sr-only">{{ color }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (shot().length) {
+                <h3 i18n>Photo</h3>
+                <dl class="viewer-facts">
+                  @for (x of shot(); track x.name) {
+                    <dt>{{ x.name }}</dt>
+                    <dd>{{ x.value }}</dd>
+                  }
+                </dl>
+              }
+              @if (place(); as x) {
+                <h3 i18n>Place</h3>
+                <div class="photo-place">
+                  <strong>{{ x.spelled }}</strong>
+                  <div class="photo-copy">
+                    <span class="copy-text">{{ x.numbers }}</span>
+                    <lit-copy [name]="placeName" [value]="x.numbers" />
+                  </div>
+                  @for (more of x.more; track more) {
+                    <div>{{ more }}</div>
+                  }
+                  <a
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [href]="x.map"
+                    i18n
+                    >Open in OpenStreetMap</a
+                  >
+                  <p class="hint" i18n>
+                    Everyone who gets this file can read the place. Pictures
+                    saved from here do not have it.
+                  </p>
+                </div>
+              }
+              @if (groups().length) {
+                <h3 i18n>Metadata</h3>
+                @for (group of groups(); track group.name) {
+                  <details class="photo-group">
+                    <summary>
+                      {{ group.name }} · {{ group.fields.length }}
+                    </summary>
+                    <dl translate="no">
+                      @for (field of group.fields; track $index) {
+                        <dt>{{ field[0] }}</dt>
+                        <dd>{{ field[1] }}</dd>
+                      }
+                    </dl>
+                  </details>
+                }
+                <div class="photo-copy">
+                  <span i18n>Copy all metadata</span>
+                  <lit-copy [name]="metadataName" [value]="allText()" />
+                </div>
+              } @else {
+                <p class="hint" i18n>This file has no metadata.</p>
+              }
+            }
+            @case ("adjust") {
+              @if (histogram(); as x) {
+                <svg
+                  class="photo-histogram"
+                  role="img"
+                  viewBox="0 0 256 84"
+                  preserveAspectRatio="none"
+                  [attr.aria-label]="x.spoken"
+                >
+                  <path fill="#e5484d" [attr.d]="x.red" />
+                  <path fill="#30a46c" [attr.d]="x.green" />
+                  <path fill="#3e7bfa" [attr.d]="x.blue" />
+                  <path
+                    fill="none"
+                    stroke="#ffffff"
+                    vector-effect="non-scaling-stroke"
+                    [attr.d]="x.light"
+                  />
+                </svg>
+                <p class="hint">{{ x.spoken }}</p>
+              }
+              @for (x of sliders; track x.key) {
+                <div class="photo-slider">
+                  <label [attr.for]="'photo-' + x.key"> {{ x.name }}</label>
+                  <output aria-hidden="true">{{ short(look()[x.key]) }}</output>
+                  <input
+                    #slider
+                    type="range"
+                    [id]="'photo-' + x.key"
+                    [min]="x.min"
+                    [max]="x.max"
+                    [step]="x.step"
+                    [value]="look()[x.key]"
+                    (input)="change(x.key, slider.valueAsNumber)"
+                    (dblclick)="change(x.key, unchanged[x.key])"
+                  />
+                </div>
+              }
+              <label class="viewer-check">
+                <input
+                  type="checkbox"
+                  class="form-checkbox"
+                  [checked]="look().inverted"
+                  (change)="
+                    set({ inverted: !look().inverted, original: false })
+                  "
+                />
+                <ng-container i18n>Invert colors</ng-container>
+              </label>
+              <div class="viewer-line">
+                <button
+                  type="button"
+                  [disabled]="!edited()"
+                  (click)="set(reset)"
+                  i18n
+                >
+                  Reset changes
+                </button>
+              </div>
+              <p class="hint" i18n>
+                Changes are only for this view. The file stays as it is.
+              </p>
+            }
+            @case ("view") {
+              <h3 id="photo-channels" i18n>Colors</h3>
+              <div
+                class="viewer-chips"
+                role="group"
+                aria-labelledby="photo-channels"
+              >
+                @for (x of channels; track x) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="look().channel === x"
+                    (click)="set({ channel: x })"
+                  >
+                    {{ channelNames[x] }}
+                  </button>
+                }
+              </div>
+              @if (look().channel === "clipped") {
+                <p class="hint" i18n>
+                  Red is brighter than the file can hold, blue is darker.
+                </p>
+              }
+              <h3 id="photo-grid" i18n>Grid</h3>
+              <div
+                class="viewer-chips"
+                role="group"
+                aria-labelledby="photo-grid"
+              >
+                @for (x of grids; track x) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="look().grid === x"
+                    (click)="set({ grid: x })"
+                  >
+                    {{ gridNames[x] }}
+                  </button>
+                }
+              </div>
+              @if (look().grid !== "none") {
+                <div class="viewer-line">
+                  <label for="photo-line" i18n>Color of the grid</label>
+                  <input
+                    #line
+                    id="photo-line"
+                    type="color"
+                    [value]="look().gridColor"
+                    (input)="set({ gridColor: line.value })"
+                  />
+                </div>
+              }
+              @if (look().grid === "squares") {
+                <div class="viewer-line">
+                  <label for="photo-squares" i18n>Pixels of a square</label>
+                  <input
+                    #squares
+                    id="photo-squares"
+                    class="form-input photo-number"
+                    type="number"
+                    min="1"
+                    max="10000"
+                    [value]="look().gridSize"
+                    (input)="
+                      set({
+                        gridSize: squares.valueAsNumber || look().gridSize,
+                      })
+                    "
+                  />
+                </div>
+              }
+              @if (look().grid === "pixels" && view().zoom < 6) {
+                <p class="hint" role="status" i18n>
+                  Zoom to 600 % or more to see the grid of pixels.
+                </p>
+              }
+              <h3 i18n>Turn</h3>
+              <label class="viewer-range">
+                <span i18n>Straighten by {{ tilt() }}°</span>
+                <input
+                  #tilting
+                  type="range"
+                  min="-45"
+                  max="45"
+                  step="0.5"
+                  [value]="tilt()"
+                  (input)="straighten(tilting.valueAsNumber)"
+                />
+              </label>
+              <h3 i18n>Behind transparent parts</h3>
+              <div class="viewer-line">
+                <label>
+                  <input
+                    type="checkbox"
+                    class="form-checkbox"
+                    [checked]="look().behind === 'checker'"
+                    (change)="
+                      set({
+                        behind:
+                          look().behind === 'checker' ? 'color' : 'checker',
+                      })
+                    "
+                  />
+                  <ng-container i18n>Checkerboard</ng-container>
+                </label>
+                <input
+                  #behind
+                  type="color"
+                  aria-label="Color behind the picture"
+                  i18n-aria-label
+                  [value]="look().background"
+                  (input)="set({ background: behind.value, behind: 'color' })"
+                />
+              </div>
+              @if (!vector()) {
+                <label class="viewer-check">
+                  <input
+                    type="checkbox"
+                    class="form-checkbox"
+                    [checked]="look().smooth"
+                    (change)="set({ smooth: !look().smooth })"
+                  />
+                  <ng-container i18n>Smooth when enlarged</ng-container>
+                </label>
+              }
+              <h3 i18n>Save as it is seen</h3>
+              <div class="viewer-chips">
+                @for (x of formats; track x.type) {
+                  <button
+                    type="button"
+                    [disabled]="saving()"
+                    (click)="save(x.type, x.name)"
+                  >
+                    {{ x.name }}
+                  </button>
+                }
+              </div>
+              <p role="status">{{ saveNote() }}</p>
+            }
+            @case ("layers") {
+              @if (picture(); as x) {
+                <p class="hint" i18n>
+                  Choose a name to point it out, or the eye to hide it.
+                </p>
+                @if (hiddenCount() || pointed() !== undefined) {
+                  <button type="button" (click)="showAll()" i18n>
+                    Show everything
+                  </button>
+                }
+                <ul class="photo-layers">
+                  <ng-container
+                    [ngTemplateOutlet]="branch"
+                    [ngTemplateOutletContext]="{ $implicit: x.layers }"
+                  />
+                </ul>
+              }
+            }
+            @case ("frames") {
+              <div class="viewer-line">
+                <button
+                  type="button"
+                  [attr.aria-pressed]="playing()"
+                  (click)="play(!playing())"
+                  i18n
+                >
+                  Play
+                </button>
+                <span i18n>{{ frame() + 1 }} of {{ frameCount() }}</span>
+              </div>
+              <label class="viewer-range">
+                <span i18n>Frame</span>
+                <input
+                  #step
+                  type="range"
+                  min="1"
+                  [max]="frameCount()"
+                  [value]="frame() + 1"
+                  (input)="goTo(step.valueAsNumber - 1)"
+                />
+              </label>
+              <div class="viewer-chips">
+                <button type="button" (click)="goTo(frame() - 1)" i18n>
+                  Previous
+                </button>
+                <button type="button" (click)="goTo(frame() + 1)" i18n>
+                  Next
+                </button>
+              </div>
+              <p class="hint" i18n>
+                This one is shown for {{ frameTime() }} ms.
+              </p>
+            }
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+<ng-template #branch let-layers>
+  @for (x of layers.slice(0, mostLayers); track x.id) {
+    <li>
+      <div class="photo-layer" [class.off]="isHidden(x.id)">
+        @if (x.children.length) {
+          <button
+            type="button"
+            [attr.aria-expanded]="isOpen(x.id)"
+            [attr.aria-label]="insideName(x)"
+            (click)="toggleOpen(x.id)"
+          >
+            {{ isOpen(x.id) ? "▾" : "▸" }}
+          </button>
+        } @else {
+          <span class="photo-leaf"></span>
+        }
+        <button
+          type="button"
+          [attr.aria-pressed]="!isHidden(x.id)"
+          [attr.aria-label]="shownName(x)"
+          [title]="shownName(x)"
+          (click)="toggleLayer(x.id)"
+        >
+          <svg
+            aria-hidden="true"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z" />
+            @if (isHidden(x.id)) {
+              <path d="M4 20 20 4" />
+            } @else {
+              <circle cx="12" cy="12" r="3" />
+            }
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="photo-point"
+          [attr.aria-pressed]="pointed() === x.id"
+          (click)="point(x.id)"
+        >
+          {{ x.name || kindOf(x.tag) }}
+          @if (x.name) {
+            <small>{{ kindOf(x.tag) }}</small>
+          }
+          @if (x.children.length) {
+            <small>· {{ x.children.length }}</small>
+          }
+        </button>
+      </div>
+      @if (x.children.length && isOpen(x.id)) {
+        <ul>
+          <ng-container
+            [ngTemplateOutlet]="branch"
+            [ngTemplateOutletContext]="{ $implicit: x.children }"
+          />
+        </ul>
+      }
+    </li>
+  }
+  @if (layers.length > mostLayers) {
+    <li class="hint" i18n>And {{ layers.length - mostLayers }} more</li>
+  }
+</ng-template>

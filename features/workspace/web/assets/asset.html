@@ -35,6 +35,19 @@
               The 3D view could not be loaded. Reload the page to try again.
             </p>
           }
+        } @else if (item.file?.type?.startsWith("image/")) {
+          @defer {
+            <lit-photo
+              [name]="item.file!.name"
+              [type]="item.file!.type"
+              [address]="fileAddress(item)"
+            />
+          } @error {
+            <lit-preview
+              [type]="item.file!.type"
+              [address]="fileAddress(item)"
+            />
+          }
         } @else {
           <lit-preview
             [type]="item.file?.type ?? ''"

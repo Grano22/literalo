@@ -397,7 +397,7 @@ export function workspaceMcp(
             ". Create new UUIDs for id and requestKey, and keep them when retrying. Use revision 0 for creation and the current revision for updates. An update replaces the whole record. parent is " +
             parentHelp(kind) +
             (kind === "Asset"
-              ? ". file holds name, type and base64 content of up to 2 MiB. 3D models such as GLB, OBJ or STL are files too, and larger ones are added by the user in the app. To change only the details, send file as you received it, with its blob and empty content. Never guess a license: leave it out when you do not know it"
+              ? ". file holds name, type and base64 content of up to 2 MiB. 3D models such as GLB, OBJ or STL are files too. Larger models and photos are added by the user in the app. To change only the details, send file as you received it, with its blob and empty content. Never guess a license: leave it out when you do not know it"
               : "") +
             ". Fields in data: " +
             fieldHelp(kind),

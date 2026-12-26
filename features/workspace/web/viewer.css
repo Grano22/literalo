@@ -1,0 +1,196 @@
+/* The frame of viewers: tools above, the view, and a panel beside it. */
+.viewer-view {
+  display: block;
+  margin: 14px 0;
+}
+/* The view gets the whole width, and everything else follows below. */
+.portfolio:has(.viewer) .portfolio-main {
+  display: contents;
+}
+.portfolio .asset-view:has(.viewer) {
+  grid-column: 1 / -1;
+}
+.viewer {
+  display: flex;
+  flex-direction: column;
+  height: min(76vh, 760px);
+  overflow: hidden;
+  border: 1px solid #d5e0db;
+  border-radius: 14px;
+  background: white;
+}
+.viewer:fullscreen {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.viewer [hidden] {
+  display: none;
+}
+.viewer button {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.viewer button[aria-pressed="true"],
+.viewer button[aria-expanded="true"] {
+  border-color: #086658;
+  background: #dfefe6;
+  color: #105348;
+}
+.viewer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid #d5e0db;
+  padding: 8px;
+}
+.viewer-gap {
+  flex: 1;
+}
+.viewer-choice {
+  display: flex;
+}
+.viewer-choice button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+.viewer-choice button[aria-pressed="true"] {
+  position: relative;
+}
+.viewer-choice button:first-child {
+  border-radius: 8px 0 0 8px;
+  margin-left: 0;
+}
+.viewer-choice button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.viewer-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.viewer-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: #eef2f0;
+}
+.viewer-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.viewer-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  pointer-events: none;
+}
+.viewer-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  max-width: calc(100% - 150px);
+  border-radius: 8px;
+  background: #17302ad9;
+  color: white;
+  font-size: 12px;
+  margin: 0;
+  padding: 4px 9px;
+  pointer-events: none;
+}
+.viewer-panel {
+  width: 270px;
+  overflow: auto;
+  border-left: 1px solid #d5e0db;
+  font-size: 13px;
+  padding: 4px 14px 16px;
+}
+.viewer-panel h3 {
+  font-size: 13px;
+  margin: 14px 0 8px;
+}
+.viewer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.viewer .viewer-chips button {
+  font-weight: 500;
+  padding: 5px 9px;
+}
+.viewer-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+.viewer-line label,
+.viewer-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.viewer-check,
+.viewer-range,
+.viewer-field {
+  margin-top: 10px;
+}
+.viewer-range,
+.viewer-field {
+  display: grid;
+  gap: 4px;
+}
+.viewer-range input {
+  width: 100%;
+  accent-color: #086658;
+}
+.viewer-panel input[type="color"] {
+  width: 38px;
+  height: 28px;
+  border: 1px solid #c0ccc6;
+  border-radius: 6px;
+  background: white;
+  padding: 2px;
+}
+.viewer-panel .form-select {
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  padding-block: 6px;
+}
+.viewer-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 0;
+}
+.viewer-facts dd {
+  margin: 0;
+  text-align: right;
+}
+@media (max-width: 700px) {
+  .viewer {
+    height: 84vh;
+  }
+  .viewer-body {
+    flex-direction: column;
+  }
+  .viewer-panel {
+    width: auto;
+    max-height: 45%;
+    border-top: 1px solid #d5e0db;
+    border-left: 0;
+  }
+  .viewer-hint {
+    display: none;
+  }
+}

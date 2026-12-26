@@ -34,10 +34,12 @@ const asset = (parent, blob, extra = {}) => ({
     ...extra,
   },
 });
-const stored = (at = home) => {
+const stored = (at = home, hash = "%") => {
   const db = new DatabaseSync(join(at, "workspaces.sqlite"));
   db.exec("PRAGMA busy_timeout=5000");
-  const { n } = db.prepare("SELECT count(*) AS n FROM file_parts").get();
+  const { n } = db
+    .prepare("SELECT count(*) AS n FROM file_parts WHERE hash LIKE ?")
+    .get(hash);
   db.close();
   return n;
 };
@@ -109,6 +111,27 @@ try {
   assert.equal(await client.save({ ...saved, title: "Renamed" }), "saved");
   console.log("Large files arrive in parts and only their owner reads them");
 
+  // Photos may be large too, but not as large, and vector pictures may not.
+  const photo = Buffer.concat([Buffer.from([255, 216]), randomBytes(part)]);
+  const [name, hash] = ["a.jpg", sum(photo)];
+  await send(client, photo, 0);
+  assert.equal(await send(client, photo, 1), "ready");
+  const refused = { name: "a.svg", type: "image/svg+xml" };
+  assert.notEqual(await client.save(asset(atlas.id, hash, refused)), "saved");
+  const taken = asset(atlas.id, hash, { name, type: "image/jpeg" });
+  assert.equal(await client.save(taken), "saved");
+  const seen = await client.call(`/attachments/${taken.id}/${hash}`);
+  assert.deepEqual(Buffer.from(await seen.arrayBuffer()), photo);
+  const wide = Buffer.concat([photo, Buffer.alloc(47 * 1024 * 1024)]);
+  for (let i = 0; i * part < wide.length; i++) await send(client, wide, i);
+  const huge = asset(atlas.id, sum(wide), { name, type: "image/jpeg" });
+  assert.notEqual(await client.save(huge), "saved");
+  const forget = await client.post("/rpc/remove", {
+    json: { key: randomUUID(), id: taken.id, name: "Engine" },
+  });
+  assert.equal((await forget.json()).json, "saved");
+  console.log("Photos have a limit of their own");
+
   // A recovery file has them too.
   await end(server, "SIGKILL");
   const [file] = recoverable(home);
@@ -132,9 +155,9 @@ try {
     assert.equal((await response.json()).json, "saved");
   };
   await remove(engine.id, "Renamed");
-  assert.equal(stored(lost), 2);
+  assert.equal(stored(lost, blob), 2);
   await remove(second.id, "Engine");
-  await until(() => !stored(lost), "the parts to be removed");
+  await until(() => !stored(lost, blob), "the parts to be removed");
   console.log("Files without an asset are removed");
 } finally {
   await endAll();

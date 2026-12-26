@@ -15,6 +15,7 @@ import {
 } from "./drawing-smoke.mjs";
 import { checkAssets } from "./asset-smoke.mjs";
 import { checkModels } from "./model-smoke.mjs";
+import { checkPhotos } from "./photo-smoke.mjs";
 import { checkThreads } from "./thread-smoke.mjs";
 import { checkFeature } from "./feature-smoke.mjs";
 import { checkPortfolio } from "./portfolio-smoke.mjs";
@@ -350,6 +351,7 @@ try {
     await checkFeature(p, shot);
     await checkAssets(p, shot);
     await checkModels(p, shot);
+    await checkPhotos(p, shot);
     await checkDrawing(p, shot);
     await checkArranging(p, shot);
     await checkKeys(p);

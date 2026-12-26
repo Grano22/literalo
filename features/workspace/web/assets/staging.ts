@@ -6,8 +6,10 @@ import {
   maxArchiveFiles,
   maxArchiveSize,
   maxAssetSize,
+  isPhoto,
   maxModelSize,
   modelType,
+  mostBytes,
   textEnding,
   type AssetFormat,
   type Item,
@@ -28,6 +30,8 @@ export type Staged = {
   size: number;
   /** Large files are sent in parts, and their record only names them. */
   bytes?: Uint8Array<ArrayBuffer>;
+  /** An address to look at it before it is stored. */
+  preview?: string;
   origin: Origin;
   source: string;
   problem?: string;
@@ -60,7 +64,7 @@ const reasons: Record<string, string> = {
   address: $localize`Enter a full address that starts with https://`,
   blocked: $localize`This address is not on the public internet, so it cannot be fetched.`,
   missing: $localize`There is no file at this address.`,
-  large: $localize`The file is larger than 2 MiB, or 20 MiB for a ZIP file. 3D models have up to 100 MiB.`,
+  large: $localize`The file is larger than 2 MiB. Pictures have up to 50 MiB, ZIP files 20 MiB and 3D models 100 MiB.`,
   page: $localize`This address leads to a web page. Copy the address of the file itself.`,
   failed: $localize`The file could not be fetched. Check the address, or download it and upload it here.`,
 };
@@ -182,9 +186,8 @@ export class Staging {
     type = assetType(name, bytes),
   ) {
     if (!bytes.length) return this.report(name, $localize`This file is empty.`);
-    const large = isModel(type);
-    if (bytes.length > (large ? maxModelSize : maxAssetSize))
-      return this.report(name, reasons.large);
+    if (bytes.length > mostBytes(type)) return this.report(name, reasons.large);
+    const large = isModel(type) || bytes.length > maxAssetSize;
     if (!type)
       return this.report(
         name,
@@ -205,6 +208,10 @@ export class Staging {
         type,
         content,
         ...(large && { bytes }),
+        ...(large &&
+          isPhoto(type) && {
+            preview: URL.createObjectURL(new Blob([bytes], { type })),
+          }),
         size: bytes.length,
         origin,
         source,
@@ -212,6 +219,8 @@ export class Staging {
     ]);
   }
   drop(key: number) {
+    const { preview } = this.files().find((file) => file.key === key) ?? {};
+    if (preview) URL.revokeObjectURL(preview);
     this.files.update((all) => all.filter((file) => file.key !== key));
   }
   rename(key: number, title: string) {

@@ -62,3 +62,7 @@
 - Loose parts are found by corners at exactly the same place. Meshes that move with bones stay whole, and at most about 300 parts are moved apart.
 - `scripts/library.mjs` takes the Draco and Basis decoders out of three.js and replaces code that would need `unsafe-eval`. The build stops when a new version of three.js changed these places. `features/workspace/web/models/decoders.ts` also relies on inner names of its loaders, which the browser test checks.
 - The security policy allows WebAssembly, `blob:` for files inside of models, and one inline list with the checksums of scripts that are loaded later.
+- Older versions of Literalo refuse pictures above 2 MiB, also when they arrive by sync. Pictures above 2 MiB are kept in parts like 3D models, and smaller ones inside of their record.
+- Changes in the photo viewer are lost when the page is left. "Save as it is seen" writes a new file without metadata, and in JPEG transparent parts become white. "Download" still hands out the stored file with all of its metadata, also the place.
+- The quality of a JPEG file is an estimate from its brightness table. Programs with tables of their own, such as Photoshop, get a number that differs from theirs.
+- An SVG without a width is shown twice as wide as high, or as its `viewBox` says. Sizes in percent count as missing.

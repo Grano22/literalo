@@ -3,7 +3,9 @@ import { request } from "node:https";
 import type { IncomingMessage } from "node:http";
 import { BlockList, isIP } from "node:net";
 import {
+  assetType,
   isArchive,
+  isPhoto,
   maxArchiveSize,
   maxAssetSize,
   modelType,
@@ -130,7 +132,9 @@ export async function fetchFile(address: string, options = {}) {
       chunks.push(chunk);
       size += chunk.length;
       const limit =
-        isArchive(chunks[0]) || modelType(url.pathname, chunks[0])
+        isArchive(chunks[0]) ||
+        modelType(url.pathname, chunks[0]) ||
+        isPhoto(assetType(url.pathname, chunks[0]))
           ? maxArchiveSize
           : maxAssetSize;
       if (size > limit) {
