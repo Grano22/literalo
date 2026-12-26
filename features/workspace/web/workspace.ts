@@ -147,6 +147,22 @@ export class Workspace {
     this.changes = next;
     return next;
   }
+  /** Returns an empty text when the project is deleted. */
+  async remove(id: string, name: string): Promise<string> {
+    try {
+      const request = { key: crypto.randomUUID(), id, name };
+      let result = await client.remove(request);
+      if (result === "pending") result = await client.remove(request);
+      await this.refresh();
+      return result === "saved"
+        ? ""
+        : result === "pending"
+          ? $localize`Still queued. Check again in a moment.`
+          : $localize`The project changed. Check its name and try again.`;
+    } catch {
+      return $localize`Could not delete the project. Check the connection, then retry.`;
+    }
+  }
   private listen() {
     const stream = new EventSource("/events");
     stream.onmessage = () =>

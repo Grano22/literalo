@@ -14,6 +14,11 @@ export const kinds: Record<string, string> = {
   Discussion: $localize`Discussion`,
   Comment: $localize`Comment`,
 };
+const actions: Record<string, string> = {
+  read: $localize`read`,
+  write: $localize`write`,
+  delete: $localize`delete`,
+};
 export const date = (seconds: number) =>
   new Date(seconds * 1000).toLocaleDateString();
 export const expiry = (seconds: number) =>
@@ -26,7 +31,7 @@ export const access = (grant: Grant) =>
   grant.scopes
     .map((scope) => {
       const [kind, action] = scope.split(":");
-      return `${kinds[kind] ?? kind} ${action === "write" ? $localize`write` : $localize`read`}`;
+      return `${kinds[kind] ?? kind} ${actions[action] ?? action}`;
     })
     .join(", ");
 export const reach = ({ projects }: Grant) =>
@@ -115,6 +120,17 @@ export async function call(path: string, body?: object) {
             }
           </div>
         }
+        <label class="option-chip danger"
+          ><input
+            class="form-checkbox"
+            type="checkbox"
+            name="scope"
+            value="Project:delete"
+            [checked]="scopes().includes('Project:delete')"
+          /><ng-container i18n
+            >Delete projects with everything in them</ng-container
+          ></label
+        >
       </div>
     </fieldset>
     <label class="mt-4 block"

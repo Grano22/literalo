@@ -504,6 +504,85 @@ try {
   assert.equal(await page.getByText("You are acting as").count(), 0);
   console.log("Acting as a member is visible, limited and reversible");
 
+  // Deleting needs the exact name, and for agents its own permission.
+  const doomed = project("Doomed");
+  const inner = (kind, parent, data = {}) => ({
+    ...project("Inside " + kind),
+    kind,
+    parent,
+    data,
+  });
+  const talk = inner("Discussion", doomed.id);
+  for (const item of [
+    doomed,
+    inner("Ticket", doomed.id, { Status: "Draft" }),
+    talk,
+    inner("Comment", talk.id),
+  ])
+    assert.equal(await boss.save(item), "saved");
+  const removal = async (name, extra = []) => {
+    const { id, token } = await (
+      await boss.post("/service-accounts", {
+        name: "Cleaner",
+        ...access,
+        scopes: ["Project:read", "Project:write", ...extra],
+      })
+    ).json();
+    const connection = await connect(origin, {
+      requestInit: { headers: { Authorization: "Bearer " + token } },
+    });
+    const result = await connection.client.callTool({
+      name: "delete_project",
+      arguments: { requestKey: randomUUID(), id: doomed.id, name },
+    });
+    return { id, connection, text: result.content[0].text };
+  };
+  const writer = await removal("Doomed");
+  assert.match(writer.text, /no delete permission for Project/);
+  await save(writer.connection, {
+    ...doomed,
+    revision: 1,
+    title: "Doomed",
+    deleted: true,
+  });
+  const has = async (title) =>
+    (await boss.items()).some((item) => item.title === title);
+  assert.ok(await has("Doomed"), "saving cannot delete");
+  assert.match(
+    (await removal("doomed", ["Project:delete"])).text,
+    /name does not match/,
+  );
+  assert.ok(await has("Doomed"));
+  assert.match((await removal("Doomed", ["Project:delete"])).text, /"deleted"/);
+  assert.deepEqual(
+    (await boss.items()).filter(({ title }) => /Doomed|Inside/.test(title)),
+    [],
+  );
+  assert.equal(
+    await boss.save(inner("Ticket", doomed.id, { Status: "Draft" })),
+    "conflict",
+    "nothing can be added to a deleted project",
+  );
+  const kept = JSON.stringify(
+    new DatabaseSync(join(home, "workspaces.sqlite"), { readOnly: true })
+      .prepare("SELECT body FROM items WHERE body LIKE '%deleted%'")
+      .all(),
+  );
+  assert.ok(kept.includes("Cleaner") && !/Doomed|Inside/.test(kept));
+  assert.equal(await boss.save(project("Old idea")), "saved");
+  await page.getByRole("button", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: "Old idea →" }).click();
+  await page.getByRole("button", { name: "Delete project…" }).click();
+  const forever = page.getByRole("button", { name: "Delete forever" });
+  await page.getByLabel("Type Old idea to confirm").fill("Old ide");
+  assert.ok(await forever.isDisabled());
+  await page.getByLabel("Type Old idea to confirm").fill("Old idea");
+  await shot(page, "delete-project");
+  await forever.click();
+  await page.getByText("Deleted Old idea.").waitFor();
+  assert.ok(!(await has("Old idea")));
+  console.log("Projects are deleted only with their name and permission");
+
   // The administrator creates accounts for people.
   assert.equal(
     (await person.post("/people", { name: "X", email: "x@literalo.test" }))

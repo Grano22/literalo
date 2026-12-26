@@ -34,7 +34,7 @@ Literalo stays available when a client floods it, and a crash loses no saved cha
 
 ### Project Portfolio
 
-The page of a project is for reading first. Each value is edited in its place and saves by itself, without a dialog.
+The page of a project is for reading first. Each value is edited in its place and saves by itself, without a dialog. A project is deleted with everything in it after its name is typed again. Agents need a separate permission for this.
 
 #### Project Portfolio Dashboard structure
 

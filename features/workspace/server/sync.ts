@@ -71,9 +71,13 @@ function connect(config: SyncTarget, project?: string, members = false) {
       await tx`SELECT pg_advisory_xact_lock(hashtext(${namespace}))`;
       const [old] =
         await tx`SELECT body FROM literalo_sync_log WHERE namespace=${namespace} AND record_id=${record.id} AND owner IS NOT DISTINCT FROM ${owner} ORDER BY seq DESC LIMIT 1`;
+      // Deleting wins over edits made before the other installation knew.
+      if (old && JSON.parse(old.body).deleted) return;
       const revision = old
         ? Math.max(record.revision, JSON.parse(old.body).revision + 1)
         : record.revision;
+      if (record.deleted)
+        await tx`DELETE FROM literalo_sync_log WHERE namespace=${namespace} AND record_id=${record.id} AND owner IS NOT DISTINCT FROM ${owner}`;
       await tx`INSERT INTO literalo_sync_log(namespace,op,project,owner,record_id,body)
         VALUES(${namespace},${op.key},${op.project},${owner},${record.id},${JSON.stringify({ ...record, revision })})
         ON CONFLICT(namespace,op) DO NOTHING`;
@@ -337,7 +341,7 @@ export function workspaceSync(
   const cycle = () =>
     (running ??= exchange().finally(() => (running = undefined)));
   const known = db.query<{ revision: number }, [string, string]>(
-    "SELECT json_extract(body,'$.revision') AS revision FROM items WHERE owner=? AND id=?",
+    "SELECT iif(json_extract(body,'$.deleted'),9e15,json_extract(body,'$.revision')) AS revision FROM items WHERE owner=? AND id=?",
   );
   const requeue = db.query(
     "INSERT OR IGNORE INTO sync_outbox(key,id,project,owner,body) VALUES(?,?,?,?,?)",

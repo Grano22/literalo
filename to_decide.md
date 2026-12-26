@@ -21,3 +21,4 @@
 - Harness configurations depend on the `/mcp` address and on `?agent=`, `?session=`, `X-Literalo-Session`, `who_am_i` and `resume_account`. Changing the name or session registers another agent.
 - Agents are asked to write their account ID into memory or agent files. IDs must stay valid and must never open anything alone.
 - Dynamic client registration is open to every local program while self-registration is on. Unused registrations are deleted after a day. Decide on client metadata documents when harnesses drop the older way.
+- Deleted records stay as empty entries with `deleted: true`, and clients never receive them. Every reader of the external log must respect that mark. Files of deleted projects remain in S3 and in the local cache. Decide when to clean up both.

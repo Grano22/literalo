@@ -194,10 +194,11 @@
       @if (!editor.open) {
         <p role="alert">{{ problem() }}</p>
       }
+      <p role="status">{{ page === 0 ? notice() : "" }}</p>
       @let rows = records;
       @if (page === 1) {
         @if (project; as current) {
-          <lit-portfolio [project]="current" />
+          <lit-portfolio [project]="current" (deleted)="removed($event)" />
         }
       } @else if (!rows.length) {
         <section class="empty">

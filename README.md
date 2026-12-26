@@ -57,7 +57,7 @@ Mark template text with `i18n` and strings in code with `$localize`. `npm run ch
 
 ## MCP and service accounts
 
-Open **Settings → Accounts → New service account**, name the credential, pick the projects and check each read or write permission it needs. Copy the token when it appears. Tokens expire after 30 days by default and can be revoked from the same screen. Choosing all projects includes future projects and permits project creation when Project write is enabled.
+Open **Settings → Accounts → New service account**, name the credential, pick the projects and check each read or write permission it needs. Deleting projects is a separate permission. Copy the token when it appears. Tokens expire after 30 days by default and can be revoked from the same screen. Choosing all projects includes future projects and permits project creation when Project write is enabled.
 
 The server prints its MCP address at startup. Connect your MCP client using Streamable HTTP at `http://localhost:4310/mcp` and set the `Authorization` header to `Bearer <token>`. Use your running port, such as 4312 for `task dev`. Keep the token in the client's secret store or environment.
 
@@ -92,7 +92,7 @@ Use [sync.settings.example.json](sync.settings.example.json) as the template for
 - Configure the same namespace, database and bucket on each replica. Use a distinct namespace for each workspace or project target. Imported and pulled records belong to the initial administrator on that installation.
 - Use an existing bucket. With an S3 target, records and attachment metadata travel through PostgreSQL and attachment bytes travel through the bucket. Without an S3 target, PostgreSQL carries inline attachments.
 - Records pull in the background. Opening a remote-only attachment fetches and caches its bytes. The labels show whether the current version is internal, external, or both. Local writes remain available while services are offline.
-- The latest remote commit wins concurrent edits of one record. Prior publications remain in PostgreSQL. Accounts stay on each installation unless account sync is enabled. Target changes do not migrate an existing journal or bucket.
+- The latest remote commit wins concurrent edits of one record. Prior publications remain in PostgreSQL until the project is deleted. Deleting a project wins over other edits. Accounts stay on each installation unless account sync is enabled. Target changes do not migrate an existing journal or bucket.
 
 For local integration testing, run `task test:sync` with Docker Compose and AWS CLI installed. It provisions the test bucket, runs two replicas, briefly stops the Compose PostgreSQL service, restarts a replica, then brings PostgreSQL back and checks that queued changes arrive. RustFS uses port 9100, its console uses 9101 and PostgreSQL uses 5544. The example credentials are for those loopback development services.
 

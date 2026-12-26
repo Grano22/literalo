@@ -159,6 +159,8 @@ export const item = z
     /** People and agents. The server sets both and ignores received values. */
     createdBy: author.optional(),
     changedBy: author.optional(),
+    /** Only the place of a deleted record is kept, so sync cannot restore it. */
+    deleted: z.literal(true).optional(),
     file: attachment.optional(),
     assets: z
       .strictObject({
@@ -218,5 +220,11 @@ export const contract = {
   ),
   save: oc
     .input(z.object({ key: z.uuid(), item }))
+    .output(z.enum(["saved", "conflict", "pending"])),
+  /** Deletes a project with everything in it. The name confirms it. */
+  remove: oc
+    .input(
+      z.object({ key: z.uuid(), id: z.uuid(), name: z.string().max(2000) }),
+    )
     .output(z.enum(["saved", "conflict", "pending"])),
 };

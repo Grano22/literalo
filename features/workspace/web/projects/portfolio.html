@@ -194,6 +194,61 @@
     </section>
   </aside>
 </div>
+<section class="panel danger-zone">
+  <h2 i18n>Delete project</h2>
+  @if (!removing()) {
+    <div class="panel-head">
+      <p i18n>Removes the project with everything in it.</p>
+      <button
+        type="button"
+        class="danger-button"
+        (click)="removing.set(true)"
+        i18n
+      >
+        Delete project…
+      </button>
+    </div>
+  } @else {
+    <form (submit)="remove($event)">
+      <p i18n>
+        This also deletes features: {{ inside().features }}, tickets:
+        {{ inside().tickets }}, discussions: {{ inside().discussions }}. It
+        cannot be undone.
+      </p>
+      <label
+        ><ng-container i18n
+          >Type <b>{{ item.title }}</b> to confirm</ng-container
+        >
+        <input
+          class="form-input"
+          name="confirmation"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="confirmation()"
+          (input)="confirmation.set($any($event.target).value)"
+      /></label>
+      <p role="alert">{{ problem() }}</p>
+      <div class="panel-actions">
+        <button
+          type="button"
+          [disabled]="deleting()"
+          (click)="removing.set(false); confirmation.set(''); problem.set('')"
+          i18n
+        >
+          Keep project
+        </button>
+        <button
+          type="submit"
+          class="danger-button solid"
+          [disabled]="!confirmed() || deleting()"
+          i18n
+        >
+          Delete forever
+        </button>
+      </div>
+    </form>
+  }
+</section>
 <div class="notice-area" [attr.role]="notice()?.failed ? 'alert' : 'status'">
   @if (notice(); as message) {
     <div class="notice" [class.failed]="message.failed">

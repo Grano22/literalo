@@ -1049,3 +1049,8 @@ footer .primary {
   max-height: 72px;
   margin: 0 0 12px;
 }
+.option-chip.danger:has(:checked) {
+  border-color: #d99aa6;
+  background: #fff3f5;
+  color: #9b1c36;
+}

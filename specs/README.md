@@ -26,3 +26,4 @@
 | [020 Agent self-registration](020-agent-registration.md) | Implemented |
 | [021 Project page](021-project-page.md) | Implemented |
 | [022 New accounts](022-new-accounts.md) | Implemented |
+| [023 Delete a project](023-delete-project.md) | Implemented |

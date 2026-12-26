@@ -370,6 +370,41 @@ try {
     "0",
     "older versions cannot see member records",
   );
+  // Deleting reaches everyone and wins over an edit made while offline.
+  const doomed = {
+    id: randomUUID(),
+    kind: "Project",
+    parent: null,
+    revision: 0,
+    title: "Doomed",
+    data: {},
+  };
+  assert.equal(await saveItem(westAdmin, doomed), "saved");
+  const row = async (client) =>
+    (await items(client)).find(({ id }) => id === doomed.id);
+  await until(async () => await row(eastAdmin), "the project in the east");
+  const gone = { ...doomed, id: randomUUID(), title: "Gone" };
+  assert.equal(await saveItem(eastAdmin, gone), "saved");
+  const holds = (id) => async (client) =>
+    (await items(client)).some((item) => item.id === id);
+  await until(() => holds(gone.id)(westAdmin), "the other project");
+  const removeItem = async (client, { id, title }) =>
+    (
+      await (
+        await client.post("/rpc/remove", {
+          json: { key: randomUUID(), id, name: title },
+        })
+      ).json()
+    ).json;
+  assert.equal(await removeItem(eastAdmin, gone), "saved");
+  await until(async () => !(await holds(gone.id)(westAdmin)), "the deletion");
+  assert.equal(
+    postgres(
+      `SELECT count(*) FROM literalo_sync_log WHERE namespace='${namespace}' AND body LIKE '%"Gone"%'`,
+    ),
+    "0",
+    "the external database forgets the content",
+  );
   console.log("Member projects sync separately from the administrator's");
 
   // A stale offline edit cannot bring a removed passkey back.
@@ -384,6 +419,29 @@ try {
   );
   await delay(2100);
   await until(() => synced(westAdmin), "the passkey removal");
+  // The same for a project, whose offline copy has even more revisions.
+  assert.equal(await removeItem(westAdmin, doomed), "saved");
+  await until(
+    () =>
+      postgres(
+        `SELECT count(*) FROM literalo_sync_log WHERE namespace='${namespace}' AND record_id='${doomed.id}' AND body LIKE '%"deleted":true%'`,
+      ) === "1",
+    "the project deletion",
+  );
+  const offlineDb = new DatabaseSync(join(dir, "east", "workspaces.sqlite"));
+  offlineDb
+    .prepare(
+      "UPDATE items SET body=json_set(body,'$.title','Edited offline','$.revision',9) WHERE id=?",
+    )
+    .run(doomed.id);
+  assert.equal(
+    offlineDb
+      .prepare("SELECT count(*) AS n FROM sync_outbox WHERE id=?")
+      .get(doomed.id).n,
+    1,
+    "the offline edit waits for sync",
+  );
+  offlineDb.close();
   edit(east, (db) =>
     db.prepare("UPDATE passkey SET counter=9 WHERE id=?").run(passkeyId),
   );
@@ -395,6 +453,10 @@ try {
     "the passkey to disappear",
   );
   await until(() => synced(returning), "east to settle");
+  await until(async () => !(await row(returning)), "the project to disappear");
+  await delay(2500);
+  assert.ok(!(await row(westAdmin)), "an offline edit restores nothing");
+  assert.ok(!(await row(returning)));
   assert.equal((await passkeys(westAdmin)).length, 0);
   console.log("Deletions win over stale offline edits");
 

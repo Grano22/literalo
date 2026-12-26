@@ -2,7 +2,7 @@ import type { SyncSettings } from "./sync-settings";
 import { workspaceSync, type Pending } from "./sync";
 import { Busy } from "../../../packages/shared/resilience";
 import { Database } from "bun:sqlite";
-import { Kysely, sql } from "kysely";
+import { Kysely, sql, type Transaction } from "kysely";
 import { BunSqliteDialect } from "kysely-bun-sqlite";
 import { Queue, Worker } from "bunqueue/client";
 import { implement, ORPCError } from "@orpc/server";
@@ -90,7 +90,9 @@ export async function workspace(
     .immediate();
   type Result = "saved" | "conflict" | "pending";
   type Row = { id: string; body: string; owner: string };
-  const db = new Kysely<{ items: Row; inbox: Row & { result: Result } }>({
+  type Removal = { remove: string; name: string };
+  type Tables = { items: Row; inbox: Row & { result: Result } };
+  const db = new Kysely<Tables>({
     dialect: new BunSqliteDialect({ database }),
   });
   const events = new EventTarget();
@@ -108,6 +110,61 @@ export async function workspace(
       .selectAll()
       .where("id", "=", id)
       .executeTakeFirstOrThrow();
+  /** Keeps where a record was and who made it, but none of its content. */
+  async function removeProject(
+    tx: Transaction<Tables>,
+    owner: string,
+    { remove, name, changedBy }: Removal & { changedBy: Author },
+  ) {
+    const rows = (
+      await tx
+        .selectFrom("items")
+        .select("body")
+        .where("owner", "=", owner)
+        .execute()
+    ).map((row): Item => JSON.parse(row.body));
+    const project = rows.find((row) => row.id === remove);
+    if (
+      project?.kind !== "Project" ||
+      project.deleted ||
+      project.title.trim() !== name.trim()
+    )
+      return false;
+    const inside = new Set([remove]);
+    // Twice, because comments are inside discussions.
+    for (let depth = 0; depth < 2; depth++)
+      for (const row of rows)
+        if (row.parent && inside.has(row.parent)) inside.add(row.id);
+    for (const row of rows) {
+      if (!inside.has(row.id) || row.deleted) continue;
+      const { id, kind, parent, revision, createdBy } = row;
+      const body: Item = {
+        id,
+        kind,
+        parent,
+        title: "Deleted",
+        data: kind === "Ticket" ? { Status: "Archived" } : {},
+        revision: revision + 1,
+        createdBy,
+        changedBy,
+        deleted: true,
+      };
+      await tx
+        .updateTable("items")
+        .set({ body: JSON.stringify(body) })
+        .where("owner", "=", owner)
+        .where("id", "=", id)
+        .execute();
+      // Finished requests still hold what was saved.
+      await tx
+        .deleteFrom("inbox")
+        .where("owner", "=", owner)
+        .where("result", "!=", "pending")
+        .where(sql`json_extract(body,'$.id')`, "=", id)
+        .execute();
+    }
+    return true;
+  }
   async function processMessage(id: string) {
     const changed = await db.transaction().execute(async (tx) => {
       const msg = await tx
@@ -117,7 +174,19 @@ export async function workspace(
         .executeTakeFirstOrThrow();
       if (msg.result !== "pending") return;
       const owner = msg.owner;
-      const x: Item = JSON.parse(msg.body);
+      const request: Item | (Removal & { changedBy: Author }) = JSON.parse(
+        msg.body,
+      );
+      if ("remove" in request) {
+        const removed = await removeProject(tx, owner, request);
+        await tx
+          .updateTable("inbox")
+          .set({ result: removed ? "saved" : "conflict" })
+          .where("id", "=", id)
+          .execute();
+        return removed ? owner : null;
+      }
+      const x = request;
       async function get(key: string | null): Promise<Item | undefined> {
         if (!key) return;
         const row = await tx
@@ -134,10 +203,12 @@ export async function workspace(
       const valid =
         (old
           ? old.revision === x.revision &&
+            !old.deleted &&
             old.parent === x.parent &&
             old.kind === x.kind &&
             old.source === x.source
           : x.revision === 0) &&
+        !parent?.deleted &&
         (x.kind === "Project" ||
           parent?.kind === (x.kind === "Comment" ? "Discussion" : "Project")) &&
         (!x.source ||
@@ -202,7 +273,8 @@ export async function workspace(
     let merged = 0;
     const put = database.query(
       `INSERT INTO items(owner,id,body) VALUES(?,?,?) ON CONFLICT(owner,id) DO UPDATE SET body=excluded.body
-       WHERE json_extract(excluded.body,'$.revision')>json_extract(items.body,'$.revision')`,
+       WHERE json_extract(excluded.body,'$.revision')>json_extract(items.body,'$.revision')
+         AND json_extract(items.body,'$.deleted') IS NULL`,
     );
     for (const row of read(file, "items") as Iterable<Row>)
       merged += put.run(row.owner, row.id, row.body).changes ? 1 : 0;
@@ -226,10 +298,14 @@ export async function workspace(
       .where("owner", "=", owner)
       .orderBy(sql`rowid`, "desc")
       .execute();
-    return rows.map((r): Item => {
-      const record = JSON.parse(r.body);
-      return sync ? sync.listed(owner, record) : record;
-    });
+    const items = rows.map((r): Item => JSON.parse(r.body));
+    const gone = new Set(items.filter((x) => x.deleted).map((x) => x.id));
+    // Another installation may have added something to a deleted project.
+    for (let depth = 0; gone.size && depth < 2; depth++)
+      for (const x of items) if (x.parent && gone.has(x.parent)) gone.add(x.id);
+    return items
+      .filter((x) => !gone.has(x.id))
+      .map((x) => (sync ? sync.listed(owner, x) : x));
   }
   async function save(
     owner: string,
@@ -243,9 +319,19 @@ export async function workspace(
       !isVerifiedUser(item.data.Owner)
     )
       return "conflict";
+    // Clients cannot set these. Deleting has its own confirmed request.
+    const { storage, createdBy, changedBy, deleted, ...record } = item;
+    return accept(owner, requestKey, record, by);
+  }
+  /** Stores a request before it is processed, so none gets lost. */
+  async function accept(
+    owner: string,
+    requestKey: string,
+    request: Omit<Item, "changedBy"> | Removal,
+    by: Author,
+  ): Promise<Result> {
     const key = owner + ":" + requestKey;
-    const { storage, createdBy, changedBy, ...record } = item;
-    const body = JSON.stringify({ ...record, changedBy: by });
+    const body = JSON.stringify({ ...request, changedBy: by });
     // Refuse before accepting, so every accepted save is also finished.
     if (pendingSaves.get()!.n >= 200) throw new Busy(2);
     await db
@@ -263,6 +349,19 @@ export async function workspace(
     }
     return "pending";
   }
+  /** Deletes a project and everything in it, when the name matches. */
+  const remove = (
+    owner: string,
+    requestKey: string,
+    id: string,
+    name: string,
+    by: Author,
+  ) => accept(owner, requestKey, { remove: id, name }, by);
+  const busy = (error: unknown): never => {
+    throw error instanceof Busy
+      ? new ORPCError("SERVICE_UNAVAILABLE", { status: 503 })
+      : error;
+  };
   const api = implement(contract).$context<{ owner: string; by: Author }>();
   const handler = new RPCHandler(
     api.router({
@@ -278,14 +377,11 @@ export async function workspace(
             )?.id ?? null,
         };
       }),
-      save: api.save.handler(({ input, context }) =>
-        save(context.owner, input.key, input.item, context.by).catch(
-          (error) => {
-            throw error instanceof Busy
-              ? new ORPCError("SERVICE_UNAVAILABLE", { status: 503 })
-              : error;
-          },
-        ),
+      save: api.save.handler(({ input, context: { owner, by } }) =>
+        save(owner, input.key, input.item, by).catch(busy),
+      ),
+      remove: api.remove.handler(({ input, context: { owner, by } }) =>
+        remove(owner, input.key, input.id, input.name, by).catch(busy),
       ),
     }),
   );
@@ -294,6 +390,7 @@ export async function workspace(
     events,
     list,
     save,
+    remove,
     start,
     restore: (read: Rows) => restore.immediate(read),
     flush: () => sync?.cycle(),

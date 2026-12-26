@@ -46,15 +46,22 @@ const failure = (text: string): Reply => ({
 });
 function unavailable(name: string, catalog: { name: string }[]) {
   const [, action, noun] =
-    /^(list|get|save|create)_([a-z]+?)s?$/.exec(name) ?? [];
+    /^(list|get|save|create|delete)_([a-z]+?)s?$/.exec(name) ?? [];
   const kind = kinds.find((kind) => kind.toLowerCase() === noun);
   if (kind)
-    return `This account has no ${action === "list" || action === "get" ? "read" : "write"} permission for ${kind} records. Tell the user to approve this agent again with it, or to create a service account that has it.`;
+    return `This account has no ${action === "delete" ? "delete" : action === "list" || action === "get" ? "read" : "write"} permission for ${kind} records. Tell the user to approve this agent again with it, or to create a service account that has it.`;
   return (
     "Unknown tool. Available: " + catalog.map(({ name }) => name).join(", ")
   );
 }
 type Workspace = {
+  remove(
+    owner: string,
+    key: string,
+    id: string,
+    name: string,
+    by: Author,
+  ): Promise<string>;
   list(owner: string): Promise<Item[]>;
   save(owner: string, key: string, item: Item, by: Author): Promise<string>;
 };
@@ -171,7 +178,7 @@ export function workspaceMcp(
     ) {
       const annotations = {
         readOnlyHint: read,
-        destructiveHint: false,
+        destructiveHint: name.startsWith("delete_"),
         idempotentHint: true,
         openWorldHint: false,
       };
@@ -393,6 +400,41 @@ export function workspaceMcp(
         },
       );
     }
+    if (principal.scopes.includes("Project:delete"))
+      tool(
+        "delete_project",
+        "Delete a project with all its features, tickets and discussions. This cannot be undone. Ask the user first, and pass the exact project name to confirm.",
+        z.object({
+          requestKey: z.uuid(),
+          id: z.uuid(),
+          name: z.string().min(1).max(2000),
+        }),
+        false,
+        async ({ requestKey, id, name }) => {
+          const { byId } = await readRows();
+          const project = byId.get(id);
+          // A repeated request finds nothing, but its first answer is kept.
+          if (
+            project &&
+            (project.kind !== "Project" || !allowed(principal, project, byId))
+          )
+            return conflict("Not found, or this account has no access.");
+          const result = await workspace.remove(
+            principal.owner,
+            requestKey,
+            id,
+            name,
+            by,
+          );
+          return result === "conflict"
+            ? conflict(
+                project
+                  ? "The name does not match. Pass the exact project name."
+                  : "Not found, or this account has no access.",
+              )
+            : { id, result: result === "saved" ? "deleted" : result };
+        },
+      );
     tool(
       "find_tool",
       "Find visible tools by exact name or partial name.",

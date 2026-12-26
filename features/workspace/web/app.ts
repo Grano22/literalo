@@ -183,7 +183,14 @@ export class App {
     this.selected = id;
     this.go(1);
   }
+  notice = signal("");
+  removed(title: string) {
+    this.go(0);
+    this.selected = "";
+    this.notice.set($localize`Deleted ${title}:name:.`);
+  }
   go(i: number) {
+    this.notice.set("");
     this.page = i;
     this.query = this.filter = "";
   }

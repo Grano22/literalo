@@ -394,3 +394,37 @@ lit-portfolio .owner-selection {
   border-color: #e0e9e5;
   font-size: 14px;
 }
+.danger-zone {
+  margin-top: 20px;
+  border-color: #ecc9cf;
+}
+.danger-zone p {
+  color: #506460;
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+.danger-zone p[role="alert"] {
+  color: #a12718;
+}
+.danger-zone .form-input {
+  display: block;
+  width: min(420px, 100%);
+  margin-top: 6px;
+}
+.danger-button {
+  border-color: #d99aa6;
+  color: #9b1c36;
+  font-size: 14px;
+}
+.danger-button:hover:enabled {
+  background: #ffe8ec;
+  color: #9b1c36;
+}
+.danger-button.solid:enabled {
+  border-color: #9b1c36;
+  background: #9b1c36;
+  color: white;
+}
+.danger-button.solid:hover:enabled {
+  background: #7d142a;
+}

@@ -9,14 +9,18 @@ export const kinds = [
   "Discussion",
   "Comment",
 ] as const;
-const permissions = kinds.flatMap((kind) => [kind + ":read", kind + ":write"]);
+/** Deleting a project is a permission of its own. Writing never includes it. */
+const permissions = [
+  ...kinds.flatMap((kind) => [kind + ":read", kind + ":write"]),
+  "Project:delete",
+];
 const grant = z.object({
   name: z.string().trim().min(1).max(100),
   projects: z.union([z.literal("*"), z.array(z.uuid()).min(1).max(100)]),
   scopes: z
     .array(z.string().refine((scope) => permissions.includes(scope)))
     .min(1)
-    .max(10),
+    .max(permissions.length),
   days: z.number().int().min(1).max(90).default(30),
 });
 type Grant = z.output<typeof grant>;

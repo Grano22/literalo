@@ -1,4 +1,11 @@
-import { Component, computed, inject, input, signal } from "@angular/core";
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from "@angular/core";
 import {
   choices,
   fields,
@@ -40,6 +47,37 @@ export class Portfolio {
   logo = computed(() =>
     this.project().assets?.Logo?.find((file) => file.content),
   );
+  /** Counts what a deletion takes along. */
+  inside = computed(() => {
+    const own = this.store
+      .items()
+      .filter(({ parent }) => parent === this.project().id);
+    const count = (kind: Item["kind"]) =>
+      own.filter((item) => item.kind === kind).length;
+    return {
+      features: count("Feature"),
+      tickets: count("Ticket"),
+      discussions: count("Discussion"),
+    };
+  });
+  deleted = output<string>();
+  removing = signal(false);
+  confirmation = signal("");
+  confirmed = computed(
+    () => this.confirmation().trim() === this.project().title.trim(),
+  );
+  deleting = signal(false);
+  problem = signal("");
+  async remove(event: Event) {
+    event.preventDefault();
+    if (!this.confirmed() || this.deleting()) return;
+    const { id, title } = this.project();
+    this.deleting.set(true);
+    const problem = await this.store.remove(id, title);
+    this.deleting.set(false);
+    this.problem.set(problem);
+    if (!problem) this.deleted.emit(title);
+  }
   guide = new StyleGuideForm();
   styling = signal(false);
   saveTitle = (title: string) =>
