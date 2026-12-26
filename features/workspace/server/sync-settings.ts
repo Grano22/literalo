@@ -66,9 +66,12 @@ export function syncSettings(db: Database) {
   const rows = db.query<{ scope: string; target: string | null }, []>(
     "SELECT scope,target FROM sync_settings",
   );
+  // A settings file is authoritative. Saved overrides stay stored but unused.
+  const locked = !!file;
+  const overrides = () => (locked ? [] : rows.all());
   const config = (): SyncConfig => {
     const merged = structuredClone(defaults);
-    for (const { scope, target } of rows.all()) {
+    for (const { scope, target } of overrides()) {
       const value = target ? targetSchema.parse(JSON.parse(target)) : undefined;
       if (scope === "global") merged.global = value;
       else if (value) merged.projects[scope] = value;
@@ -79,7 +82,7 @@ export function syncSettings(db: Database) {
   const active = config();
   const view = (projects: { id: string; title: string }[]) => {
     const saved = config();
-    const overridden = new Set(rows.all().map((row) => row.scope));
+    const overridden = new Set(overrides().map((row) => row.scope));
     const summarize = (scope: string, target?: SyncTarget) => {
       const test = testFor.get(scope);
       return {
@@ -111,6 +114,7 @@ export function syncSettings(db: Database) {
       };
     };
     return {
+      locked,
       projects,
       targets: [
         summarize("global", saved.global),
@@ -154,6 +158,11 @@ export function syncSettings(db: Database) {
     const { scope } = edit;
     if (scope !== "global" && !projects.some((project) => project.id === scope))
       return new Response(null, { status: 404 });
+    if (locked && edit.action !== "test")
+      return Response.json(
+        { error: "The server settings file controls these settings." },
+        { status: 409 },
+      );
     const write = db.query(
       "INSERT INTO sync_settings VALUES(?,?) ON CONFLICT(scope) DO UPDATE SET target=excluded.target",
     );
@@ -171,11 +180,15 @@ export function syncSettings(db: Database) {
               edit.s3.secretAccessKey || previous?.s3?.secretAccessKey,
           }
         : undefined;
-      const parsed = targetSchema.safeParse({
-        database: edit.database || previous?.database,
-        namespace: edit.namespace,
-        s3,
-      });
+      const parsed = targetSchema.safeParse(
+        locked
+          ? previous
+          : {
+              database: edit.database || previous?.database,
+              namespace: edit.namespace,
+              s3,
+            },
+      );
       if (!parsed.success)
         return Response.json(
           {

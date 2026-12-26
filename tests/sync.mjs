@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
@@ -33,7 +33,7 @@ async function stop(child) {
     await done;
   }
 }
-async function replica(port, name, existingCookie) {
+async function replica(port, name, existingCookie, file = "") {
   const origin = "http://localhost:" + port;
   const child = spawn("bun", ["server.ts"], {
     env: {
@@ -45,6 +45,7 @@ async function replica(port, name, existingCookie) {
       SMTP_HOST: "",
       GOOGLE_CLIENT_ID: "",
       OIDC_CLIENT_ID: "",
+      LITERALO_SYNC_FILE: file,
       LITERALO_SYNC: JSON.stringify({
         global,
         projects: { [project]: target },
@@ -208,8 +209,38 @@ try {
     retained.targets.find((entry) => entry.scope === scope).lastTest.testedAt,
     testedTarget.lastTest.testedAt,
   );
-  await restarted.editSettings({ scope, action: "reset" });
   await stop(restarted.child);
+  const file = join(dir, "sync.settings.json");
+  writeFileSync(
+    file,
+    JSON.stringify({ global, projects: { [project]: target } }),
+  );
+  const locked = await replica(4395, "east", east.cookies, file);
+  const fixed = (state) => {
+    const entry = state.targets.find((item) => item.scope === scope);
+    assert.equal(state.locked, true);
+    assert.equal(entry.source, "file");
+    assert.equal(entry.namespace, target.namespace);
+    return entry;
+  };
+  fixed(await (await locked.settings()).json());
+  for (const action of ["save", "reset", "disable"])
+    assert.equal((await locked.editSettings({ ...draft, action })).status, 409);
+  const check = fixed(
+    await (await locked.editSettings({ ...draft, action: "test" })).json(),
+  );
+  assert.ok(check.lastTest.database && check.lastTest.matchesSaved);
+  await stop(locked.child);
+  const unlocked = await replica(4395, "east", east.cookies);
+  const kept = await (await unlocked.settings()).json();
+  assert.equal(kept.locked, false);
+  assert.equal(
+    kept.targets.find((entry) => entry.scope === scope).namespace,
+    draft.namespace,
+  );
+  await unlocked.editSettings({ scope, action: "reset" });
+  await stop(unlocked.child);
+  console.log("Settings file locks in-app sync settings");
   const restored = await replica(4395, "east", east.cookies);
   console.log(
     "In-app settings API, redacted secrets, test results and restart persistence passed",
