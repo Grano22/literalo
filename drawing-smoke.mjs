@@ -876,3 +876,156 @@ export async function checkIcons(p, shot) {
     assert.match(licenses, RegExp("@iconify-json/" + name + "\\b"));
   await button("Features").click();
 }
+
+/** Brings pictures onto the board in every way, and keeps them in the file. */
+export async function checkImages(p, shot) {
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const designer = p.locator("lit-designer");
+  const canvas = designer.getByRole("application", { name: "Drawing area" });
+  const panel = designer.locator("lit-image-panel");
+  await button("Project Portfolio").click();
+  await p.getByRole("button", { name: /^View assets/ }).click();
+  await button("Add illustration").click();
+  await canvas.waitFor();
+  const { width, height } = await canvas.boundingBox();
+  const until = async (what, check) => {
+    let found;
+    for (let i = 0; i < 60; i++) {
+      found = await p.evaluate(() => {
+        const key = Object.keys(sessionStorage).find((x) =>
+          x.startsWith("literalo-drawing-"),
+        );
+        return JSON.parse(sessionStorage.getItem(key) ?? '{"pieces":[]}')
+          .pieces;
+      });
+      if (check(found)) return found;
+      await p.waitForTimeout(50);
+    }
+    throw Error(what + ": " + JSON.stringify(found));
+  };
+  /** Gives a painted file to the board, as the browser does. */
+  const give = (event, name, color, w, h, at) =>
+    p.evaluate(
+      async ({ event, name, color, w, h, at }) => {
+        const picture = new OffscreenCanvas(w, h);
+        const context = picture.getContext("2d");
+        context.fillStyle = color;
+        context.fillRect(0, 0, w, h);
+        context.fillStyle = "white";
+        context.fillRect(w / 4, h / 4, w / 2, h / 2);
+        const data = new DataTransfer();
+        const blob = await picture.convertToBlob();
+        data.items.add(
+          name.endsWith(".png")
+            ? new File([blob], name, { type: "image/png" })
+            : new File(["Notes"], name, { type: "text/plain" }),
+        );
+        const init = { bubbles: true, cancelable: true };
+        const target = document.querySelector("lit-designer canvas[tabindex]");
+        target.focus();
+        const { left, top } = target.getBoundingClientRect();
+        target.dispatchEvent(
+          event === "paste"
+            ? new ClipboardEvent("paste", { ...init, clipboardData: data })
+            : new DragEvent("drop", {
+                ...init,
+                dataTransfer: data,
+                clientX: left + at[0],
+                clientY: top + at[1],
+              }),
+        );
+      },
+      { event, name, color, w, h, at },
+    );
+  await give("paste", "Login.png", "#1f5fbf", 1200, 800);
+  let [one] = await until("pasted", (all) => all.length === 1);
+  assert.deepEqual([one.type, one.width, one.height], ["image", 480, 320]);
+  await give("drop", "Logo.png", "#b3263f", 100, 100, [280, 700]);
+  const [, two] = await until("dropped", (all) => all.length === 2);
+  assert.equal(two.width, 100);
+  await give("drop", "Notes.txt", "", 1, 1, [280, 700]);
+  await designer.getByText("Notes.txt · This is not a picture.").waitFor();
+
+  // An address is fetched by the server, which is not reached here.
+  const body = await p.evaluate(async () => {
+    const picture = new OffscreenCanvas(60, 40);
+    picture.getContext("2d").fillRect(0, 0, 60, 40);
+    const blob = await picture.convertToBlob();
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  await p.route("**/assets/fetch", (route) =>
+    route.fulfill({
+      body: Buffer.from(body),
+      headers: { "X-File-Name": "Team.png", "Content-Type": "image/png" },
+    }),
+  );
+  const tools = designer.getByRole("toolbar", { name: "Tools" });
+  await tools.getByRole("button", { name: "Images", exact: true }).click();
+  await panel
+    .getByLabel("Address of the picture")
+    .fill("https://example.com/Team.png");
+  await panel.getByRole("button", { name: "Fetch", exact: true }).click();
+  await until("fetched", (all) => all.length === 3);
+  await p.unroute("**/assets/fetch");
+  // The list offers all of them again.
+  await panel
+    .getByRole("button", { name: "Logo", exact: true })
+    .dragTo(canvas, { targetPosition: { x: width - 200, y: height - 330 } });
+  const all = await until("dragged", (all) => all.length === 4);
+  assert.equal(all[3].asset, two.asset);
+
+  // A caption, and a corner that keeps the proportions.
+  const { x, y } = await canvas.boundingBox();
+  await canvas.focus();
+  await p.keyboard.press("Escape");
+  await p.mouse.dblclick(x + 280, y + 700);
+  await designer.locator("textarea:focus").fill("New logo");
+  await p.keyboard.press("Escape");
+  await until("caption", (all) => all[1].text === "New logo");
+  await p.mouse.move(x + 330, y + 750);
+  await p.mouse.down();
+  await p.mouse.move(x + 380, y + 760, { steps: 4 });
+  await p.mouse.up();
+  await until("larger", ([, x]) => x.width > 130 && x.width === x.height);
+  await shot("designer-images");
+
+  await designer.getByLabel("Name", { exact: true }).fill("Collage");
+  await button("Save illustration").click();
+  await p.getByText("Saved Collage.").waitFor();
+  const card = (name) => p.locator(".asset-card").filter({ hasText: name });
+  const read = () =>
+    card("Collage")
+      .locator("img")
+      .evaluate(async (img) => {
+        await img.decode();
+        return (await fetch(img.src)).text();
+      });
+  const svg = await read();
+  assert.equal(svg.match(/<image /g).length, 3);
+  assert.equal(svg.match(/<use /g).length, 4);
+  assert.doesNotMatch(svg, /href="(?!#|data:)/);
+  await shot("images-saved");
+
+  // Without its asset, the picture still comes from the file.
+  await card("Logo").click();
+  await button("Delete asset…").click();
+  await button("Delete asset").click();
+  await p.getByText("Deleted Logo.").waitFor();
+  await card("Collage").click();
+  await button("Edit drawing").click();
+  await canvas.waitFor();
+  await canvas.focus();
+  await p.keyboard.press("ControlOrMeta+a");
+  await p.keyboard.press("ArrowUp");
+  await until("opened", (all) => all.length === 4);
+  await shot("images-again");
+  await button("Save illustration").click();
+  await button("Edit drawing").waitFor();
+  const again = await p
+    .locator("lit-asset lit-preview img")
+    .evaluate(async ({ src }) => (await fetch(src)).text());
+  // What is small already is not compressed again.
+  const logo = RegExp(`picture-${two.asset}"[^>]*href="([^"]+)`);
+  assert.equal(again.match(logo)[1], svg.match(logo)[1]);
+  await button("Features").click();
+}

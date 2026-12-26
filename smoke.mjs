@@ -5,6 +5,7 @@ import {
   checkArranging,
   checkDrawing,
   checkIcons,
+  checkImages,
   checkKeys,
   checkNotes,
 } from "./drawing-smoke.mjs";
@@ -348,6 +349,7 @@ try {
     await checkKeys(p);
     await checkNotes(p, shot);
     await checkIcons(p, shot);
+    await checkImages(p, shot);
     await checkArchitecture(p, shot);
     await click("Discussions");
     await create("+ New Discussion", "Ideas");

@@ -153,6 +153,8 @@ export class Workspace {
   }
   private created = { record: "", key: "", id: "" };
   /** Adds a record. Returns an empty text when saved. */
+  /** The ID of what was created last. */
+  latest = "";
   async create(
     record: Pick<Item, "kind" | "parent" | "title" | "data" | "file">,
   ): Promise<string> {
@@ -171,6 +173,7 @@ export class Workspace {
       if (result === "pending") result = await client.save(request);
       if (result === "pending") return $localize`Still queued. Retry to check.`;
       this.created = { record: "", key: "", id: "" };
+      this.latest = id;
       await this.refresh();
       return result === "saved" ? "" : $localize`This record no longer exists.`;
     } catch {

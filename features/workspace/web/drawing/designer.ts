@@ -17,7 +17,7 @@ import { maxAssetSize, type Item } from "../../../../packages/shared";
 import { DiagramFields } from "../assets/diagram";
 import { License } from "../assets/license";
 import { fileAddress } from "../assets/preview";
-import { toBase64 } from "../assets/staging";
+import { Staging, toBase64 } from "../assets/staging";
 import { label } from "../labels";
 import { Workspace } from "../workspace";
 import { BulkNotes, type Bulk } from "./bulk";
@@ -35,6 +35,8 @@ import { fontRules } from "./fonts";
 import { formatOf, formats } from "./formats";
 import { IconPanel, partType } from "./icon-panel";
 import { loadIcon } from "./icons";
+import { ImagePanel, imageType } from "./image-panel";
+import { imagesIn, loadImage, prepare, shrunk, sizeOf } from "./images";
 import { LetterFields } from "./letters";
 import { Minimap } from "./minimap";
 import { Figures, Icon, Swatches, type IconName } from "./parts";
@@ -49,6 +51,8 @@ import type { ToolId } from "./tools";
 const remembered = "literalo-figures";
 const looks = "literalo-board";
 const clip = "application/x-literalo";
+/** Images are not placed by a tool, they only have a panel. */
+type Choice = ToolId | "image";
 const preset = figures.filter((x) => x.group === "Shapes").map((x) => x.id);
 type Menu =
   | "figure"
@@ -69,6 +73,7 @@ type Menu =
     Figures,
     Icon,
     IconPanel,
+    ImagePanel,
     LetterFields,
     License,
     Swatches,
@@ -99,7 +104,7 @@ export class Designer implements OnInit, OnDestroy {
   groups = groups;
   more = more;
   formats = formats;
-  tools: { id: ToolId; name: string; icon: IconName; key: string }[] = [
+  tools: { id: Choice; name: string; icon: IconName; key: string }[] = [
     { id: "select", name: $localize`Select`, icon: "select", key: "V" },
     { id: "hand", name: $localize`Move the view`, icon: "hand", key: "H" },
     { id: "pen", name: $localize`Pen`, icon: "pen", key: "P" },
@@ -112,6 +117,7 @@ export class Designer implements OnInit, OnDestroy {
       icon: "icon",
       key: "I",
     },
+    { id: "image", name: $localize`Images`, icon: "image", key: "M" },
     { id: "text", name: $localize`Text`, icon: "text", key: "T" },
     { id: "frame", name: $localize`Frame`, icon: "frame", key: "F" },
     { id: "eraser", name: $localize`Eraser`, icon: "eraser", key: "E" },
@@ -220,11 +226,11 @@ export class Designer implements OnInit, OnDestroy {
   menu = signal<Menu | null>(null);
   /** The options of the current tool. */
   panel = signal(true);
-  /** Icons stay at hand, because most drawings need several. */
-  library = signal(false);
+  /** These stay at hand, because most drawings need several. */
+  library = signal<"icon" | "image" | null>(null);
   options = computed(() => {
     const { tool } = this.ui();
-    return tool === "select" && this.library() ? "icon" : tool;
+    return (tool === "select" && this.library()) || tool;
   });
   recognizing = signal(false);
   grid = signal("dots");
@@ -299,6 +305,7 @@ export class Designer implements OnInit, OnDestroy {
       this.keepSoon();
     };
     editor.style.part.name = label("Server");
+    editor.renderer.addressOf = (asset) => this.pictureOf(asset)?.address;
     editor.titled = (count) => $localize`Frame ${count}:count:`;
     editor.corrected = (name) =>
       this.message.set(
@@ -335,6 +342,7 @@ export class Designer implements OnInit, OnDestroy {
         .then((response) => (response.ok ? response.text() : ""))
         .catch(() => "");
       const board = fromSvg(text);
+      this.brought = imagesIn(text);
       if (!board) {
         this.problem.set(
           $localize`This picture cannot be edited here. Only illustrations drawn in Literalo can.`,
@@ -438,7 +446,7 @@ export class Designer implements OnInit, OnDestroy {
           (x.type === "icon" && !x.icon.startsWith("logos:")),
       ),
       filled: of("shape", "note", "pad"),
-      worded: of("shape", "text", "note", "pad", "icon"),
+      worded: of("shape", "text", "note", "pad", "icon", "image"),
       letters: {
         font: find("font"),
         bold: find("bold"),
@@ -542,6 +550,11 @@ export class Designer implements OnInit, OnDestroy {
     const words = piece.text?.replace(/\s+/g, " ").slice(0, 40);
     if (piece.type === "text") return words || $localize`Text`;
     if (piece.type === "frame") return words || $localize`Frame`;
+    if (piece.type === "image") {
+      const { asset } = piece;
+      const item = this.store.items().find(({ id }) => id === asset);
+      return words || item?.title || $localize`Image`;
+    }
     if (piece.type === "icon")
       return words || piece.icon.split(":")[1].replaceAll("-", " ");
     const figure = piece.type === "shape" && figureOf(piece.figure);
@@ -557,10 +570,15 @@ export class Designer implements OnInit, OnDestroy {
   }
 
   // Tools
-  use(tool: ToolId) {
-    const same = this.editor.tool === tool;
+  use(choice: Choice) {
+    const image = choice === "image";
+    const tool = image ? "select" : choice;
+    const same = image
+      ? this.library() === "image"
+      : this.editor.tool === tool && this.library() !== "image";
     this.panel.set(!same || !this.panel());
-    this.library.set(tool === "icon" && this.panel());
+    const kept = choice === "icon" || choice === "image" ? choice : null;
+    this.library.set(this.panel() ? kept : null);
     this.menu.set(null);
     this.message.set("");
     this.editor.use(tool);
@@ -601,17 +619,102 @@ export class Designer implements OnInit, OnDestroy {
     this.editor.insert("icon", point);
   }
   dragged(event: DragEvent) {
-    if (!event.dataTransfer?.types.includes(partType)) return;
+    const known = [partType, imageType, "Files", "text/uri-list"];
+    if (!known.some((x) => event.dataTransfer?.types.includes(x))) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = "copy";
+    event.dataTransfer!.dropEffect = "copy";
   }
   dropped(event: DragEvent) {
-    const part = event.dataTransfer?.getData(partType);
-    if (!part) return;
+    const data = event.dataTransfer;
+    if (!data) return;
     event.preventDefault();
     const { left, top } = this.stage().nativeElement.getBoundingClientRect();
     const at = { x: event.clientX - left, y: event.clientY - top };
-    this.insertPart(JSON.parse(part), this.editor.view.toWorld(at));
+    const point = this.editor.view.toWorld(at);
+    const part = data.getData(partType);
+    if (part) return this.insertPart(JSON.parse(part), point);
+    const asset = data.getData(imageType);
+    if (asset) return void this.addImages([asset], point);
+    if (data.files.length) return void this.addFiles([...data.files], point);
+    const [address] = data.getData("text/uri-list").split("\n");
+    if (address) void this.addAddress(address.trim(), point);
+  }
+
+  // Images
+  bringing = signal(false);
+  imageProblems = signal<string[]>([]);
+  images = computed(() =>
+    this.store
+      .items()
+      .filter(
+        ({ id, kind, parent, file }) =>
+          kind === "Asset" &&
+          parent === this.project().id &&
+          id !== this.asset()?.id &&
+          file?.type.startsWith("image/"),
+      )
+      .reverse(),
+  );
+  /** Pictures that came inside the file, in case their asset is gone. */
+  private brought: ReturnType<typeof imagesIn> = new Map();
+  private pictureOf = (asset: string) => {
+    const item = this.store.items().find(({ id }) => id === asset);
+    return item?.file
+      ? { address: fileAddress(item), type: item.file.type as string }
+      : this.brought.get(asset);
+  };
+  async addImages(assets: string[], point?: { x: number; y: number }) {
+    const found = await Promise.all(
+      assets.map(async (asset) => {
+        const { address = "" } = this.pictureOf(asset) ?? {};
+        const image = await loadImage(address).catch(() => undefined);
+        return image ? { asset, ...sizeOf(image) } : [];
+      }),
+    );
+    const images = found.flat();
+    if (images.length < assets.length)
+      this.imageProblems.update((all) => [
+        ...all,
+        $localize`A picture could not be shown.`,
+      ]);
+    this.editor.addImages(images, point);
+  }
+  async addFiles(files: File[], point?: { x: number; y: number }) {
+    await this.bring(
+      async (staging) =>
+        staging.add(
+          await Promise.all(files.map((file) => shrunk(file, maxAssetSize))),
+        ),
+      point,
+    );
+  }
+  async addAddress(address: string, point?: { x: number; y: number }) {
+    await this.bring((staging) => staging.fetch(address), point);
+  }
+  /** Keeps new pictures as assets and places them. */
+  private async bring(
+    run: (staging: Staging) => Promise<unknown>,
+    point?: { x: number; y: number },
+  ) {
+    if (this.bringing()) return;
+    this.bringing.set(true);
+    this.message.set($localize`Adding pictures…`);
+    const staging = new Staging(this.store);
+    await run(staging);
+    const problems = [...staging.problems()];
+    for (const { key, name, type } of staging.files())
+      if (!type.startsWith("image/")) {
+        staging.drop(key);
+        problems.push(name + " · " + $localize`This is not a picture.`);
+      }
+    const saved = await staging.save(this.project().id, {});
+    for (const { name, problem } of staging.files())
+      problems.push(name + " · " + problem);
+    this.imageProblems.set(problems);
+    this.bringing.set(false);
+    // Dropping and pasting work without the panel, so this tells it as well.
+    this.message.set(problems[0] ?? "");
+    await this.addImages(saved, point);
   }
   isShape = computed(() => {
     const { figure } = this.ui().style;
@@ -811,7 +914,7 @@ export class Designer implements OnInit, OnDestroy {
         if (editor.selection.size) editor.select([]);
         else {
           editor.use("select");
-          this.library.set(false);
+          this.library.set(null);
         }
       }
       this.message.set("");
@@ -923,8 +1026,10 @@ export class Designer implements OnInit, OnDestroy {
     const { editor } = this;
     const own = event.clipboardData!.getData(clip);
     const text = event.clipboardData!.getData("text/plain").trim();
-    if (!own && !text) return;
+    const files = [...event.clipboardData!.files];
+    if (!own && !text && !files.length) return;
     event.preventDefault();
+    if (!own && !text) return void this.addFiles(files);
     try {
       if (own && editor.paste(JSON.parse(own))) return;
     } catch {}
@@ -999,23 +1104,41 @@ export class Designer implements OnInit, OnDestroy {
       this.problem.set($localize`Some icons could not be loaded. Try again.`);
       return;
     }
+    const sizes = new Map<string, { width: number; height: number }>();
+    for (const x of pieces)
+      if (x.type === "image" && x.width > (sizes.get(x.asset)?.width ?? 0))
+        sizes.set(x.asset, { width: x.width, height: x.height });
+    const embed = await prepare(sizes, this.pictureOf).catch(() => undefined);
+    if (!embed) {
+      this.busy.set(false);
+      this.problem.set(
+        $localize`Some pictures could not be loaded. Remove them or try again.`,
+      );
+      return;
+    }
     const rules = await fontRules(
       pieces.flatMap((x) =>
         "font" in x ? { ...x, text: scene.geometry(x.id).text.join(" ") } : [],
       ),
     );
-    const bytes = new TextEncoder().encode(
-      toSvg(
-        { pieces, format, region },
-        title,
-        (id) => scene.geometry(id),
-        rules,
-      ),
-    );
+    const write = (density: number) =>
+      new TextEncoder().encode(
+        toSvg(
+          { pieces, format, region },
+          title,
+          (id) => scene.geometry(id),
+          rules,
+          embed(density),
+        ),
+      );
+    let bytes = write(2);
+    // Many pictures share the space by getting fewer pixels.
+    for (const density of [1.2, 0.7])
+      if (sizes.size && bytes.length > maxAssetSize) bytes = write(density);
     this.busy.set(false);
     if (bytes.length > maxAssetSize) {
       this.problem.set(
-        $localize`This illustration is larger than 2 MiB. Remove some free drawings.`,
+        $localize`This illustration is larger than 2 MiB. Remove some pictures or free drawings.`,
       );
       return;
     }

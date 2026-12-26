@@ -67,9 +67,14 @@ export class Renderer {
   sheets: Sheets;
   pictures = new Pictures((keys) => {
     for (const piece of this.scene.all())
-      if (piece.type === "icon" && keys.has(iconKey(piece)))
+      if (
+        (piece.type === "icon" && keys.has(iconKey(piece))) ||
+        (piece.type === "image" && keys.has(piece.asset))
+      )
         this.scene.repaint(piece.id);
   });
+  /** Where the picture of an asset is. The page knows it. */
+  addressOf: (asset: string) => string | undefined = () => undefined;
   overlay: () => Overlay = () => ({ outlines: [], handles: [], guides: [] });
   /** Runs once per frame in which something changed. */
   painted = () => {};
@@ -305,6 +310,10 @@ export class Renderer {
         return data && iconPicture(data, piece);
       };
       this.picture(context, piece, iconKey(piece), source);
+      if (words) this.words(context, piece, geometry);
+    } else if (piece.type === "image") {
+      const source = async () => this.addressOf(piece.asset);
+      this.picture(context, piece, piece.asset, source);
       if (words) this.words(context, piece, geometry);
     } else if (piece.type === "text") {
       if (words) this.words(context, piece, geometry);

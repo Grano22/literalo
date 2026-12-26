@@ -4,7 +4,7 @@ type Entry = {
   sizes: Map<number, HTMLCanvasElement>;
   failed?: boolean;
 };
-const largest = 512;
+const largest = 2048;
 
 /**
  * Pictures for the canvas. Each is loaded once and painted from a copy that is
@@ -51,6 +51,8 @@ export class Pictures {
       const context = copy.getContext("2d")!;
       context.imageSmoothingQuality = "high";
       context.drawImage(image, 0, 0, copy.width, copy.height);
+      // Sizes from before the last zoom are of no use any more.
+      if (sizes.size > 3) sizes.delete(sizes.keys().next().value!);
       sizes.set(step, copy);
     }
     return copy;

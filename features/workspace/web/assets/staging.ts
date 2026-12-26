@@ -190,11 +190,14 @@ export class Staging {
       all.map((file) => (file.key === key ? { ...file, title } : file)),
     );
   }
-  /** Saves one after another. What fails stays, so nothing is chosen twice. */
+  /**
+   * Saves one after another and returns the IDs. What fails stays, so nothing
+   * is chosen twice.
+   */
   async save(parent: string, shared: Item["data"]) {
-    if (this.busy()) return 0;
+    const saved: string[] = [];
+    if (this.busy()) return saved;
     this.busy.set(true);
-    let saved = 0;
     for (const staged of this.files()) {
       const { title, name, type, content, origin, source, key } = staged;
       const data: Item["data"] = { ...shared, Origin: origin };
@@ -212,7 +215,7 @@ export class Staging {
         );
       else {
         this.drop(key);
-        saved++;
+        saved.push(this.store.latest);
       }
     }
     this.busy.set(false);

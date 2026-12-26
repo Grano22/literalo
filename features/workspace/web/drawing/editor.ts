@@ -26,6 +26,7 @@ import { takeOff } from "./pads";
 import {
   board,
   fitted,
+  isPicture,
   outerOf,
   shifted,
   toWorld,
@@ -89,6 +90,7 @@ const styled = {
   pad: ["fill", "letterColor", ...letters],
   text: ["color", ...letters],
   icon: ["color", "letterColor", ...letters],
+  image: ["letterColor", ...letters],
   frame: [],
   link: ["color", "stroke", "dash", "route", "heads"],
 } as const;
@@ -272,7 +274,7 @@ export class Editor {
         const side = !x || !y;
         if (side && pieces.length > 1) continue;
         if (side && one.type === "text" && !x) continue;
-        if (side && one.type === "icon") continue;
+        if (side && isPicture(one)) continue;
         const way = Math.round((Math.atan2(y, x) * 180) / Math.PI + angle);
         const cursor = cursors[((Math.round(way / 45) % 4) + 4) % 4];
         handles.push({
@@ -601,7 +603,8 @@ export class Editor {
       }
       if (kind === "note" && fill) style.note = fill;
       if (kind === "shape" && "fill" in look) style.fill = fill;
-      if (kind !== "note" && kind !== "icon" && size) style.size = size;
+      if (kind !== "note" && kind !== "icon" && kind !== "image" && size)
+        style.size = size;
     }
     Object.assign(style, rest);
   }
@@ -828,24 +831,14 @@ export class Editor {
   }
   /** Adds many notes at once, in a grid or as one stack. */
   addNotes(texts: string[], { stack = false, colors = [this.style.note] }) {
-    const { scene, view } = this;
+    const { scene } = this;
     if (!texts.length) return;
     const [side, gap] = [180, 20];
     const across = stack ? 1 : Math.ceil(Math.sqrt(texts.length * 1.5));
     const down = stack ? 1 : Math.ceil(texts.length / across);
     const width = across * (side + gap) - gap;
     const height = down * (side + gap) - gap;
-    const middle = centerOf(view.box);
-    const area = {
-      x: round(middle.x - width / 2, 1),
-      y: round(middle.y - height / 2, 1),
-      width,
-      height,
-    };
-    // Beside everything else, when they would cover something.
-    if (scene.within(area).some((x) => x.type !== "frame"))
-      area.x =
-        scene.bounds(scene.all()).x + scene.bounds(scene.all()).width + 60;
+    const area = this.free(width, height);
     const look = lettersOf(this.style.letters.note);
     const box = { width: side, height: side, ...look };
     let id = scene.nextId();
@@ -874,10 +867,57 @@ export class Editor {
           fill: colors[i % colors.length],
           ...(text && { text }),
         }));
+    this.put(pieces);
+  }
+  /** A place in the middle, or beside everything when it would cover things. */
+  private free(width: number, height: number) {
+    const { scene, view } = this;
+    const middle = centerOf(view.box);
+    const area = {
+      x: round(middle.x - width / 2, 1),
+      y: round(middle.y - height / 2, 1),
+      width,
+      height,
+    };
+    if (scene.within(area).some((x) => x.type !== "frame")) {
+      const { x, width } = scene.bounds(scene.all());
+      area.x = round(x + width + 60, 1);
+    }
+    return area;
+  }
+  private put(pieces: Piece[]) {
     this.use("select");
-    scene.commit(pieces);
+    this.scene.commit(pieces);
     this.select(pieces.map((x) => x.id));
-    if (!holds(view.box, scene.bounds(pieces))) this.fit(true);
+    if (!holds(this.view.box, this.scene.bounds(pieces))) this.fit(true);
+  }
+  /** Places pictures in a row, around a point if there is one. */
+  addImages(
+    images: { asset: string; width: number; height: number }[],
+    point?: Point,
+  ) {
+    if (!images.length) return;
+    const gap = 24;
+    const sized = images.map(({ asset, width, height }) => {
+      const by = Math.min(1, 480 / Math.max(width, height));
+      const side = (x: number) => Math.max(8, round(x * by, 1));
+      return { asset, width: side(width), height: side(height) };
+    });
+    const width = sized.reduce((sum, x) => sum + x.width + gap, -gap);
+    const height = Math.max(...sized.map((x) => x.height));
+    let { x, y } = point
+      ? { x: point.x - width / 2, y: point.y - height / 2 }
+      : this.free(width, height);
+    let id = this.scene.nextId();
+    let z = this.scene.above();
+    this.put(
+      sized.map((image) => {
+        const piece = { ...image, type: "image" as const, id: id++, z: z++ };
+        const at = { x: round(x, 0.5), y: round(y, 0.5) };
+        x += image.width + gap;
+        return { ...piece, ...at };
+      }),
+    );
   }
 
   // Text

@@ -3,6 +3,7 @@ import { figureOf } from "./figures";
 import { boundaryOf, formatOf, type Format, type Region } from "./formats";
 import { boundsOf, cornersOf, flatten, pathPattern } from "./path";
 import { iconMarkup, iconOf } from "./icons";
+import type { Embedded } from "./images";
 import { left } from "./pads";
 import { shade } from "./peel";
 import {
@@ -65,7 +66,7 @@ function words(
     (italic ? ' font-style="italic"' : "");
   return `<text font-size="${round(size)}" fill="${color}" text-anchor="${anchor}"${face}>${lines.join("")}</text>`;
 }
-function draw(piece: Piece, geometry: Geometry) {
+function draw(piece: Piece, geometry: Geometry, images: Embedded) {
   const { d } = geometry;
   const line = (piece: { color: string; stroke: number; dash?: string }) => {
     const dash = dashes[piece.dash as keyof typeof dashes];
@@ -102,6 +103,11 @@ function draw(piece: Piece, geometry: Geometry) {
     const data = iconOf(piece.icon);
     if (data) body = iconMarkup(data, piece, round(width), round(height));
   }
+  if (piece.type === "image") {
+    const by = width / (images.get(piece.asset)?.width ?? 1);
+    if (images.has(piece.asset))
+      body = `<use href="#picture-${piece.asset}" transform="scale(${Math.round(by * 1e4) / 1e4})"/>`;
+  }
   body += text();
   const turn = angle
     ? ` rotate(${round(angle)} ${round(cx)} ${round(cy)})`
@@ -115,6 +121,7 @@ export function toSvg(
   geometry: (id: number) => Geometry,
   /** Rules that carry the fonts. */
   rules = "",
+  images: Embedded = new Map(),
 ) {
   const ink = boundsOf(
     pieces.flatMap((x) => cornersOf(inkOf(x, geometry(x.id)))),
@@ -132,8 +139,14 @@ export function toSvg(
     ...(format && { format: format.id, region }),
     pieces,
   });
-  const body = pieces.map((x) => draw(x, geometry(x.id))).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${[box.x, box.y, box.width, box.height].map(round).join(" ")}" width="${(format ?? box).width}" height="${(format ?? box).height}" stroke-linecap="round" stroke-linejoin="round" font-family="${system}"><title>${escape(title)}</title><metadata id="literalo-drawing">${escape(kept)}</metadata>${rules && `<style>${rules}</style>`}${body}</svg>`;
+  const body = pieces.map((x) => draw(x, geometry(x.id), images)).join("");
+  // Each picture is stored once, however often it is shown.
+  const pictures = [...images].map(
+    ([asset, { href, width, height }]) =>
+      `<image id="picture-${asset}" width="${round(width)}" height="${round(height)}" preserveAspectRatio="none" href="${escape(href)}"/>`,
+  );
+  const defs = pictures.length ? `<defs>${pictures.join("")}</defs>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${[box.x, box.y, box.width, box.height].map(round).join(" ")}" width="${(format ?? box).width}" height="${(format ?? box).height}" stroke-linecap="round" stroke-linejoin="round" font-family="${system}"><title>${escape(title)}</title><metadata id="literalo-drawing">${escape(kept)}</metadata>${rules && `<style>${rules}</style>`}${defs}${body}</svg>`;
 }
 /** Returns nothing for files that the designer did not write. */
 export function fromSvg(svg: string): Board | undefined {

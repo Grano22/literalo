@@ -183,7 +183,9 @@
           class="icon-button"
           [title]="x.name + ' · ' + x.key"
           [attr.aria-label]="x.name"
-          [attr.aria-pressed]="state.tool === x.id"
+          [attr.aria-pressed]="
+            x.id === 'image' ? options() === x.id : state.tool === x.id
+          "
           (click)="use(x.id)"
         >
           <lit-icon [name]="x.icon" />
@@ -364,6 +366,18 @@
               [color]="state.style.color"
               (pick)="pickPart($event)"
               (insert)="insertPart($event)"
+            />
+          </section>
+        }
+        @case ("image") {
+          <section class="board-options" aria-label="Images" i18n-aria-label>
+            <lit-image-panel
+              [images]="images()"
+              [busy]="bringing()"
+              [problems]="imageProblems()"
+              (pick)="addImages([$event])"
+              (files)="addFiles($event)"
+              (web)="addAddress($event)"
             />
           </section>
         }

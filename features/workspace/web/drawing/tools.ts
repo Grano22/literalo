@@ -15,6 +15,7 @@ import { takeOff } from "./pads";
 import { lifted } from "./peel";
 import {
   fitted,
+  isPicture,
   meets,
   outerOf,
   shifted,
@@ -117,7 +118,7 @@ function pulled(piece: Boxed, handle: Handle, to: Point, keep: boolean): Boxed {
   if ((corner && keep) || (corner && piece.type === "text")) {
     const by = Math.max(width / piece.width, height / piece.height);
     [width, height] = [piece.width * by, piece.height * by];
-  } else if (piece.type === "note" || piece.type === "icon") {
+  } else if (piece.type === "note" || isPicture(piece)) {
     const by = hx ? width / piece.width : height / piece.height;
     [width, height] = [piece.width * by, piece.height * by];
   }
@@ -240,7 +241,7 @@ function select(editor: Editor): Tool {
           to = { x: point.x + x, y: point.y + y };
           editor.guides = guides;
         }
-        scene.live([pulled(one, handle, to, shift || one.type === "icon")]);
+        scene.live([pulled(one, handle, to, shift || isPicture(one))]);
       };
     }
     const box = scene.bounds(pieces);

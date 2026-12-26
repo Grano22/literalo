@@ -59,7 +59,8 @@ export class AddAssets {
     if (this.author().trim()) data.Author = this.author().trim();
     if (this.source().trim()) data.Source = this.source().trim();
     const saved = await this.staging.save(this.project(), data);
-    if (saved) this.message.set($localize`Added to assets: ${saved}:count:`);
+    if (saved.length)
+      this.message.set($localize`Added to assets: ${saved.length}:count:`);
     // Another batch usually comes from someone else.
     if (!this.staging.files().length)
       for (const field of [this.license, this.author, this.source])

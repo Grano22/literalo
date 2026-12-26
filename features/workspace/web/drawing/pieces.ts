@@ -126,6 +126,17 @@ const piece = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     ...box,
+    type: z.literal("image"),
+    /** The asset that holds the picture. */
+    asset: z.uuid(),
+    /** The caption below. */
+    text: words.optional(),
+    size: size.optional(),
+    ...letters,
+    letterColor,
+  }),
+  z.strictObject({
+    ...box,
     type: z.literal("frame"),
     text: words.optional(),
   }),
@@ -174,10 +185,14 @@ const room: Record<string, number> = {
   Heart: 0.6,
   Cloud: 0.66,
 };
+/** Pictures have their text below and keep their proportions. */
+export const isPicture = (piece: Piece): piece is Of<"icon"> | Of<"image"> =>
+  piece.type === "icon" || piece.type === "image";
 /** How wide the text of a piece may get before it breaks. */
 export function spaceOf(piece: Boxed) {
   if (piece.type === "note" || piece.type === "pad") return piece.width * 0.86;
   if (piece.type === "icon") return Math.max(110, piece.width * 1.7);
+  if (piece.type === "image") return Math.max(110, piece.width);
   if (piece.type !== "shape") return piece.width;
   const part = room[figureOf(piece.figure)?.name ?? ""] ?? 0.88;
   return Math.max(piece.width * part, 20);
@@ -196,7 +211,7 @@ export function lettersAt(
   const x = { left: edge, center: width / 2, right: width - edge }[align];
   let middle = height / 2;
   if (piece.type === "pad") middle += (height * strip) / 2;
-  if (piece.type === "icon") middle = height + 6 + highOf(geometry) / 2;
+  if (isPicture(piece)) middle = height + 6 + highOf(geometry) / 2;
   const color =
     piece.type === "text"
       ? piece.color
@@ -226,7 +241,7 @@ function build(piece: Boxed): Geometry {
     const high = height * (piece.type === "note" ? 0.86 : 1 - strip * 2.4);
     size = piece.size ?? largest(words, spaceOf(piece), high, piece);
     if (words) text = wrap(words, spaceOf(piece), size, piece);
-  } else if (piece.type === "icon") {
+  } else if (isPicture(piece)) {
     size = piece.size ?? 15;
     if (words) text = wrap(words, spaceOf(piece), size, piece);
   } else if (piece.type === "text") {
@@ -299,8 +314,8 @@ export function inkOf(piece: Piece, geometry: Geometry): Box {
     const box = grown(outerOf(piece), 2);
     return { ...box, y: box.y - 30, height: box.height + 30 };
   }
-  if (piece.type === "icon" && high) {
-    // The label is wider than the icon and lies below it.
+  if (isPicture(piece) && high) {
+    // The label is often wider than the picture and lies below it.
     const wide = Math.max(
       piece.width,
       ...geometry.text.map((x) => textWidth(x, geometry.size, piece)),
