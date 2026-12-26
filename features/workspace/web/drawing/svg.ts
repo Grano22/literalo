@@ -4,13 +4,17 @@ import { boundaryOf, formatOf, type Format, type Region } from "./formats";
 import { boundsOf, cornersOf, flatten, pathPattern } from "./path";
 import { iconMarkup, iconOf } from "./icons";
 import type { Embedded } from "./images";
+import { cardUi } from "./cards";
 import { left } from "./pads";
 import { shade } from "./peel";
 import {
   board,
   inkOf,
   lettersAt,
+  signAt,
+  signSize,
   strip,
+  inkColor,
   type Geometry,
   type Piece,
 } from "./pieces";
@@ -43,6 +47,9 @@ const unescape = (text: string) =>
     .replaceAll("&quot;", '"')
     .replaceAll("&amp;", "&");
 const round = (value: number) => Math.round(value * 100) / 100;
+/** An arrow that leaves its place, around zero. */
+export const signPath = "M-3.5 3.5 3.5-3.5M-2-3.5H3.5V2";
+export const signColor = "#0a6b60";
 export const dashes = { dashed: [3, 2.4], dotted: [0.01, 2] };
 
 function words(
@@ -84,7 +91,7 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
   const { width, height, x, y, angle } = piece;
   const [cx, cy] = [width / 2, height / 2];
   const text = () => {
-    if (piece.type === "ui") return "";
+    if (piece.type === "ui" || piece.type === "card") return "";
     if (piece.type === "frame")
       return words(geometry, 0, -14, "#506460", "left");
     const { align, x, middle, color } = lettersAt(piece, geometry);
@@ -94,7 +101,7 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
   if (piece.type === "shape")
     body = `<path d="${d}" fill="${(geometry.closed && piece.fill) || "none"}" ${line(piece)}${piece.soft ? ' opacity="0.4"' : ""}/>`;
   else if (piece.type === "note")
-    body = `<path d="${d}" fill="${piece.fill}"/>`;
+    body = `<path d="${d}" fill="${piece.fill}"${piece.stroke ? " " + line({ color: piece.color ?? inkColor, stroke: piece.stroke, dash: piece.dash }) : ""}/>`;
   else if (piece.type === "pad") {
     for (let i = Math.min(4, left(piece)); i > 0; i--)
       body += `<rect x="${round(i * 0.8)}" y="${i * 3}" width="${round(width - i * 1.6)}" height="${round(height)}" fill="${shade(piece.fill, i % 2 ? 0.8 : 0.9)}"/>`;
@@ -111,7 +118,12 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
       body = `<use href="#picture-${piece.asset}" transform="scale(${Math.round(by * 1e4) / 1e4})"/>`;
   }
   if (piece.type === "ui") body = markupOf(piece);
+  else if (piece.type === "card") body = markupOf(cardUi(piece));
   else body += text();
+  if (piece.href) {
+    const { x, y } = signAt(piece);
+    body = `<a href="${escape(piece.href)}" target="_blank" rel="noopener noreferrer">${body}<g transform="translate(${round(x)} ${round(y)})"><circle r="${signSize}" fill="${signColor}"/><path d="${signPath}" fill="none" stroke="#ffffff" stroke-width="1.8"/></g></a>`;
+  }
   const turn = angle
     ? ` rotate(${round(angle)} ${round(cx)} ${round(cy)})`
     : "";

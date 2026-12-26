@@ -364,6 +364,17 @@
             </details>
           </section>
         }
+        @case ("card") {
+          <section class="board-options" aria-label="Card" i18n-aria-label>
+            <lit-card-panel
+              [project]="project().id"
+              [kind]="state.style.card.kind"
+              (pick)="pickCard($event)"
+              (insert)="insert('card')"
+              (bring)="bringRecord($event)"
+            />
+          </section>
+        }
         @case ("icon") {
           <section
             class="board-options"
@@ -608,8 +619,7 @@
                     <lit-swatches
                       name="Fill"
                       i18n-name
-                      empty="No fill"
-                      i18n-empty
+                      [empty]="state.emptied ? noFill : undefined"
                       [colors]="fills()"
                       [value]="state.fill"
                       (pick)="restyle({ fill: $event || undefined })"
@@ -662,6 +672,75 @@
                         type="button"
                         [attr.aria-pressed]="state.dash === x.value"
                         (click)="restyle({ dash: x.value })"
+                      >
+                        {{ x.name }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+          @if (state.bordered) {
+            <div class="board-menu">
+              <button
+                type="button"
+                class="icon-button"
+                title="Border"
+                i18n-title
+                aria-label="Border"
+                i18n-aria-label
+                [attr.aria-expanded]="menu() === 'border'"
+                (click)="open('border')"
+              >
+                <lit-icon name="border" />
+              </button>
+              @if (menu() === "border") {
+                <div class="board-pop">
+                  <lit-swatches
+                    name="Color of the border"
+                    i18n-name
+                    [colors]="colors()"
+                    [value]="state.stroke ? state.color : undefined"
+                    (pick)="border({ color: $event })"
+                  />
+                  <div
+                    class="choices"
+                    role="group"
+                    aria-label="Width"
+                    i18n-aria-label
+                  >
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="!state.stroke"
+                      (click)="restyle({ stroke: undefined, dash: undefined })"
+                      i18n
+                    >
+                      No border
+                    </button>
+                    @for (x of widths; track x.value) {
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="state.stroke === x.value"
+                        (click)="border({ stroke: x.value })"
+                      >
+                        {{ x.name }}
+                      </button>
+                    }
+                  </div>
+                  <div
+                    class="choices"
+                    role="group"
+                    aria-label="Pattern"
+                    i18n-aria-label
+                  >
+                    @for (x of dashes; track x.name) {
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="
+                          !!state.stroke && state.dash === x.value
+                        "
+                        (click)="border({ dash: x.value })"
                       >
                         {{ x.name }}
                       </button>
@@ -760,7 +839,86 @@
               Endless
             </button>
           }
-          @if (state.writable) {
+          @if (state.card) {
+            <button type="button" (click)="write()">
+              <lit-icon name="pen" />
+              <ng-container i18n>Edit card</ng-container>
+            </button>
+          }
+          @if (state.page; as page) {
+            <a
+              class="icon-button"
+              title="Open its page"
+              i18n-title
+              aria-label="Open its page"
+              i18n-aria-label
+              target="_blank"
+              rel="noopener"
+              [href]="page"
+            >
+              <lit-icon name="open" />
+            </a>
+          }
+          @if (state.linkable) {
+            <div class="board-menu">
+              <button
+                type="button"
+                class="icon-button"
+                title="Link"
+                i18n-title
+                aria-label="Link"
+                i18n-aria-label
+                [attr.aria-expanded]="menu() === 'web'"
+                (click)="open('web')"
+              >
+                <lit-icon name="web" />
+              </button>
+              @if (menu() === "web") {
+                <form
+                  class="board-pop wide web-pop"
+                  (submit)="setWeb($event, web.value)"
+                >
+                  <label for="board-web" i18n>Web address</label>
+                  <input
+                    #web
+                    #first
+                    id="board-web"
+                    class="form-input"
+                    type="text"
+                    inputmode="url"
+                    autocomplete="off"
+                    maxlength="2000"
+                    placeholder="https://"
+                    aria-describedby="board-web-problem"
+                    [value]="state.href ?? ''"
+                  />
+                  <p id="board-web-problem" class="board-problem" role="alert">
+                    {{ webProblem() }}
+                  </p>
+                  <div class="choices">
+                    <button class="primary" i18n>Set link</button>
+                    @if (state.href) {
+                      <button type="button" (click)="setWeb($event, '')" i18n>
+                        Remove link
+                      </button>
+                    }
+                  </div>
+                </form>
+              }
+            </div>
+            @if (state.href; as href) {
+              <a
+                class="web-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                [href]="href"
+                [title]="href"
+                i18n
+                >Open link</a
+              >
+            }
+          }
+          @if (state.writable && !state.card) {
             <button
               type="button"
               class="icon-button"
@@ -925,6 +1083,14 @@
         [given]="bulk()!"
         (add)="addNotes($event)"
         (closed)="bulk.set(null)"
+      />
+    }
+    @if (openCard(); as open) {
+      <lit-card-form
+        [card]="open"
+        [project]="project().id"
+        (save)="saveCard($event)"
+        (closed)="card.set(null)"
       />
     }
     <p class="board-note" role="status">

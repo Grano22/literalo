@@ -7,6 +7,7 @@ import {
   strokesOf,
   type Drawn,
 } from "./correct";
+import { cardSize, only, type Card } from "./cards";
 import { figures, type Figure } from "./figures";
 import { onFont } from "./fonts";
 import { around, boundaryOf, type Format, type Region } from "./formats";
@@ -29,6 +30,8 @@ import {
   isPicture,
   outerOf,
   shifted,
+  signAt,
+  signSize,
   toWorld,
   type Boxed,
   type End,
@@ -81,12 +84,23 @@ export type Style = {
   route: Of<"link">["route"];
   heads: [boolean, boolean];
   soft: boolean;
+  /** The kind and the look of the card that is added next. */
+  card: Pick<Card, "kind" | "fill" | "color" | "stroke" | "dash">;
 };
 const letters = ["size", "font", "bold", "italic", "align"] as const;
+const hasBorder = ({ type }: Piece) => type === "note" || type === "card";
+/** Whether a piece can be without something. */
+const optional = (piece: Piece, key: keyof Look) =>
+  key === "fill"
+    ? piece.type === "shape"
+    : key === "stroke"
+      ? hasBorder(piece)
+      : true;
 /** What can be changed on each type of piece. */
 const styled = {
   shape: ["color", "stroke", "dash", "fill", "letterColor", ...letters],
-  note: ["fill", "letterColor", ...letters],
+  note: ["color", "stroke", "dash", "fill", "letterColor", ...letters],
+  card: ["color", "stroke", "dash", "fill"],
   pad: ["fill", "letterColor", ...letters],
   text: ["color", ...letters],
   icon: ["color", "letterColor", ...letters],
@@ -132,6 +146,7 @@ export class Editor {
     route: "elbow",
     heads: [false, true],
     soft: false,
+    card: { kind: "custom", fill: "#ffffff" },
   };
   /** Set while the pointer works on something. */
   busy = false;
@@ -386,6 +401,7 @@ export class Editor {
       tool === "link"
         ? "crosshair"
         : (handle?.cursor ??
+          (this.signed(point) ? "pointer" : undefined) ??
           (piece?.type === "pad" && !piece.locked && onSheet(piece, point)
             ? "grab"
             : piece
@@ -577,7 +593,7 @@ export class Editor {
       for (const key of keys)
         if ((styled[piece.type] as readonly string[]).includes(key)) {
           if (look[key] !== undefined) next[key] = look[key];
-          else if (key !== "fill" || piece.type === "shape") delete next[key];
+          else if (optional(piece, key)) delete next[key];
         }
       // The glyph on a tile stays white, so the tile takes the color.
       if (piece.type === "icon" && piece.tile && look.color)
@@ -597,6 +613,11 @@ export class Editor {
       dark,
       ...rest
     } = look;
+    const bordered = this.pieces.filter(hasBorder);
+    if (bordered.some(({ type }) => type === "card"))
+      for (const key of styled.card)
+        if (key in look && (look[key] || key !== "fill"))
+          Object.assign(style.card, { [key]: look[key] });
     // What comes next looks like what was changed last.
     const set = Object.fromEntries(
       keys
@@ -616,7 +637,8 @@ export class Editor {
       if (kind !== "note" && kind !== "icon" && kind !== "image" && size)
         style.size = size;
     }
-    Object.assign(style, rest);
+    // The border of a note is no wish for the next line.
+    if (bordered.length < this.pieces.length) Object.assign(style, rest);
   }
   remove(ids: Iterable<number> = this.selection) {
     const gone = new Set(
@@ -926,6 +948,39 @@ export class Editor {
       },
     ]);
   }
+  /** Places a card around a point, or in the middle. */
+  addCard(card: Partial<Card>, point?: Point) {
+    const { width, height } = cardSize;
+    const { x, y } = point
+      ? { x: point.x - width / 2, y: point.y - height / 2 }
+      : this.free(width, height);
+    const id = this.scene.nextId();
+    const look = { ...only(this.style.card), ...card } as Card;
+    const place = { x: round(x, 1), y: round(y, 1), width, height };
+    this.put([{ ...look, ...place, type: "card", id, z: this.scene.above() }]);
+    return id;
+  }
+  /** Gives one piece new values. Empty ones are left out. */
+  update(id: number, values: object) {
+    const piece = this.scene.get(id);
+    if (!piece || piece.locked) return;
+    this.scene.commit([only({ ...piece, ...values }) as Piece]);
+    this.select(this.selection);
+  }
+  /** The piece whose sign of a link is at a point. */
+  signed(point: Point) {
+    const { scene, view } = this;
+    const near = Math.max(signSize, 11 / view.scale);
+    const found = scene.at(point, 26, (piece) => {
+      if (!isBoxed(piece) || !piece.href) return false;
+      const at = toWorld(piece, signAt(piece));
+      return Math.hypot(at.x - point.x, at.y - point.y) < near;
+    });
+    const top = found && scene.at(point);
+    return top && top.z > found.z ? undefined : found;
+  }
+  /** The page opens the address. */
+  follow = (_piece: Piece) => {};
   /** Places pictures in a row, around a point if there is one. */
   addImages(
     images: { asset: string; width: number; height: number }[],
@@ -976,10 +1031,16 @@ export class Editor {
     this.use("select");
     this.write(id);
   }
+  /** Opens the fields of a card, which the page shows. */
+  opened = (_card: Card) => {};
   write(id: number) {
     const piece = this.scene.get(id);
     if (!piece || piece.locked) return;
     this.select([id]);
+    if (piece.type === "card") {
+      this.scene.settle();
+      return this.opened(piece);
+    }
     this.writing = this.renderer.editing = id;
     this.hovered = undefined;
     // The field above the board shows the text now.
@@ -1036,10 +1097,19 @@ export class Editor {
   }
   /** Puts a new piece into the middle of the view, without a pointer. */
   insert(
-    tool: "shape" | "note" | "text" | "frame" | "icon",
-    point = centerOf(this.view.box),
+    tool: "shape" | "note" | "text" | "frame" | "icon" | "card",
+    given?: Point,
   ) {
+    let point = given ?? centerOf(this.view.box);
     this.use(tool);
+    if (tool === "card" && !given) {
+      const { width, height } = cardSize;
+      // A card that is filled in gets higher.
+      const area = this.free(width, height * 2);
+      point = { x: area.x + width / 2, y: area.y + height };
+      const seen = { ...area, height };
+      if (!holds(this.view.box, seen)) this.view.center(point);
+    }
     const taken = this.scene.all().filter(isBoxed).map(centerOf);
     const near = (at: Point) =>
       Math.hypot(at.x - point.x, at.y - point.y) * this.view.scale < 12;

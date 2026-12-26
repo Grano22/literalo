@@ -1140,3 +1140,213 @@ export async function checkComponents(p, shot) {
   // The page gets its abilities back for what follows.
   await p.reload();
 }
+
+export async function checkCards(p, shot) {
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const designer = p.locator("lit-designer");
+  const canvas = designer.getByRole("application", { name: "Drawing area" });
+  const tools = designer.getByRole("toolbar", { name: "Tools" });
+  const toolbar = designer.getByRole("toolbar", { name: "Selection" });
+  const panel = designer.locator("lit-card-panel");
+  const form = p.getByRole("dialog", { name: "Card" });
+  const inForm = (name) => form.getByRole("button", { name, exact: true });
+  const until = async (what, check) => {
+    let found;
+    for (let i = 0; i < 60; i++) {
+      found = await p.evaluate(() => {
+        const key = Object.keys(sessionStorage).find((x) =>
+          x.startsWith("literalo-drawing-"),
+        );
+        return JSON.parse(sessionStorage.getItem(key) ?? '{"pieces":[]}')
+          .pieces;
+      });
+      if (check(found)) return found;
+      await p.waitForTimeout(50);
+    }
+    throw Error(what + ": " + JSON.stringify(found));
+  };
+  const save = async () => {
+    await inForm("Save card").click();
+    await form.waitFor({ state: "detached" });
+  };
+  const project = p.url().split("/")[4];
+  await button("Project Portfolio").click();
+  await p.getByRole("button", { name: /^View assets/ }).click();
+  await button("Add illustration").click();
+  await canvas.waitFor();
+
+  // A card of its own, with every field.
+  await canvas.focus();
+  await p.keyboard.press("c");
+  await panel.waitFor();
+  await panel.getByRole("button", { name: "Card", exact: true }).click();
+  await shot("designer-cards");
+  await panel.getByRole("button", { name: "Insert in the middle" }).click();
+  await form.getByLabel("Title").fill("Launch <b>party</b>");
+  await form.getByLabel("Text", { exact: true }).fill("Invite & feed everyone");
+  await form.getByLabel("Status").fill("Planned");
+  await form.getByLabel("From").fill("2027-05-12");
+  await form.getByLabel("To", { exact: true }).fill("2027-05-01");
+  await form.getByText("This is before the start.").waitFor();
+  assert.ok(await inForm("Save card").isDisabled());
+  await form.getByLabel("To", { exact: true }).fill("2027-06-03");
+  await form.getByLabel("Assignee").fill("Ada Lovelace");
+  await form.getByLabel("Owner").fill("Platform team");
+  await form.getByRole("button", { name: "Red", exact: true }).click();
+  await form.getByLabel("Labels").fill("Urgent");
+  await p.keyboard.press("Enter");
+  await form.getByRole("button", { name: "Green", exact: true }).click();
+  await form.getByLabel("Labels").fill("Fun");
+  await p.keyboard.press("Enter");
+  await form.getByLabel("Tags").fill("launch, 2027");
+  await form.getByLabel("Link").fill("javascript:alert(1)");
+  await p.keyboard.press("Tab");
+  await form.getByText("Enter a web address").waitFor();
+  assert.ok(await inForm("Save card").isDisabled());
+  await form.getByLabel("Link").fill("example.com/party");
+  await shot("card-form");
+  await save();
+  const [custom] = await until("custom card", ([x]) => x?.tags);
+  assert.equal(custom.href, "https://example.com/party");
+  assert.deepEqual(custom.labels, [
+    { text: "Urgent", color: "red" },
+    { text: "Fun", color: "green" },
+  ]);
+  assert.deepEqual(custom.tags, ["launch", "2027"]);
+  assert.ok(custom.height > 180, "grows with what it holds");
+  assert.equal(custom.record, undefined);
+
+  // Fill and border.
+  await toolbar.getByRole("button", { name: "Fill", exact: true }).click();
+  await toolbar.getByRole("button", { name: "Light Yellow" }).click();
+  await toolbar.getByRole("button", { name: "Border", exact: true }).click();
+  await toolbar.getByRole("button", { name: "Dashed", exact: true }).click();
+  await toolbar.getByRole("button", { name: "Red", exact: true }).click();
+  await until(
+    "border",
+    ([x]) =>
+      x.fill === "#fff1a1" &&
+      x.dash === "dashed" &&
+      x.color === "#b3263f" &&
+      x.stroke === 1.5,
+  );
+  await toolbar.getByRole("button", { name: "Border", exact: true }).click();
+
+  // The sign on the card opens the link, and so does the toolbar.
+  await p
+    .context()
+    .route("https://example.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "There" }),
+    );
+  const [page] = await Promise.all([
+    p.context().waitForEvent("page"),
+    toolbar.getByRole("link", { name: "Open link" }).click(),
+  ]);
+  assert.equal(page.url(), "https://example.com/party");
+  assert.equal(await page.evaluate(() => window.opener), null);
+  await page.close();
+  await canvas.focus();
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Shift+Digit1");
+  const zoomed = await designer.locator(".zoom-value").textContent();
+  const scale = parseFloat(zoomed) / 100;
+  const area = await canvas.boundingBox();
+  const sign = {
+    x: area.width / 2 + (custom.width / 2 - 14) * scale,
+    y: area.height / 2 - (custom.height / 2 - 14) * scale,
+  };
+  const [again] = await Promise.all([
+    p.context().waitForEvent("page"),
+    canvas.click({ position: sign }),
+  ]);
+  assert.equal(again.url(), "https://example.com/party");
+  await again.close();
+
+  // A story becomes a ticket, and follows it.
+  await tools.getByRole("button", { name: "Card", exact: true }).click();
+  await panel.getByRole("button", { name: "Story", exact: true }).click();
+  await panel.getByRole("button", { name: "Insert in the middle" }).click();
+  await form.getByLabel("Title").fill("Guests can reply");
+  assert.equal(await form.getByLabel("Status").inputValue(), "Draft");
+  await form.getByLabel("Ticket").selectOption({ label: "Create a new one" });
+  await save();
+  const [, story] = await until("story", (all) => all[1]?.record);
+  const ticket = () =>
+    p.evaluate(async (id) => {
+      const response = await fetch("/rpc/list", { method: "POST" });
+      const { json } = await response.json();
+      return json.items.find((x) => x.id === id);
+    }, story.record);
+  assert.equal((await ticket()).title, "Guests can reply");
+  assert.equal((await ticket()).parent, project);
+  await toolbar.getByRole("button", { name: "Edit card" }).click();
+  await form.getByLabel("Status").selectOption("Review");
+  assert.ok(!(await form.getByLabel("Title").isEditable()));
+  await save();
+  assert.equal((await ticket()).data.Status, "Review");
+  // Somebody else renames the ticket.
+  const now = await ticket();
+  await p.evaluate(
+    async (item) => {
+      await fetch("/rpc/save", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ json: { key: crypto.randomUUID(), item } }),
+      });
+    },
+    { ...now, title: "Guests answer invitations" },
+  );
+  await designer.locator(".chosen", { hasText: "Guests answer" }).waitFor();
+  const path = await toolbar
+    .getByRole("link", { name: "Open its page" })
+    .getAttribute("href");
+  assert.equal(path, `/projects/${project}/tickets/${story.record}`);
+
+  // Tickets come from a list as well.
+  await tools.getByRole("button", { name: "Card", exact: true }).click();
+  await panel.getByRole("searchbox").fill("guests answer");
+  await panel.locator(".board-list button").first().click();
+  await until("from the list", (all) => all[2]?.record === story.record);
+
+  // Sticky notes take links and borders too.
+  await tools.getByRole("button", { name: "Sticky note", exact: true }).click();
+  await designer.getByRole("button", { name: "Insert in the middle" }).click();
+  await designer.getByLabel("Text of the object").fill("Read this");
+  await p.keyboard.press("Escape");
+  await toolbar.getByRole("button", { name: "Link", exact: true }).click();
+  await toolbar.getByLabel("Web address").fill("data:text/html,hi");
+  await p.keyboard.press("Enter");
+  await toolbar.getByText("Enter a web address").waitFor();
+  await toolbar.getByLabel("Web address").fill("https://example.com/a?b=1&c=2");
+  await p.keyboard.press("Enter");
+  await toolbar.getByRole("button", { name: "Border", exact: true }).click();
+  await toolbar.getByRole("button", { name: "Thick", exact: true }).click();
+  await until(
+    "note",
+    (all) => all[3]?.href?.endsWith("?b=1&c=2") && all[3].stroke === 12,
+  );
+  await toolbar.getByRole("button", { name: "No border", exact: true }).click();
+  await until("no border", (all) => all[3].stroke === undefined);
+  await toolbar.getByRole("button", { name: "Dotted", exact: true }).click();
+  await until("dotted", (all) => all[3].dash === "dotted" && all[3].stroke);
+  await canvas.focus();
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Shift+Digit1");
+  await p.waitForTimeout(400);
+  await shot("designer-cards-all");
+
+  await designer.getByLabel("Name", { exact: true }).fill("Plan");
+  await button("Save illustration").click();
+  await p.getByText("Saved Plan.").waitFor();
+  const saved = p.locator(".asset-card").filter({ hasText: "Plan" });
+  const svg = await saved.locator("img").evaluate(async (img) => {
+    await img.decode();
+    return (await fetch(img.src)).text();
+  });
+  assert.match(svg, /&#60;b&#62;party/);
+  assert.match(svg, /Guests answer invitations/);
+  assert.match(svg, /href="https:\/\/example.com\/a\?b=1&amp;c=2"/);
+  assert.doesNotMatch(svg, /javascript:|<script/);
+  await shot("cards-saved");
+  await button("Features").click();
+}

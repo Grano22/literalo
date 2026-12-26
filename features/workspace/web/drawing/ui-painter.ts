@@ -59,8 +59,10 @@ export class UiPainter {
     const limit = longest / Math.max(ui.width, ui.height);
     const step = 2 ** Math.ceil(Math.log2(Math.max(0.25, scale)));
     const by = Math.min(step, limit);
-    const { component, text, width, height, color, dark } = ui;
-    const key = [component, width, height, color, dark, by, text].join("|");
+    const { component, text, width, height, color, dark, fill } = ui;
+    const own = ui.tree ? JSON.stringify([ui.tree, ui.edge]) : text;
+    const look = [component, width, height, color, dark, fill];
+    const key = [...look, by, own].join("|");
     const entry = this.entries.get(id) ?? { busy: false };
     // The last ones are those that were seen last.
     this.entries.delete(id);

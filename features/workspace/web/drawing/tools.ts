@@ -1,4 +1,6 @@
 import { drawn } from "./correct";
+import { statuses } from "../../../../packages/shared";
+import { cardSize, only, recordKind } from "./cards";
 import type { Editor, Letters } from "./editor";
 import { figureOf, type Figure } from "./figures";
 import { sideOf, ways } from "./links";
@@ -36,6 +38,7 @@ export type ToolId =
   | "pen"
   | "shape"
   | "note"
+  | "card"
   | "icon"
   | "text"
   | "link"
@@ -304,7 +307,8 @@ function select(editor: Editor): Tool {
         // Dragging the dot of a side needs a way, a click does nothing.
         return;
       }
-      const piece = scene.at(point, 8 / view.scale);
+      const signed = shift || alt ? undefined : editor.signed(point);
+      const piece = signed ?? scene.at(point, 8 / view.scale);
       if (!piece) {
         const before = shift ? [...editor.selection] : [];
         if (!shift) editor.select([]);
@@ -331,6 +335,7 @@ function select(editor: Editor): Tool {
       else if (editor.selection.size > 1)
         click = () => editor.select([piece.id]);
       const moving = editor.pieces.filter((x) => !x.locked);
+      if (signed) click = () => editor.follow(signed);
       if (!moving.length) return;
       if (piece.type === "pad" && !shift && !alt && onSheet(piece, point)) {
         editor.select([piece.id]);
@@ -570,6 +575,25 @@ export const createTools = (editor: Editor): Record<ToolId, Tool> => {
           : { ...note, type: "note" };
       },
       () => !editor.style.stack,
+    ),
+    card: box(
+      editor,
+      () => cardSize,
+      (box, id) => ({
+        ...box,
+        width: Math.max(160, box.width),
+        height: Math.max(60, box.height),
+        type: "card",
+        id,
+        z: scene.get(id)?.z ?? scene.above(),
+        kind: editor.style.card.kind,
+        fill: editor.style.card.fill,
+        ...only(editor.style.card),
+        ...(recordKind(editor.style.card.kind) === "Ticket" && {
+          status: statuses[0],
+        }),
+      }),
+      () => true,
     ),
     icon: box(
       editor,

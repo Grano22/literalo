@@ -593,6 +593,124 @@ lit-ui-preview {
   padding: 8px;
   white-space: pre-line;
 }
+.card-dialog label:not(:has(+ .tag-cloud)),
+.card-dialog .card-pair > div {
+  display: grid;
+  gap: 5px;
+}
+.card-dialog :is(.form-input, .form-select) {
+  width: 100%;
+  min-width: 0;
+}
+.board-dialog.card-dialog .form-textarea {
+  min-height: 0;
+}
+.board-dialog.card-dialog {
+  padding-bottom: 0;
+}
+.card-end {
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid #d5e0db;
+  background: white;
+  margin: 0 -20px;
+  padding: 12px 20px;
+}
+lit-card-panel {
+  display: grid;
+  gap: 12px;
+}
+.card-dialog .hint {
+  font-size: 13px;
+  font-weight: 400;
+}
+.card-dialog .choices svg,
+.card-kinds svg {
+  flex: none;
+}
+.card-dialog .choices button,
+.card-kinds button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.board-dialog.card-dialog [readonly] {
+  background: #eef3f0;
+}
+.card-pair {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 12px;
+}
+.card-pair.two {
+  grid-template-columns: 1fr 1fr;
+}
+.card-pair .whole {
+  grid-column: 1 / -1;
+}
+.card-kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.card-kinds button {
+  font-size: 14px;
+  padding: 8px 10px;
+}
+.card-colors {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.board-editor .card-colors button {
+  width: 28px;
+  min-height: 28px;
+  border: 1px solid #17302a40;
+  border-radius: 50%;
+  padding: 0;
+}
+.board-editor .card-colors [aria-pressed="true"] {
+  outline: 2px solid #087568;
+  outline-offset: 2px;
+}
+/* The same colors as on the cards in ui.ts. */
+.board-editor .card-dialog .card-gray:is(span, [aria-pressed]) {
+  background: #e2e8e5;
+  color: #334640;
+}
+.board-editor .card-dialog .card-red:is(span, [aria-pressed]) {
+  background: #ffd9dd;
+  color: #8a1a30;
+}
+.board-editor .card-dialog .card-orange:is(span, [aria-pressed]) {
+  background: #ffe3c2;
+  color: #7a3b00;
+}
+.board-editor .card-dialog .card-yellow:is(span, [aria-pressed]) {
+  background: #fff0a8;
+  color: #5c4700;
+}
+.board-editor .card-dialog .card-green:is(span, [aria-pressed]) {
+  background: #c9f2dc;
+  color: #07553f;
+}
+.board-editor .card-dialog .card-blue:is(span, [aria-pressed]) {
+  background: #d3e6ff;
+  color: #17458c;
+}
+.board-editor .card-dialog .card-purple:is(span, [aria-pressed]) {
+  background: #e6dcff;
+  color: #4d2f8f;
+}
+.web-pop {
+  display: grid;
+  gap: 8px;
+}
+.board-context .web-link {
+  font-size: 14px;
+  padding: 8px;
+  white-space: nowrap;
+}
 .switch-line {
   display: flex;
   align-items: center;

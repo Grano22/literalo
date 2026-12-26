@@ -279,6 +279,7 @@ export const spoken = {
   disconnect: (name: string) => $localize`Disconnect ${name}:name:`,
   copy: (name: string) => $localize`Copy ${name}:name:`,
   removeTag: (tag: string) => $localize`Remove tag ${tag}:tag:`,
+  removeLabel: (text: string) => $localize`Remove label ${text}:label:`,
   styleEntry: (position: number) =>
     $localize`Style entry ${position}:position:`,
   picker: (color: string) => $localize`${color}:color: picker`,

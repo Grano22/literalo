@@ -14,7 +14,9 @@ import {
   type Box,
   type Point,
 } from "./path";
+import { cardColors, cardKinds } from "./cards";
 import { loadFont } from "./fonts";
+import { isAddress } from "./address";
 import { largest, lineHeight, textWidth, wrap, type Align } from "./text";
 
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -37,11 +39,19 @@ const box = {
   width: length,
   height: length,
   angle: z.number().min(-360).max(360).optional(),
+  /** The web page it leads to. */
+  href: z.string().max(2000).refine(isAddress).optional(),
 };
 const line = {
   color,
   stroke: z.number().min(0.5).max(100),
   dash: z.enum(["dashed", "dotted"]).optional(),
+};
+/** Without a width there is no border. */
+const border = {
+  color: color.optional(),
+  stroke: line.stroke.optional(),
+  dash: line.dash,
 };
 /** How the text of a piece is set. Unknown fonts show as the usual one. */
 const letters = {
@@ -52,6 +62,8 @@ const letters = {
 };
 /** Without a color of its own, text is dark or white by what it lies on. */
 const letterColor = color.optional();
+const tag = z.string().min(1).max(60);
+const name = z.string().min(1).max(120);
 const end = z.strictObject({
   x: spot,
   y: spot,
@@ -79,6 +91,7 @@ const piece = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     ...box,
+    ...border,
     type: z.literal("note"),
     fill: color,
     text: words.optional(),
@@ -147,6 +160,28 @@ const piece = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     ...box,
+    ...border,
+    type: z.literal("card"),
+    kind: z.enum(cardKinds),
+    fill: color,
+    /** The title. */
+    text: words.optional(),
+    body: words.optional(),
+    status: z.string().max(100).optional(),
+    labels: z
+      .array(z.strictObject({ text: tag, color: z.enum(cardColors) }))
+      .max(20)
+      .optional(),
+    tags: z.array(tag).max(30).optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    assignee: name.optional(),
+    owner: name.optional(),
+    /** The ticket or feature it stands for. */
+    record: z.uuid().optional(),
+  }),
+  z.strictObject({
+    ...box,
     type: z.literal("frame"),
     text: words.optional(),
   }),
@@ -209,11 +244,10 @@ export function spaceOf(piece: Boxed) {
 }
 /** The part of a stack that is glued. Here it is moved, not torn. */
 export const strip = 0.14;
+/** Others lay out their text by themselves. */
+export type Lettered = Exclude<Boxed, { type: "frame" | "ui" | "card" }>;
 /** Where the lines of a text start, end or have their middle. */
-export function lettersAt(
-  piece: Exclude<Boxed, { type: "frame" | "ui" }>,
-  geometry: Geometry,
-) {
+export function lettersAt(piece: Lettered, geometry: Geometry) {
   const text = piece.type === "text";
   const { width, height } = piece;
   const align: Align = piece.align ?? (text ? "left" : "center");
@@ -256,7 +290,8 @@ function build(piece: Boxed): Geometry {
   } else if (piece.type === "text") {
     size = piece.size;
     text = piece.fixed ? wrap(words, width, size, piece) : words.split("\n");
-  } else if (words && piece.type !== "ui") text = [words.replaceAll("\n", " ")];
+  } else if (words && piece.type === "frame")
+    text = [words.replaceAll("\n", " ")];
   return { d, lines: flatten(d), closed: d.includes("Z"), text, size };
 }
 const known = new WeakMap<Piece, Geometry>();
@@ -343,13 +378,15 @@ export function inkOf(piece: Piece, geometry: Geometry): Box {
     );
   }
   const over = Math.max(0, (high - piece.height) / 2);
+  // The sign of its link stands beside a text.
+  const beside = piece.type === "text" && piece.href ? 26 : 0;
   const edge =
     piece.type === "shape"
       ? piece.stroke / 2 + 1
       : piece.type === "pad"
         ? 20
-        : 6;
-  return grown(outerOf(piece), edge + over);
+        : 6 + (("stroke" in piece && piece.stroke) || 0) / 2;
+  return grown(outerOf(piece), Math.max(beside, edge + over));
 }
 /** The distance to the nearest line, squared, and whether it is inside. */
 function reach(lines: Point[][], { x, y }: Point) {
@@ -438,12 +475,17 @@ function crosses(a: Point, b: Point, box: Box) {
   }
   return from <= to;
 }
+export const inkColor = "#17302a";
 /** White or dark, whatever can be read on a color. */
 export function readable(fill?: string) {
-  if (!fill) return "#17302a";
+  if (!fill) return inkColor;
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16));
-  return r * 0.299 + g * 0.587 + b * 0.114 < 140 ? "#ffffff" : "#17302a";
+  return r * 0.299 + g * 0.587 + b * 0.114 < 140 ? "#ffffff" : inkColor;
 }
+/** Where the sign of a link is, and how large it is. */
+export const signSize = 10;
+export const signAt = ({ type, width, height }: Boxed): Point =>
+  type === "text" ? { x: width + 14, y: height / 2 } : { x: width - 14, y: 14 };
 export const resolve = (
   piece: Piece,
   find: (id?: number) => Piece | undefined,

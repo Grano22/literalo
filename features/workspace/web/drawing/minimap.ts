@@ -65,7 +65,9 @@ export class Minimap {
         context.strokeRect(x, y, width, height);
         continue;
       }
-      context.fillStyle = fill || "#b7c9c3";
+      // White would not be seen on the white map.
+      const seen = fill && fill.toLowerCase() !== "#ffffff";
+      context.fillStyle = seen ? fill : "#b7c9c3";
       context.fillRect(x, y, width, height);
     }
     const { x, y, width: w, height: h } = view.box;

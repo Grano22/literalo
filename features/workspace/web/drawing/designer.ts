@@ -6,6 +6,7 @@ import {
   ElementRef,
   inject,
   input,
+  LOCALE_ID,
   model,
   OnDestroy,
   OnInit,
@@ -19,8 +20,14 @@ import { License } from "../assets/license";
 import { fileAddress } from "../assets/preview";
 import { Staging, toBase64 } from "../assets/staging";
 import { label } from "../labels";
+import { toPath } from "../route";
+import { splitTags } from "../tags";
 import { Workspace } from "../workspace";
+import { addressOf } from "./address";
 import { BulkNotes, type Bulk } from "./bulk";
+import { CardForm, statusOf } from "./card-form";
+import { CardPanel } from "./card-panel";
+import { cardUi, cardWords, only, type Card, type CardKind } from "./cards";
 import type { Part } from "./catalog";
 import { Editor, type Edge, type Letters, type Look } from "./editor";
 import {
@@ -47,7 +54,7 @@ import type { Found } from "./recognize";
 import { fromSvg, read, toSvg, type Board } from "./svg";
 import { faceOf, lineHeight, textWidth, type Align, type Face } from "./text";
 import type { ToolId } from "./tools";
-import { components, isComponent } from "./ui";
+import { components, heightOf, isComponent } from "./ui";
 import { uiStyles } from "./ui-painter";
 import { UiPanel, uiTexts, uiType } from "./ui-panel";
 
@@ -66,6 +73,8 @@ type Menu =
   | "color"
   | "fill"
   | "line"
+  | "border"
+  | "web"
   | "size"
   | "align"
   | "grid"
@@ -76,6 +85,8 @@ type Menu =
   selector: "lit-designer",
   imports: [
     BulkNotes,
+    CardForm,
+    CardPanel,
     DiagramFields,
     Figures,
     Icon,
@@ -119,6 +130,7 @@ export class Designer implements OnInit, OnDestroy {
     { id: "shape", name: $localize`Shape`, icon: "shape", key: "S" },
     { id: "link", name: $localize`Connector`, icon: "link", key: "L" },
     { id: "note", name: $localize`Sticky note`, icon: "note", key: "N" },
+    { id: "card", name: $localize`Card`, icon: "card", key: "C" },
     {
       id: "icon",
       name: $localize`Icons and components`,
@@ -200,6 +212,7 @@ export class Designer implements OnInit, OnDestroy {
       (x, i, all) => all.findIndex((y) => y.value === x.value) === i,
     );
   });
+  noFill = $localize`No fill`;
   /** Light colors keep text readable, so they come first. */
   fills = computed(() => [
     ...this.notes.map((x) => ({
@@ -264,13 +277,37 @@ export class Designer implements OnInit, OnDestroy {
   /** The width of the toolbar at the selection, which must not leave the board. */
   private wide = signal(520);
   private field = viewChild<ElementRef<HTMLTextAreaElement>>("field");
+  /** The first field of a menu, which takes the focus. */
+  private first = viewChild<ElementRef<HTMLInputElement>>("first");
   private resized = new ResizeObserver(() => this.fit());
   private keeping?: ReturnType<typeof setTimeout>;
   private ready = false;
   private get draft() {
     return "literalo-drawing-" + (this.asset()?.id ?? this.project().id);
   }
+  private locale = inject(LOCALE_ID);
   constructor() {
+    Object.assign(cardWords, {
+      custom: $localize`Card`,
+      feature: $localize`Feature`,
+      task: $localize`Task`,
+      story: $localize`Story`,
+      untitled: $localize`Untitled`,
+      assignee: $localize`Assignee`,
+      owner: $localize`Owner`,
+      since: (day: string) => $localize`From ${day}:day:`,
+      until: (day: string) => $localize`Until ${day}:day:`,
+      label,
+      locale: this.locale,
+    } satisfies typeof cardWords);
+    // Cards show what their tickets and features say now.
+    effect(() => {
+      this.store.items();
+      for (const piece of this.editor.scene.all())
+        if (piece.type === "card" && piece.record)
+          this.editor.scene.repaint(piece.id);
+      this.revision.update((n) => n + 1);
+    });
     try {
       const { on, ids } = JSON.parse(localStorage.getItem(remembered)!);
       this.correcting.set(on !== false);
@@ -301,6 +338,11 @@ export class Designer implements OnInit, OnDestroy {
       if (offsetWidth) this.wide.set(offsetWidth);
     });
     effect(() => {
+      const first = this.first()?.nativeElement;
+      first?.focus();
+      first?.select();
+    });
+    effect(() => {
       const field = this.field()?.nativeElement;
       field?.focus();
       field?.select();
@@ -320,6 +362,13 @@ export class Designer implements OnInit, OnDestroy {
     };
     editor.style.part.name = label("Server");
     editor.renderer.addressOf = (asset) => this.pictureOf(asset)?.address;
+    editor.renderer.live = this.live;
+    editor.opened = ({ id }) => this.card.set(id);
+    editor.follow = ({ id }) => {
+      const piece = scene.get(id);
+      const address = piece && "href" in piece && piece.href;
+      if (address) window.open(address, "_blank", "noopener,noreferrer");
+    };
     editor.titled = (count) => $localize`Frame ${count}:count:`;
     editor.corrected = (name) =>
       this.message.set(
@@ -335,12 +384,14 @@ export class Designer implements OnInit, OnDestroy {
       if (editor.selection !== chosen) {
         const before = chosen;
         chosen = editor.selection;
-        // Letters take several choices, so they stay with the same pieces.
+        // Letters and borders take several choices, so they stay with the same pieces.
         const same =
           before.size === chosen.size &&
           [...chosen].every((x) => before.has(x));
-        if (this.menu() !== "details" && !(same && this.menu() === "size"))
-          this.menu.set(null);
+        const stays =
+          this.menu() === "details" ||
+          (same && (this.menu() === "size" || this.menu() === "border"));
+        if (!stays) this.menu.set(null);
       }
       this.revision.update((n) => n + 1);
     };
@@ -447,7 +498,17 @@ export class Designer implements OnInit, OnDestroy {
       locked,
       grouped: pieces.some((x) => x.group),
       writable: single && !locked,
-      noted: of("note", "pad") && !of("shape"),
+      noted: of("note", "pad") && !of("shape", "card"),
+      emptied: of("shape"),
+      bordered: of("note", "card"),
+      card: single && one.type === "card",
+      linkable:
+        single &&
+        one.type !== "link" &&
+        one.type !== "frame" &&
+        one.type !== "pad",
+      href: single && "href" in one ? one.href : undefined,
+      page: single && one.type === "card" ? this.pageOf(one) : undefined,
       auto: !of("shape", "text"),
       stack: single && one.type === "pad" ? one : undefined,
       lined: of("shape", "link"),
@@ -460,7 +521,7 @@ export class Designer implements OnInit, OnDestroy {
           x.type === "ui" ||
           (x.type === "icon" && !x.icon.startsWith("logos:")),
       ),
-      filled: of("shape", "note", "pad"),
+      filled: of("shape", "note", "pad", "card"),
       worded: of("shape", "text", "note", "pad", "icon", "image"),
       letters: {
         font: find("font"),
@@ -476,7 +537,7 @@ export class Designer implements OnInit, OnDestroy {
       boxes: pieces.filter((x) => x.type !== "link").length,
       color: (find("tile") ?? find("color")) as string | undefined,
       fill: find("fill") as string | undefined,
-      stroke: find("stroke"),
+      stroke: find("stroke") as number | undefined,
       dash: find("dash"),
       route: find("route"),
       heads: (find("heads") ?? [false, false]) as [boolean, boolean],
@@ -540,7 +601,7 @@ export class Designer implements OnInit, OnDestroy {
       y = piece.type === "frame" ? piece.y - 24 : piece.y;
       if (piece.type === "text") color = piece.color;
       angle = piece.type === "text" && wrap ? (piece.angle ?? 0) : 0;
-    } else {
+    } else if (piece.type !== "card") {
       width = spaceOf(piece) + 2;
       const at = lettersAt(piece, geometry);
       const center = toWorld(piece, { x: piece.width / 2, y: at.middle });
@@ -577,6 +638,7 @@ export class Designer implements OnInit, OnDestroy {
     return $localize`${this.nameOf(pieces[0])}:object: · ${all.indexOf(pieces[0]) + 1}:place: of ${all.length}:count:`;
   }
   nameOf(piece: Piece) {
+    if (piece.type === "card") piece = this.live(piece);
     const words = piece.text?.replace(/\s+/g, " ").slice(0, 40);
     if (piece.type === "text") return words || $localize`Text`;
     if (piece.type === "frame") return words || $localize`Frame`;
@@ -593,6 +655,7 @@ export class Designer implements OnInit, OnDestroy {
       return words ? name + " “" + words + "”" : name;
     }
     const figure = piece.type === "shape" && figureOf(piece.figure);
+    const card = piece.type === "card" && cardWords[piece.kind];
     const name = figure
       ? label(figure.name)
       : {
@@ -600,6 +663,7 @@ export class Designer implements OnInit, OnDestroy {
           note: $localize`Sticky note`,
           pad: $localize`Stack of sticky notes`,
           link: $localize`Connector`,
+          card: card || "",
         }[piece.type];
     return words ? name + " “" + words + "”" : name;
   }
@@ -636,6 +700,7 @@ export class Designer implements OnInit, OnDestroy {
     if (this.editor.view.width < 700) this.panel.set(false);
   }
   open(menu: Menu) {
+    this.webProblem.set("");
     this.menu.set(this.menu() === menu ? null : menu);
   }
   /** The style of what comes next. */
@@ -687,6 +752,103 @@ export class Designer implements OnInit, OnDestroy {
     const { width, height } = components[id];
     const [, text] = uiTexts[id];
     this.editor.addComponent({ component: id, text, width, height }, point);
+  }
+
+  // Cards and links
+  /** The card whose fields are open. */
+  card = signal<number | null>(null);
+  openCard = computed(() => {
+    const piece = this.editor.scene.get(this.card());
+    return piece?.type === "card" ? this.live(piece) : undefined;
+  });
+  private lives = new WeakMap<Item, WeakMap<Card, Card>>();
+  private recordOf({ record }: Card) {
+    return record
+      ? this.store.items().find(({ id }) => id === record)
+      : undefined;
+  }
+  /** A connected card takes title and status from its ticket or feature. */
+  private live = (card: Card): Card => {
+    const item = this.recordOf(card);
+    if (!item) return card;
+    let known = this.lives.get(item);
+    if (!known) this.lives.set(item, (known = new WeakMap()));
+    let live = known.get(card);
+    if (!live) {
+      const status = statusOf(item).slice(0, 100) || undefined;
+      live = only({ ...card, text: item.title, status }) as Card;
+      known.set(card, live);
+    }
+    return live;
+  };
+  /** The page of the ticket or feature that a card stands for. */
+  private pageOf(card: Card) {
+    const item = this.recordOf(card);
+    return item?.parent
+      ? toPath({
+          page: item.kind === "Ticket" ? 3 : 2,
+          project: item.parent,
+          record: item.id,
+        })
+      : undefined;
+  }
+  pickCard(kind: CardKind) {
+    this.set({ card: { ...this.editor.style.card, kind } });
+    this.editor.use("card");
+  }
+  async bringRecord(item: Item) {
+    const { kind } = this.editor.style.card;
+    const id = this.editor.addCard({
+      kind:
+        item.kind === "Feature" ? "feature" : kind === "story" ? kind : "task",
+      record: item.id,
+      text: item.title,
+      status: statusOf(item).slice(0, 100),
+      ...(item.data.Tags && {
+        tags: splitTags(item.data.Tags)
+          .slice(0, 30)
+          .map((x) => x.slice(0, 60)),
+      }),
+    });
+    await this.fitCard(id);
+  }
+  async saveCard(values: Partial<Card>) {
+    const id = this.card();
+    this.card.set(null);
+    this.focus();
+    if (id) await this.fitCard(id, values);
+  }
+  /** Gives a card new values and the height that they need. */
+  private async fitCard(id: number, values: Partial<Card> = {}) {
+    const { scene } = this.editor;
+    const piece = scene.get(id);
+    if (piece?.type !== "card") return;
+    const next = only({ ...piece, ...values }) as Card;
+    const height = await heightOf(
+      cardUi(this.live(next)),
+      this.stage().nativeElement,
+    );
+    this.editor.update(id, { ...values, height: Math.max(60, height) });
+  }
+  webProblem = signal("");
+  /** Takes what was typed as the link of the selected object. */
+  setWeb(event: Event, text: string) {
+    event.preventDefault();
+    const { one } = this.ui();
+    const href = addressOf(text);
+    if (text.trim() && !href)
+      return this.webProblem.set(
+        $localize`Enter a web address such as https://example.com.`,
+      );
+    this.webProblem.set("");
+    if (one) this.editor.update(one.id, { href });
+    this.menu.set(null);
+    this.focus();
+  }
+  /** Any change of a border makes one that can be seen. */
+  border(look: Pick<Look, "color" | "stroke" | "dash">) {
+    const { stroke = 1.5, color = "#17302a" } = this.ui();
+    this.restyle({ color, stroke, ...look });
   }
 
   // Images
@@ -792,7 +954,7 @@ export class Designer implements OnInit, OnDestroy {
     this.message.set($localize`Notes added: ${texts.length}:count:`);
     this.focus();
   }
-  insert(tool: "shape" | "note" | "text" | "frame" | "icon") {
+  insert(tool: "shape" | "note" | "text" | "frame" | "icon" | "card") {
     this.editor.insert(tool);
     if (tool === "shape" || tool === "frame") this.focus();
   }
@@ -1045,7 +1207,8 @@ export class Designer implements OnInit, OnDestroy {
     const { tool } = this.editor;
     if (tool === "shape" || tool === "note" || tool === "text")
       this.insert(tool);
-    if (tool === "frame" || tool === "icon") this.insert(tool);
+    if (tool === "frame" || tool === "icon" || tool === "card")
+      this.insert(tool);
   }
   private step(way: 1 | -1, add: boolean) {
     if (this.editor.tool !== "select") this.editor.use("select");
@@ -1143,7 +1306,10 @@ export class Designer implements OnInit, OnDestroy {
       return;
     }
     this.busy.set(true);
-    const pieces = scene.all();
+    // The picture shows cards as they are now.
+    const pieces = scene
+      .all()
+      .map((x) => (x.type === "card" ? this.live(x) : x));
     try {
       await Promise.all(
         pieces.flatMap((x) => (x.type === "icon" ? loadIcon(x.icon) : [])),
@@ -1171,7 +1337,8 @@ export class Designer implements OnInit, OnDestroy {
       ),
     );
     // The words of components come with their styles.
-    const styles = pieces.some((x) => x.type === "ui") ? await uiStyles() : "";
+    const own = pieces.some((x) => x.type === "ui" || x.type === "card");
+    const styles = own ? await uiStyles() : "";
     const write = (density: number) =>
       new TextEncoder().encode(
         toSvg(

@@ -1,0 +1,217 @@
+<dialog
+  #dialog
+  class="board-dialog card-dialog"
+  aria-labelledby="card-title"
+  (close)="closed.emit()"
+  (keydown)="$event.stopPropagation()"
+>
+  <form (submit)="submit($event)">
+    <h2 id="card-title" i18n>Card</h2>
+    <div class="choices" role="group" aria-label="Kind" i18n-aria-label>
+      @for (x of kinds; track x.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="kind() === x.id"
+          (click)="pickKind(x.id)"
+        >
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path [attr.d]="signs[x.id].d" />
+          </svg>
+          {{ x.name }}
+        </button>
+      }
+    </div>
+    @if (type()) {
+      <label>
+        @if (isTicket()) {
+          <ng-container i18n>Ticket</ng-container>
+        } @else {
+          <ng-container i18n>Feature</ng-container>
+        }
+        <select
+          class="form-select"
+          (change)="connect($any($event.target).value)"
+        >
+          <option value="" [selected]="!record()" i18n>Not connected</option>
+          <option [value]="fresh" [selected]="record() === fresh" i18n>
+            Create a new one
+          </option>
+          @for (x of records(); track x.id) {
+            <option [value]="x.id" [selected]="x.id === record()">
+              {{ x.title }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+    <!-- The title of a connected card is changed where the record is. -->
+    <label
+      ><ng-container i18n>Title</ng-container>
+      <textarea
+        #first
+        class="form-textarea"
+        rows="2"
+        [formField]="fields.text"
+        [attr.aria-describedby]="connected() ? 'card-ruled' : null"
+      ></textarea>
+    </label>
+    @if (connected()) {
+      <p id="card-ruled" class="hint">
+        @if (isTicket()) {
+          <ng-container i18n
+            >The title comes from the ticket. A new status changes the ticket
+            too.</ng-container
+          >
+        } @else {
+          <ng-container i18n
+            >Title and status come from the feature.</ng-container
+          >
+        }
+      </p>
+    }
+    <label
+      ><ng-container i18n>Text</ng-container>
+      <textarea
+        class="form-textarea"
+        rows="3"
+        [formField]="fields.body"
+      ></textarea>
+    </label>
+    <div class="card-pair">
+      <label
+        ><ng-container i18n>Status</ng-container>
+        @if (isTicket()) {
+          <select class="form-select" [formField]="fields.status">
+            @for (x of statuses; track x) {
+              <option [value]="x">{{ label(x) }}</option>
+            }
+          </select>
+        } @else {
+          <input
+            class="form-input"
+            autocomplete="off"
+            [formField]="fields.status"
+          />
+        }
+      </label>
+      <label
+        ><ng-container i18n>From</ng-container>
+        <input type="date" class="form-input" [formField]="fields.from" />
+      </label>
+      <label
+        ><ng-container i18n>To</ng-container>
+        <input
+          type="date"
+          class="form-input"
+          [formField]="fields.to"
+          [attr.aria-describedby]="
+            fields.to().invalid() ? 'card-to-problem' : null
+          "
+        />
+      </label>
+      @for (x of fields.to().errors(); track $index) {
+        <p id="card-to-problem" class="board-problem whole" role="alert">
+          {{ x.message }}
+        </p>
+      }
+    </div>
+    <div class="card-pair two">
+      <div>
+        <label for="card-assignee" i18n>Assignee</label>
+        <lit-person key="card-assignee" [formField]="fields.assignee" />
+      </div>
+      <div>
+        <label for="card-owner" i18n>Owner</label>
+        <lit-person key="card-owner" [formField]="fields.owner" />
+      </div>
+    </div>
+    <div>
+      <label for="card-label" i18n>Labels</label>
+      <div class="tag-cloud">
+        @for (x of labels(); track x.text) {
+          <span [class]="'tag-chip card-' + x.color"
+            >{{ x.text }}
+            <button
+              type="button"
+              [attr.aria-label]="spoken.removeLabel(x.text)"
+              (click)="removeLabel(x.text)"
+            >
+              ×
+            </button>
+          </span>
+        }
+        <input
+          #entry
+          id="card-label"
+          type="text"
+          autocomplete="off"
+          maxlength="60"
+          placeholder="Add a label…"
+          i18n-placeholder
+          (keydown.enter)="$event.preventDefault(); addLabel(entry)"
+          (blur)="addLabel(entry)"
+        />
+      </div>
+      <!-- Pressing a color keeps the label that is being typed. -->
+      <div
+        class="card-colors"
+        role="group"
+        aria-label="Color of the next label"
+        i18n-aria-label
+        (pointerdown)="$event.preventDefault()"
+      >
+        @for (x of cardColors; track x) {
+          <button
+            type="button"
+            [class]="'card-' + x"
+            [title]="colors[x]"
+            [attr.aria-label]="colors[x]"
+            [attr.aria-pressed]="color() === x"
+            (click)="color.set(x)"
+          ></button>
+        }
+      </div>
+    </div>
+    <lit-tags [(value)]="tags" />
+    <label
+      ><ng-container i18n>Link</ng-container>
+      <input
+        class="form-input"
+        type="text"
+        inputmode="url"
+        autocomplete="off"
+        placeholder="https://"
+        [formField]="fields.href"
+        [attr.aria-describedby]="
+          fields.href().invalid() ? 'card-href-problem' : null
+        "
+      />
+    </label>
+    @if (fields.href().touched()) {
+      @for (x of fields.href().errors(); track $index) {
+        <span id="card-href-problem" class="board-problem" role="alert">{{
+          x.message
+        }}</span>
+      }
+    }
+    @if (problem()) {
+      <p class="board-problem" role="alert">{{ problem() }}</p>
+    }
+    <div class="bulk-end card-end">
+      <button type="button" (click)="dialog.close()" i18n>Cancel</button>
+      <button class="primary" [disabled]="busy() || fields().invalid()" i18n>
+        Save card
+      </button>
+    </div>
+  </form>
+</dialog>

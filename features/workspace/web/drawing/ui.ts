@@ -1,3 +1,4 @@
+import { loadFont } from "./fonts";
 import { readable } from "./pieces";
 
 /**
@@ -490,6 +491,11 @@ export type Ui = {
   height: number;
   color?: string;
   dark?: boolean;
+  /** Shown instead of a component of the library. */
+  tree?: Tree;
+  /** What it lies on, and the line around that. */
+  fill?: string;
+  edge?: { color: string; stroke: number; dash?: string };
 };
 export const styles = `
 .ui{--bg:#fff;--fg:#18181b;--soft:#f4f4f5;--dim:#71717a;--line:#e4e4e7;box-sizing:border-box;color:var(--fg);font:400 14px/20px Inter,system-ui,sans-serif;letter-spacing:0;overflow:hidden;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -541,14 +547,28 @@ export const styles = `
 .ui .page{display:flex;align-items:center;justify-content:center;min-width:34px;height:34px;border:1px solid transparent;border-radius:8px}.ui .page.on{border-color:var(--line);background:var(--bg);font-weight:600}
 .ui .step{display:flex;flex:none;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;color:var(--dim);font-size:13px;font-weight:600}.ui .step.on{border-color:var(--main);background:var(--main);color:var(--on)}
 .ui .tip{display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--fg);color:var(--bg);font-size:12px;padding:0 10px}
+.ui.board{--fg:#17302a;--dim:rgb(23 48 42/72%);--line:rgb(23 48 42/16%);--edge:1px solid var(--line);--inset:-1px}.ui.night{--fg:#fff;--dim:rgb(255 255 255/82%);--line:rgb(255 255 255/34%)}
+.ui .ticket{display:flex;flex-direction:column;gap:9px;outline:var(--edge);outline-offset:var(--inset);border-radius:12px;background:var(--bg);overflow:hidden;padding:14px 15px}
+.ui .ticket>div{flex:none}.ui .ticket>.push{flex:1;margin-top:-9px}.ui .marked{padding-right:22px}
+.ui .kind{display:flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--main);color:var(--on)}.ui .kind svg{width:14px;height:14px}
+.ui .strong,.ui .person{font-weight:600}
+.ui .heading{font-size:15px;font-weight:600;line-height:21px}
+.ui .about{font-size:13px;line-height:19px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}
+.ui .wrap{display:flex;flex-wrap:wrap;gap:5px}.ui .between{align-items:center;justify-content:space-between;gap:8px}
+.ui .chip,.ui .tag{border-radius:6px;font-size:12px;line-height:18px;padding:1px 8px}.ui .chip{font-weight:600}.ui .tag{border:1px solid var(--line);color:var(--dim)}
+.ui .gray{background:#e2e8e5;color:#334640}.ui .red{background:#ffd9dd;color:#8a1a30}.ui .orange{background:#ffe3c2;color:#7a3b00}.ui .yellow{background:#fff0a8;color:#5c4700}.ui .green{background:#c9f2dc;color:#07553f}.ui .blue{background:#d3e6ff;color:#17458c}.ui .purple{background:#e6dcff;color:#4d2f8f}
+.ui .people{display:flex;gap:12px;border-top:1px solid var(--line);padding-top:9px}.ui .people .row{flex:1}
+.ui .avatar.mini{width:28px;height:28px;background:var(--main);color:var(--on);font-size:11px}
 `.trim();
 
-const viewOf = ({ component, text = "" }: Ui): Tree =>
-  isComponent(component)
+const viewOf = ({ component, text = "", tree }: Ui): Tree =>
+  tree ??
+  (isComponent(component)
     ? (components[component] as Component).view(text.split("\n"))
-    : { cls: "fill card", children: [component] };
+    : { cls: "fill card", children: [component] });
 /** The color of the component itself decides that of the words on it. */
-const variables = ({ color = "#18181b", dark, width, height }: Ui) => {
+const variables = (ui: Ui): Record<string, string> => {
+  const { color = "#18181b", dark, width, height, fill, edge } = ui;
   // Ink would not be seen on a dark surface.
   const ink = color === "#18181b" || color === "#17302a";
   const main = dark && ink ? "#fafafa" : color;
@@ -557,9 +577,20 @@ const variables = ({ color = "#18181b", dark, width, height }: Ui) => {
     "--on": readable(main) === "#ffffff" ? "#ffffff" : "#18181b",
     width: width + "px",
     height: height + "px",
+    ...(fill && { "--bg": fill }),
+    ...(edge && {
+      // It lies inside and takes no room, so it never moves the words.
+      "--inset": -edge.stroke + "px",
+      "--edge": `${edge.stroke}px ${edge.dash ?? "solid"} ${edge.color}`,
+    }),
   };
 };
-const classOf = ({ dark }: Ui) => (dark ? "ui dark" : "ui");
+const classOf = ({ dark, fill }: Ui) =>
+  fill
+    ? "ui board" + (readable(fill) === "#ffffff" ? " night" : "")
+    : dark
+      ? "ui dark"
+      : "ui";
 
 function build(tree: Tree): Node {
   if (typeof tree === "string") return document.createTextNode(tree);
@@ -612,6 +643,19 @@ function markup(tree: Tree): string {
       ? ""
       : ` style="${cls === "pillar" ? "height" : "width"}:${Math.round(part * 10) / 10}%"`;
   return `<div class="${cls}"${style}>${children.map(markup).join("")}</div>`;
+}
+/** How high it gets when nothing is cut off. */
+export async function heightOf(ui: Ui, place: Element) {
+  await Promise.all([loadFont("Inter"), loadFont("Inter", true)]);
+  const host = elementOf(ui);
+  const inner = host.shadowRoot!.firstElementChild as HTMLElement;
+  inner.style.height = "auto";
+  host.style.position = "absolute";
+  host.style.visibility = "hidden";
+  place.append(host);
+  const { offsetHeight } = inner;
+  host.remove();
+  return offsetHeight;
 }
 /** The component as a part of an SVG file. It needs the styles beside it. */
 export function markupOf(ui: Ui) {

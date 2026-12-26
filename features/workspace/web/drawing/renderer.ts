@@ -1,22 +1,27 @@
 import { cornersOf, type Box, type Point } from "./path";
 import { iconPicture, loadIcon } from "./icons";
+import { cardUi, type Card } from "./cards";
 import { left, under } from "./pads";
 import { paintSheet, shade, Sheets } from "./peel";
 import {
   geometryOf,
   lettersAt,
+  inkColor,
   readable,
+  signAt,
+  signSize,
   strip,
   toWorld,
   type Boxed,
   type Geometry,
+  type Lettered,
   type Of,
   type Piece,
 } from "./pieces";
 import { Pictures } from "./pictures";
 import type { Scene } from "./scene";
 import type { Guide } from "./snap";
-import { dashes } from "./svg";
+import { dashes, signColor, signPath } from "./svg";
 import { faceOf, lineHeight, type Align, type Face } from "./text";
 import { UiPainter } from "./ui-painter";
 import type { View } from "./view";
@@ -43,6 +48,8 @@ export type Overlay = {
 type Area = { left: number; top: number; right: number; bottom: number };
 type Shown = { k: number; px: number; py: number };
 const accent = "#0f968b";
+let arrowPath: Path2D | undefined;
+const arrow = () => (arrowPath ??= new Path2D(signPath));
 const iconKey = ({ icon, color, tile }: Of<"icon">) =>
   [icon, color, tile].join();
 
@@ -52,6 +59,8 @@ const iconKey = ({ icon, color, tile }: Of<"icon">) =>
  * holds what follows the pointer.
  */
 export class Renderer {
+  /** The card with what its ticket or feature says now. */
+  live = (card: Card) => card;
   private lower: CanvasRenderingContext2D;
   private upper: CanvasRenderingContext2D;
   private ratio = 1;
@@ -283,8 +292,17 @@ export class Renderer {
     }
     // The upper layer shows it while it moves.
     if (piece.id === this.sheets.flying) return;
-    const { width, height } = piece;
     this.enter(context, piece, k, px, py);
+    this.body(context, piece, geometry, k);
+    if (piece.href && k * signSize > 3) this.sign(context, piece);
+  }
+  private body(
+    context: CanvasRenderingContext2D,
+    piece: Boxed,
+    geometry: Geometry,
+    k: number,
+  ) {
+    const { width, height } = piece;
     const words = piece.id !== this.editing;
     if (piece.type === "shape") {
       if (Math.max(width, height) * k < 2) {
@@ -305,6 +323,8 @@ export class Renderer {
       context.fillRect(2, 5, width - 4, height);
       context.fillStyle = piece.fill;
       context.fillRect(0, 0, width, height);
+      const { color = inkColor, stroke, dash } = piece;
+      if (stroke) this.outline(context, { color, stroke, dash }, geometry);
       if (words) this.words(context, piece, geometry);
     } else if (piece.type === "pad")
       this.stack(context, piece, geometry, words);
@@ -319,8 +339,9 @@ export class Renderer {
       const source = async () => this.addressOf(piece.asset);
       this.picture(context, piece, piece.asset, source);
       if (words) this.words(context, piece, geometry);
-    } else if (piece.type === "ui") {
-      const picture = this.uis.get(piece.id, piece, this.shown.k);
+    } else if (piece.type === "ui" || piece.type === "card") {
+      const ui = piece.type === "ui" ? piece : cardUi(this.live(piece));
+      const picture = this.uis.get(piece.id, ui, this.shown.k);
       if (picture) context.drawImage(picture, 0, 0, width, height);
       else this.gap(context, piece);
     } else if (piece.type === "text") {
@@ -333,6 +354,18 @@ export class Renderer {
       context.strokeRect(0, 0, width, height);
       if (words) this.write(context, geometry, 0, -14, "#506460", "left");
     }
+  }
+  /** Shows that a piece leads somewhere. */
+  private sign(context: CanvasRenderingContext2D, piece: Boxed) {
+    const { x, y } = signAt(piece);
+    context.translate(x, y);
+    context.fillStyle = signColor;
+    context.beginPath();
+    context.arc(0, 0, signSize, 0, 7);
+    context.fill();
+    context.strokeStyle = "white";
+    context.lineWidth = 1.8;
+    context.stroke(arrow());
   }
   /** What is seen while a picture is on its way. */
   private gap(
@@ -451,7 +484,7 @@ export class Renderer {
   }
   private words(
     context: CanvasRenderingContext2D,
-    piece: Exclude<Boxed, { type: "frame" | "ui" }>,
+    piece: Lettered,
     geometry: Geometry,
   ) {
     if (!geometry.text.length) return;
