@@ -69,17 +69,33 @@ function owns(pid) {
     (command.endsWith(" " + entry) || command.endsWith(" " + basename(entry)))
   );
 }
+function alive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
 async function stop() {
   const pid = listener();
-  if (!pid) return;
-  if (!owns(pid))
+  if (pid && !owns(pid))
     throw new Error("Port " + port + " belongs to an unrelated process");
-  process.kill(pid, "SIGTERM");
-  for (let i = 0; i < 60; i++) {
-    if (listener() !== pid) return;
-    await delay(100);
+  const pids = new Set(pid ? [pid] : []);
+  // The shared executable may also have been started by hand on another port.
+  if (mode === "shared")
+    for (const other of inspect("pgrep", ["-x", basename(binary)])
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(Number))
+      if (owns(other)) pids.add(other);
+  for (const target of pids) {
+    process.kill(target, "SIGTERM");
+    for (let i = 0; i < 60 && alive(target); i++) await delay(100);
+    if (alive(target))
+      throw new Error("Literalo process " + target + " did not exit");
+    console.log("Stopped Literalo process " + target);
   }
-  throw new Error("Literalo did not exit on port " + port);
 }
 
 mkdirSync(runtime, { recursive: true, mode: 0o700 });
