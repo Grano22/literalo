@@ -8,6 +8,8 @@ import {
 } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
+  availability,
+  choices,
   fields,
   item,
   statuses,
@@ -17,6 +19,24 @@ import {
 } from "../../../packages/shared";
 import { credentials, kinds, type Principal } from "./credentials";
 
+/** Names every field with its values, so agents need no trial and error. */
+const fieldHelp = (kind: Kind) =>
+  fields[kind]
+    .map((name) => {
+      if (name === "Availability")
+        return `${name} (comma-separated: ${availability.join(", ")})`;
+      if (name === "Owner") return `${name} (account ID of a person)`;
+      const values = choices[name]?.join(" | ");
+      const required = name === "Status" ? "required: " : "";
+      return values ? `${name} (${required}${values})` : name;
+    })
+    .join(", ") || "none";
+const parentHelp = (kind: Kind) =>
+  kind === "Project"
+    ? "null"
+    : kind === "Comment"
+      ? "the ID of its discussion"
+      : "the ID of its project";
 type Workspace = {
   list(owner: string): Promise<Item[]>;
   save(owner: string, key: string, item: Item, by: Author): Promise<string>;
@@ -33,6 +53,8 @@ const listInput = z.object({
   limit: z.number().int().min(1).max(50).default(20),
   cursor: z.string().optional(),
 });
+const workflow =
+  "Projects hold features, tickets and discussions. Discussions hold comments. Look with the list tools before you create something, create the project first, and tell the user when a permission is missing.";
 const remember =
   "Note the account ID where you will find it again: in this conversation, in your memory if you have one, or in the agent file of the project (AGENTS.md, CLAUDE.md or similar) if the user agrees. It is not a secret.";
 function offset(cursor?: string) {
@@ -149,7 +171,10 @@ export function workspaceMcp(
       calls.set(name, async (args) => {
         const parsed = inputSchema.safeParse(args);
         if (!parsed.success)
-          throw new ProtocolError(INVALID_PARAMS, "Invalid tool arguments");
+          return {
+            isError: true,
+            content: [{ type: "text", text: z.prettifyError(parsed.error) }],
+          };
         const output = await run(parsed.data);
         return {
           structuredContent: JSON.parse(JSON.stringify(output)),
@@ -157,6 +182,7 @@ export function workspaceMcp(
         };
       });
     }
+    const conflict = (reason: string) => ({ result: "conflict", reason });
     const readRows = async () => {
       const rows = await workspace.list(principal.owner);
       return { rows, byId: new Map(rows.map((row) => [row.id, row])) };
@@ -264,29 +290,42 @@ export function workspaceMcp(
           "save_" + name,
           "Create or update a " +
             name +
-            ". Supply stable UUIDs for id and requestKey. Use revision 0 for creation and the current revision for updates. Fields: " +
-            fields[kind].join(", "),
+            ". Create new UUIDs for id and requestKey, and keep them when retrying. Use revision 0 for creation and the current revision for updates. An update replaces the whole record. parent is " +
+            parentHelp(kind) +
+            ". Fields in data: " +
+            fieldHelp(kind),
           z.object({ requestKey: z.uuid(), record: item }),
           false,
           async ({ requestKey, record }) => {
             const { byId } = await readRows();
             const previous = byId.get(record.id);
+            if (record.kind !== kind)
+              return conflict(`Use save_${record.kind.toLowerCase()}.`);
+            if (kind === "Project" && !previous && principal.projects !== "*")
+              return conflict(
+                "This account works only in selected projects and cannot create one. Ask the user to allow all projects.",
+              );
             if (
-              record.kind !== kind ||
               !allowed(principal, record, byId) ||
-              (previous && !allowed(principal, previous, byId)) ||
-              (kind === "Project" && !previous && principal.projects !== "*")
+              (previous && !allowed(principal, previous, byId))
             )
-              return { result: "conflict" };
-            return {
-              id: record.id,
-              result: await workspace.save(
-                principal.owner,
-                requestKey,
-                record,
-                by,
-              ),
-            };
+              return conflict(
+                `Not found, or this account has no access. parent must be ${parentHelp(kind)}.`,
+              );
+            const result = await workspace.save(
+              principal.owner,
+              requestKey,
+              record,
+              by,
+            );
+            if (result !== "conflict") return { id: record.id, result };
+            return conflict(
+              previous && previous.revision !== record.revision
+                ? `The current revision is ${previous.revision}. Read the record again, then repeat your change with a new requestKey.`
+                : !previous && record.revision !== 0
+                  ? "This record does not exist. Use revision 0 to create it."
+                  : "Check that parent, source and Owner exist, that parent, kind and source are unchanged, and that a changed request has a new requestKey.",
+            );
           },
         );
       }
@@ -294,7 +333,8 @@ export function workspaceMcp(
     if (principal.scopes.includes("Ticket:write")) {
       tool(
         "create_ticket",
-        "Create a ticket in an existing project. Keep id and requestKey stable when retrying.",
+        "Create a ticket in an existing project. Create new UUIDs for id and requestKey, and keep them when retrying. Fields in data: " +
+          fieldHelp("Ticket"),
         z.object({
           id: z.uuid(),
           requestKey: z.uuid(),
@@ -309,7 +349,9 @@ export function workspaceMcp(
           const { byId } = await readRows();
           const project = byId.get(input.projectId);
           if (project?.kind !== "Project" || !allowed(principal, project, byId))
-            return { result: "conflict" };
+            return conflict(
+              "The project was not found, or this account has no access.",
+            );
           const parsed = item.safeParse({
             id: input.id,
             kind: "Ticket",
@@ -320,7 +362,10 @@ export function workspaceMcp(
             revision: 0,
           });
           if (!parsed.success)
-            throw new ProtocolError(INVALID_PARAMS, "Invalid ticket fields");
+            throw new ProtocolError(
+              INVALID_PARAMS,
+              z.prettifyError(parsed.error),
+            );
           return {
             id: input.id,
             result: await workspace.save(
@@ -403,7 +448,7 @@ export function workspaceMcp(
           { name: "literalo", version: "1.0.0" },
           {
             capabilities: { tools: {} },
-            instructions: `You use Literalo as "${principal.name}", account ID ${principal.id}. ${remember} If you noted another Literalo account ID before, call resume_account with it first, so your work stays under one author.`,
+            instructions: `You use Literalo as "${principal.name}", account ID ${principal.id}. ${remember} If you noted another Literalo account ID before, call resume_account with it first, so your work stays under one author. ${workflow}`,
           },
         );
         const { catalog, calls } = toolset(principal, principal);

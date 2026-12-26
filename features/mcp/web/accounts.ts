@@ -6,6 +6,7 @@ import {
   type Grant,
   GrantFields,
   grantFrom,
+  missing,
   type Project,
   reach,
 } from "./grant";
@@ -314,7 +315,10 @@ export class Accounts {
   }
   async create(event: SubmitEvent) {
     event.preventDefault();
-    await this.change(grantFrom(event.currentTarget as HTMLFormElement));
+    const grant = grantFrom(event.currentTarget as HTMLFormElement);
+    this.error.set(missing(grant));
+    if (this.error()) return;
+    await this.change(grant);
     if (this.token()) this.creating.set(false);
   }
   async actAs(user: string) {

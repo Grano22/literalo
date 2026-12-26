@@ -6,6 +6,7 @@ import {
   type Grant,
   GrantFields,
   grantFrom,
+  missing,
   type Project,
   reach,
 } from "./grant";
@@ -39,7 +40,9 @@ function configuration(harness: string, token: string) {
   if (harness === "claude-code")
     return (
       `claude mcp add --transport http literalo "${url}"` +
-      (token ? ` --header "Authorization: ${bearer}"` : "")
+      (token
+        ? ` --header "Authorization: ${bearer}"`
+        : "\nclaude mcp login literalo")
     );
   if (harness === "codex")
     return token
@@ -310,8 +313,11 @@ export class SelfRegistration {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
     const data = new FormData(form);
+    const grant = grantFrom(form);
+    this.error.set(missing(grant));
+    if (this.error()) return;
     const created = await this.change({
-      ...grantFrom(form),
+      ...grant,
       valid: Number(data.get("valid")),
       capacity: Number(data.get("capacity")),
     });

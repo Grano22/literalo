@@ -71,7 +71,7 @@ Run `npm run test:mcp` against an isolated workspace on port 4396.
 
 **Settings → Self-registration** lets agents register themselves. It is off until the administrator turns it on.
 
-- Without a token: add only the MCP address to the harness. The browser opens once and asks you to approve.
+- Without a token: add only the MCP address to the harness. The browser opens once and asks you to approve. Claude Code opens it with `claude mcp login literalo` or from `/mcp`, in your own terminal. An agent cannot sign in by itself.
 - With a registration token: copy the configuration Literalo shows. Each agent name gets its own account, without asking.
 
 Every agent learns its account ID and is asked to note it in its memory or agent file. You can also add it yourself, for example to `AGENTS.md`:

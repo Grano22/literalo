@@ -45,6 +45,13 @@ export function grantFrom(form: HTMLFormElement): Grant {
     days: Number(data.get("days")),
   };
 }
+/** Explains a missing choice before the server refuses it. */
+export const missing = ({ projects, scopes }: Grant) =>
+  !projects.length
+    ? $localize`Choose at least one project, or all projects.`
+    : !scopes.length
+      ? $localize`Choose at least one permission.`
+      : "";
 export async function call(path: string, body?: object) {
   const response = await fetch(
     path,

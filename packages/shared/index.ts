@@ -175,20 +175,42 @@ export const item = z
     data: z.record(z.string(), z.string().max(12000)),
     revision: z.number().int().nonnegative(),
   })
-  .refine(
-    (x) =>
-      (x.kind === "Project") === (x.parent === null) &&
-      ((!x.assets && !x.styleGuide) || x.kind === "Project") &&
-      (!x.source || x.kind === "Ticket") &&
-      (x.kind !== "Ticket" || !!x.data.Status) &&
-      Object.entries(x.data).every(
-        ([k, v]) =>
-          (fields[x.kind] as string[]).includes(k) &&
-          (!choices[k] || choices[k].includes(v)) &&
-          (k !== "Availability" ||
-            v.split(", ").every((a) => availability.includes(a))),
-      ),
-  );
+  // The messages tell agents what to correct.
+  .superRefine((x, context) => {
+    const problem = (message: string, ...path: string[]) =>
+      context.addIssue({ code: "custom", message, path });
+    if ((x.kind === "Project") !== (x.parent === null))
+      problem(
+        "Projects need parent null. Comments need the ID of a discussion, other records the ID of a project",
+        "parent",
+      );
+    if ((x.assets || x.styleGuide) && x.kind !== "Project")
+      problem("Only projects have assets and a style guide");
+    if (x.source && x.kind !== "Ticket")
+      problem("Only tickets have a source", "source");
+    if (x.kind === "Ticket" && !x.data.Status)
+      problem("Status is required. Use " + statuses.join(", "), "data");
+    for (const [key, value] of Object.entries(x.data)) {
+      const known: string[] = fields[x.kind];
+      if (!known.includes(key))
+        problem(
+          "Unknown field. Use " + (known.join(", ") || "none"),
+          "data",
+          key,
+        );
+      else if (choices[key] && !choices[key].includes(value))
+        problem("Use one of " + choices[key].join(", "), "data", key);
+      else if (
+        key === "Availability" &&
+        !value.split(", ").every((part) => availability.includes(part))
+      )
+        problem(
+          "Use a comma-separated list of " + availability.join(", "),
+          "data",
+          key,
+        );
+    }
+  });
 export type Item = z.infer<typeof item>;
 export const contract = {
   list: oc.output(

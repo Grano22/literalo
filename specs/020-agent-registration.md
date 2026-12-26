@@ -50,6 +50,11 @@ Returning to an account
 - [x] A harness that lost its sign-in can continue an existing account on the approval page.
 - [x] The owner can give an account a new token. The previous sign-in stops working.
 
+Guidance
+
+- [x] Agents need no skill. The server explains the workflow, tools list every field with its allowed values, and refused calls say what to correct.
+- [x] Approval and token forms say which choice is missing.
+
 Safety
 
 - [x] Agents work in the workspace of the person who approved them or created their token. They cannot manage accounts.
@@ -79,7 +84,7 @@ Safety
 
 ## Verification
 
-Passed `npm run check`, `npm run test:agents` from source and with the executable, and the smoke, account, MCP, sync, account sync, recovery and stress suites. The agent suite uses the official MCP client for registration, approval in Chrome, renewal after signing out of the browser, revocation, tokens, returning to an account, acting as a member and the test panel. It also connects the installed Claude Code with the command Literalo shows. Codex read the shown configuration. Data from the previous version opened with its service account working.
+Passed `npm run check`, `npm run test:agents` from source and with the executable, and the smoke, account, MCP, sync, account sync, recovery and stress suites. The agent suite uses the official MCP client for registration, approval in Chrome, renewal after signing out of the browser, revocation, tokens, returning to an account, acting as a member and the test panel. It also connects the installed Claude Code with the command Literalo shows. Claude Code also signed in through the browser by hand, in a terminal. Codex read the shown configuration. Data from the previous version opened with its service account working.
 
 Not verified: Gemini CLI, Cursor and other harnesses, and how reliably each model notes its account ID when asked. Blocking and deleting people was not requested and is not included.
 

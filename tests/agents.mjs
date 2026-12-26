@@ -313,6 +313,42 @@ try {
       await owner.post("/service-accounts", { revoke: id });
   console.log("Noted account IDs, sessions and new tokens lead back");
 
+  // Agents learn what to correct without a manual or skill.
+  const guide = await (
+    await boss.post("/service-accounts", {
+      name: "Guide",
+      ...access,
+      scopes: ["Project", "Ticket", "Discussion", "Comment"].map(
+        (kind) => kind + ":write",
+      ),
+    })
+  ).json();
+  const helped = await connect(origin, {
+    requestInit: { headers: { Authorization: "Bearer " + guide.token } },
+  });
+  const attempt = async (kind, parent, data = {}, revision = 0) => {
+    const { content } = await helped.client.callTool({
+      name: "save_" + kind.toLowerCase(),
+      arguments: {
+        requestKey: randomUUID(),
+        // prettier-ignore
+        record: { id: randomUUID(), kind, parent, title: "Try", data, revision },
+      },
+    });
+    return content[0].text;
+  };
+  for (const [reply, expected] of [
+    [await attempt("Ticket", made.id), /Status is required. Use Draft, /],
+    [await attempt("Ticket", made.id, { Status: "Todo" }), /one of Draft, /],
+    [await attempt("Discussion", made.id, { Notes: "" }), /Use Description/],
+    [await attempt("Comment", made.id), /the ID of its discussion/],
+    [await attempt("Project", null, {}, 3), /Use revision 0/],
+    [await attempt("Ticket", made.id, { Status: "Draft" }), /"saved"/],
+  ])
+    assert.match(reply, expected);
+  await boss.post("/service-accounts", { revoke: guide.id });
+  console.log("Tools explain what an agent has to correct");
+
   // Members manage only what is theirs.
   headers.Authorization = "Bearer ";
   const own = await (await createToken(person)).json();

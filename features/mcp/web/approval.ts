@@ -1,5 +1,5 @@
 import { Component, computed, effect, input, signal } from "@angular/core";
-import { call, expiry, GrantFields, grantFrom } from "./grant";
+import { call, expiry, GrantFields, grantFrom, missing } from "./grant";
 import type { Registration } from "./registration";
 
 @Component({
@@ -129,8 +129,9 @@ export class AgentApproval {
   async approve(event: SubmitEvent) {
     event.preventDefault();
     const grant = grantFrom(event.currentTarget as HTMLFormElement);
+    this.error.set(missing(grant));
+    if (this.error()) return;
     this.busy.set(true);
-    this.error.set("");
     try {
       await call("/self-registration", {
         ...grant,
