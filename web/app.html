@@ -184,7 +184,15 @@
         (page !== 0 || f === "Description" || f === "Tags")
       ) {
         <small>{{ f }}</small>
-        <p>{{ x.data[f] }}</p>
+        @if (f === "Tags") {
+          <div class="my-2 flex flex-wrap gap-2">
+            @for (tag of splitTags(x.data[f]); track $index) {
+              <span class="tag-chip">{{ tag }}</span>
+            }
+          </div>
+        } @else {
+          <p>{{ x.data[f] }}</p>
+        }
       }
     }
     @if (x.file) {
@@ -281,7 +289,9 @@
           </span>
         </label>
         @for (f of fields[draft.kind]; track f) {
-          @if (f === "Availability") {
+          @if (f === "Tags") {
+            <lit-tags class="col-span-full" [(value)]="draft.data[f]" />
+          } @else if (f === "Availability") {
             <fieldset class="col-span-full">
               <legend>{{ f }}</legend>
               <div class="mt-2 flex flex-wrap gap-2">

@@ -9,7 +9,7 @@ Align the create icon, add field examples and colorful custom select menus, turn
 ## Acceptance criteria
 
 - [x] Create buttons have a centered vector plus. Text fields show useful examples. Choice menus show colored icons and remain keyboard accessible.
-- [ ] Enter, comma or blur adds tags. Chips can be removed and saved tags remain searchable.
+- [x] Enter, comma or blur adds tags. Chips can be removed and saved tags remain searchable.
 - [ ] Logo and Brand book accept one file with Replace. Pictures supports multiple files. Every asset field supports dropping and browsing, lists saved files and allows removal.
 - [ ] Invalid uploads leave previous files intact. Saved assets survive restart and are downloadable.
 

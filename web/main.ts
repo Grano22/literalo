@@ -1,3 +1,4 @@
+import { Tags, splitTags } from "./tags";
 import { examples, optionIcon } from "./editor";
 import { NgTemplateOutlet } from "@angular/common";
 import {
@@ -56,7 +57,7 @@ class Workspace {
 }
 @Component({
   selector: "lit-app",
-  imports: [FormsModule, NgTemplateOutlet],
+  imports: [Tags, FormsModule, NgTemplateOutlet],
   templateUrl: "./app.html",
 })
 class App {
@@ -76,6 +77,7 @@ class App {
   draft!: Item;
   fields = fields;
   choices = choices;
+  splitTags = splitTags;
   examples = examples;
   optionIcon = optionIcon;
   availability = availability;

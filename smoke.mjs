@@ -1,3 +1,4 @@
+import {checkEditor} from "./editor-smoke.mjs";
 import { chromium } from "playwright-core";
 import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
@@ -67,6 +68,7 @@ try {
     await title.fill("   ");
     assert.ok(await save.isDisabled());
     await title.fill("Atlas");
+    await checkEditor(p);
     const body = p.locator(".editor-body");
     const columns = () =>
       body.evaluate(

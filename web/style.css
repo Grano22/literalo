@@ -440,3 +440,58 @@ footer .primary {
     outline: none;
   }
 }
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+  padding: 7px 10px;
+  border: 1px solid #aebfbd;
+  border-radius: 10px;
+}
+.tag-cloud:focus-within,
+.drop:focus-within {
+  border-color: #087568;
+  box-shadow: 0 0 0 3px #0f968b30;
+}
+.tag-cloud input {
+  outline: none;
+  flex: 1;
+  min-width: 110px;
+  font-size: 15px;
+  line-height: 28px;
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  color: #075b50;
+  background: #e1f5ee;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 550;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.tag-chip:nth-child(3n + 2) {
+  color: #544099;
+  background: #ede9fe;
+}
+.tag-chip:nth-child(3n) {
+  color: #205891;
+  background: #e4efff;
+}
+.tag-chip button {
+  font: 18px/24px system-ui;
+  width: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  margin-right: -5px;
+}
+.tag-chip button:hover:enabled {
+  background: #ffffffa8;
+  color: inherit;
+}
