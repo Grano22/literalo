@@ -5,7 +5,11 @@ import {
   under,
 } from "../features/workspace/web/drawing/pads.ts";
 import { fold, lifted } from "../features/workspace/web/drawing/peel.ts";
-import { board, lettersAt } from "../features/workspace/web/drawing/pieces.ts";
+import {
+  board,
+  geometryOf,
+  lettersAt,
+} from "../features/workspace/web/drawing/pieces.ts";
 import { guess, split } from "../features/workspace/web/drawing/split.ts";
 import { faceOf } from "../features/workspace/web/drawing/text.ts";
 
@@ -135,4 +139,25 @@ test("letters are named as CSS does, and unknown fonts are replaced", () => {
     167.4,
     5,
   );
+});
+test("text of a box is in the middle, at the top or at the bottom", () => {
+  const note = {
+    ...{ type: "note", id: 1, z: 1, x: 0, y: 0, width: 200, height: 200 },
+    ...{ fill: "#ffe08a", text: "Hi", size: 20 },
+  };
+  const at = (more) => {
+    const piece = { ...note, ...more };
+    return Math.round(lettersAt(piece, geometryOf(piece)).middle);
+  };
+  expect(at({})).toBe(100);
+  expect(at({ vertical: "middle" })).toBe(100);
+  expect(at({ vertical: "top" })).toBe(27);
+  expect(at({ vertical: "bottom" })).toBe(174);
+  // Text that is too high for its box keeps the middle.
+  const long = Array(12).fill("line").join("\n");
+  expect(at({ vertical: "top", text: long })).toBe(100);
+  const diamond = { type: "shape", figure: "Shapes/Diamond", vertical: "top" };
+  const look = { color: "#17302a", stroke: 2 };
+  expect(at({ ...diamond, ...look })).toBeGreaterThan(27);
+  expect(board.safeParse([{ ...note, vertical: "top" }]).success).toBe(true);
 });

@@ -920,10 +920,10 @@ lit-card-panel {
 }
 .figure-list button {
   display: grid;
-  place-items: center;
+  place-content: center;
   min-height: 38px;
   color: #4f645d;
-  padding: 5px;
+  padding: 5px 0;
 }
 @media (max-width: 760px) {
   .board-bar .board-name {

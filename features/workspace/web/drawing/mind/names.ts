@@ -51,8 +51,8 @@ export const shapeNames: Record<TopicShape, string> = {
   ellipse: $localize`Ellipse`,
   diamond: $localize`Diamond`,
   hexagon: $localize`Hexagon`,
-  line: $localize`Underlined`,
-  none: $localize`Plain`,
+  line: $localize`On the line`,
+  none: $localize`Between the lines`,
 };
 const red = $localize`Red`;
 const green = $localize`Green`;

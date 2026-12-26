@@ -291,6 +291,8 @@ export function objectsOf(pieces: Piece[], ask: Question): object[] {
           size,
           bold,
           italic,
+          align,
+          vertical,
           width,
           folded,
           structure,

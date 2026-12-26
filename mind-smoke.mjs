@@ -332,6 +332,14 @@ export async function checkMindMaps(p, shot) {
   await panel.getByRole("button", { name: "Shelf" }).click();
   await until("picture", ([map]) => map.topics[0].image?.asset);
   await shot("mind-picture");
+  // Words are centered between the lines, and can stand on them.
+  await panel.getByRole("button", { name: "Text to the left" }).click();
+  await until("aligned", ([map]) => map.topics[0].align === "left");
+  await tab("Map");
+  await panel.getByRole("button", { name: "Words on lines" }).click();
+  await until("lined", ([map]) => map.lined);
+  await panel.getByRole("button", { name: "Words between lines" }).click();
+  await until("not lined", ([map]) => !map.lined);
   await canvas.focus();
   await press("Escape", "Delete");
   await until("again", (all) => all.length === before.length - 1);

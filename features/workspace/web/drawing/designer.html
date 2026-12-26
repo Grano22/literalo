@@ -363,6 +363,7 @@
               <lit-letters
                 [value]="state.style.letters.note"
                 [auto]="true"
+                [boxed]="true"
                 [colors]="colors()"
                 (change)="setLetters($event)"
               />
@@ -967,6 +968,7 @@
                   <lit-letters
                     [value]="state.letters"
                     [auto]="state.auto"
+                    [boxed]="state.boxed"
                     [usual]="state.one?.type === 'text' ? 'left' : 'center'"
                     [colors]="state.one?.type === 'text' ? undefined : colors()"
                     (change)="restyle($event)"

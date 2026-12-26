@@ -16,6 +16,7 @@ import {
   contentOf,
   forgetTopics,
   memoOf,
+  shareBefore,
   outline,
   type Content,
   type Mark,
@@ -56,8 +57,55 @@ export type Layout = {
   areas: { id: number; box: Box }[];
   relations: { id: number; points: Point[]; middle: Point }[];
 };
-/** Inside a map, lists also grow up or to the left. */
-type Inner = Structure | "list" | "listLeft" | "listUp";
+/** Inside a map, some also grow up or to the left. */
+type Inner =
+  | Structure
+  | "list"
+  | "listLeft"
+  | "listUp"
+  | "listUpLeft"
+  | "braceLeft"
+  | "roadmapLeft";
+const ways: Partial<Record<Inner, Way>> = {
+  left: "left",
+  causeLeft: "left",
+  braceLeft: "left",
+  roadmapLeft: "left",
+  down: "down",
+  tree: "down",
+  treeLeft: "down",
+  list: "down",
+  listLeft: "down",
+  table: "down",
+  grid: "down",
+  roadmapDown: "down",
+  up: "up",
+  listUp: "up",
+  listUpLeft: "up",
+};
+/** Where a branch leads to, seen from its parent. */
+const awayOf = (given: Inner): Way =>
+  given === "list" || given === "listUp"
+    ? "right"
+    : given === "listLeft" || given === "listUpLeft"
+      ? "left"
+      : (ways[given] ?? "right");
+/**
+ * A branch never opens back to its parent, because the line from there would
+ * run through its topics.
+ */
+const turned: Record<Way, Partial<Record<Inner, Inner>>> = {
+  left: {
+    right: "left",
+    balanced: "left",
+    brace: "braceLeft",
+    cause: "causeLeft",
+    roadmap: "roadmapLeft",
+  },
+  right: { left: "right", balanced: "right", causeLeft: "cause" },
+  down: { up: "down" },
+  up: { down: "up", tree: "listUp", treeLeft: "listUpLeft" },
+};
 type Rect = { l: number; t: number; r: number; b: number };
 /** A topic with everything below it, from the corner of the topic. */
 type Block = Rect & {
@@ -134,23 +182,27 @@ function lineOf(
   [u1, v1]: [number, number],
   /** Where right angles turn. */
   turn: number,
+  /** Where the branch starts. From here on the line is straight. */
+  start: number,
   color: string,
   width: number,
 ): Mark {
   const at = (u: number, v: number) => p(point(way, u, v));
   const mark = { type: "path", stroke: color, width } as const;
   const far = Math.abs(u1 - u0);
-  if (shape === "straight" || far < 1)
-    return { ...mark, d: `M${at(u0, v0)}L${at(u1, v1)}` };
-  const half = (v0 + v1) / 2;
+  if (far < 1) return { ...mark, d: `M${at(u0, v0)}L${at(u1, v1)}` };
+  const rest = (u: number) => (v1 - start > 0.5 ? "L" + at(u, v1) : "");
+  if (shape === "straight")
+    return { ...mark, d: `M${at(u0, v0)}L${at(u1, start)}${rest(u1)}` };
+  const half = (v0 + start) / 2;
   if (shape === "curve")
     return {
       ...mark,
-      d: `M${at(u0, v0)}C${at(u0, half)} ${at(u1, half)} ${at(u1, v1)}`,
+      d: `M${at(u0, v0)}C${at(u0, half)} ${at(u1, half)} ${at(u1, start)}${rest(u1)}`,
     };
   if (shape === "taper") {
     const [thick, thin] = [width * 1.5, width / 2.4];
-    const d = `M${at(u0 - thick, v0)}C${at(u0 - thick, half)} ${at(u1 - thin, half)} ${at(u1 - thin, v1)}L${at(u1 + thin, v1)}C${at(u1 + thin, half)} ${at(u0 + thick, half)} ${at(u0 + thick, v0)}Z`;
+    const d = `M${at(u0 - thick, v0)}C${at(u0 - thick, half)} ${at(u1 - thin, half)} ${at(u1 - thin, start)}${rest(u1 - thin)}L${at(u1 + thin, v1)}L${at(u1 + thin, start)}C${at(u1 + thin, half)} ${at(u0 + thick, half)} ${at(u0 + thick, v0)}Z`;
     return { type: "path", d, fill: color };
   }
   const round =
@@ -256,6 +308,7 @@ function build(mind: MindData): Layout {
     !!mind.plain,
     !!mind.compact,
     !!mind.numbered,
+    !!mind.lined,
     mind.font,
   ].join();
 
@@ -525,6 +578,7 @@ function build(mind: MindData): Layout {
     structure: (i: number) => Inner,
     extra: (topic: Topic, i: number, color: string) => number = () => 0,
     kids = tree.kids(topic.id),
+    away?: Way,
   ): Kid[] => {
     const all = tree.kids(topic.id);
     const places =
@@ -542,6 +596,7 @@ function build(mind: MindData): Layout {
           structure(i),
           own,
           extra(kid, i, color),
+          away,
         ),
       };
     });
@@ -558,11 +613,13 @@ function build(mind: MindData): Layout {
     number: string,
     /** Pushes the children further away. */
     extra = 0,
+    /** Where it leads to from its parent. Nothing leads to the first topics. */
+    away: Way | null = awayOf(given),
   ): Block {
-    const key = `${stampOf(topic)}|${level}|${branch}|${given}|${number}|${extra}|${topic === root}|${look}`;
+    const key = `${stampOf(topic)}|${level}|${branch}|${given}|${number}|${extra}|${away}|${topic === root}|${look}`;
     const memo = memoOf(topic);
     if (memo.block && memo.key === key) return memo.block as Block;
-    const block = arrange(topic, level, branch, given, number, extra);
+    const block = arrange(topic, level, branch, given, number, extra, away);
     block.lines = joined(block.lines);
     memo.key = key;
     memo.block = block;
@@ -575,28 +632,14 @@ function build(mind: MindData): Layout {
     given: Inner,
     number: string,
     extra: number,
+    from: Way | null,
   ): Block {
-    const structure: Inner = topic.structure ?? given;
+    const wanted: Inner = topic.structure ?? given;
+    const structure = (from && turned[from][wanted]) ?? wanted;
     const kids = tree.kids(topic.id);
     const block = leaf(topic, level, branch, number);
     const { w, h, content } = block;
-    block.way =
-      (
-        {
-          left: "left",
-          causeLeft: "left",
-          down: "down",
-          up: "up",
-          listUp: "up",
-          roadmapDown: "down",
-        } as Partial<Record<Inner, Way>>
-      )[structure] ??
-      (structure.startsWith("list") ||
-      structure.startsWith("tree") ||
-      structure === "table" ||
-      structure === "grid"
-        ? "down"
-        : "right");
+    block.way = ways[structure] ?? "right";
     if (!kids.length) return block;
     const v = { right: w, left: 0, down: h, up: 0 }[block.way];
     const fold = point(block.way, touch(block, block.way), v + 11);
@@ -605,8 +648,8 @@ function build(mind: MindData): Layout {
       include(block, by({ l: -9, t: -9, r: 9, b: 9 }, fold.x, fold.y));
       return block;
     }
-    const next = (to: Inner, more?: Parameters<typeof childrenOf>[5]) =>
-      childrenOf(topic, level, branch, number, () => to, more);
+    const next = (to: Inner) =>
+      childrenOf(topic, level, branch, number, () => to);
     const wide = level ? 34 : 58;
     const away = wide * tight + extra;
     const gap = (level ? 9 : 22) * tight;
@@ -645,7 +688,10 @@ function build(mind: MindData): Layout {
       }
       const half = flat(way) ? inside : inside && h / 2;
       laid.forEach(({ kid, u, v }) => {
-        const own = seen(way, { l: 0, t: 0, r: kid.block.w, b: kid.block.h });
+        // What hangs below a topic is in the way of a line from there.
+        const hanging = way === "up" && kid.block.way === "down";
+        const { w, h } = kid.block;
+        const own = seen(way, hanging ? kid.block : { l: 0, t: 0, r: w, b: h });
         block.lines.push(
           lineOf(
             line,
@@ -653,6 +699,7 @@ function build(mind: MindData): Layout {
             [start, near - half],
             [u + touch(kid.block, way), v + own.v0],
             near + (away - extra) / 2 + extra,
+            near + away,
             kid.block.style.branch,
             thick(level + 1),
           ),
@@ -725,15 +772,17 @@ function build(mind: MindData): Layout {
       case "brace":
         sideways("right", next("brace"), true);
         break;
+      case "braceLeft":
+        sideways("left", next("braceLeft"), true);
+        break;
       case "down":
       case "up":
         sideways(structure, next(structure));
         break;
       case "tree":
       case "treeLeft": {
-        const way = structure === "tree" ? "right" : "left";
-        if (level) list(way);
-        else sideways("down", next(way === "right" ? "list" : "listLeft"));
+        if (level) list(structure === "tree" ? "right" : "left");
+        else sideways("down", next(structure));
         break;
       }
       case "list":
@@ -745,30 +794,51 @@ function build(mind: MindData): Layout {
       case "listUp":
         list("right", true);
         break;
-      case "roadmap": {
+      case "listUpLeft":
+        list("left", true);
+        break;
+      case "roadmap":
+      case "roadmapLeft": {
+        const way = structure === "roadmap" ? "right" : "left";
         const kids = childrenOf(
           topic,
           level,
           branch,
           number,
-          (i) => (i % 2 ? "list" : "listUp"),
+          (i) =>
+            way === "right"
+              ? i % 2
+                ? "list"
+                : "listUp"
+              : i % 2
+                ? "listLeft"
+                : "listUpLeft",
           evened("height"),
         );
-        let x = w + 40 * tight;
+        // Counted along the road, from the near edge of each topic.
+        const start = way === "right" ? w : 0;
+        let x = start + 40 * tight;
         const free = [x, x];
+        const gaps: [number, number][] = [];
         kids.forEach(({ topic, block: kid }, i) => {
           const side = i % 2;
+          const edge = way === "right" ? 0 : kid.w;
+          const { v0, v1 } = seen(way, by(kid, -edge, 0));
           // An arrangement of its own may need both sides of the road.
           const own = !!topic.structure && kid.kids.length > 0;
-          x = own
-            ? Math.max(x, ...free) - kid.l
-            : Math.max(x, free[side] - kid.l);
-          hang(block, kid, x, h / 2 - kid.h / 2);
-          free[side] = x + kid.r + 18 * tight;
-          x += (own ? kid.r : kid.w) + 26 * tight;
+          x = Math.max(x, ...(own ? free : [free[side]])) - Math.min(0, v0);
+          hang(
+            block,
+            kid,
+            (way === "right" ? x : -x) - edge,
+            h / 2 - kid.h / 2,
+          );
+          pause(gaps, kid, x, own && flat(kid.way) ? v1 : kid.w);
+          free[side] = x + v1 + 18 * tight;
+          x += (own ? v1 : kid.w) + 26 * tight;
           if (own) free.fill(x);
         });
-        axis("right", w, x + 6);
+        axis(way, start, x + 6, gaps);
         around(block, kids, "down");
         break;
       }
@@ -780,9 +850,12 @@ function build(mind: MindData): Layout {
           number,
           (i) => (i % 2 ? "left" : "right"),
           evened("width"),
+          undefined,
+          "down",
         );
         let y = h + 34 * tight;
         const free = [y, y];
+        const gaps: [number, number][] = [];
         kids.forEach(({ topic, block: kid }, i) => {
           const side = i % 2;
           const own = !!topic.structure && kid.kids.length > 0;
@@ -790,11 +863,12 @@ function build(mind: MindData): Layout {
             ? Math.max(y, ...free) - kid.t
             : Math.max(y + kid.content.over, free[side] - kid.t);
           hang(block, kid, w / 2 - kid.w / 2, y);
+          pause(gaps, kid, y, own && !flat(kid.way) ? kid.b : kid.h);
           free[side] = y + kid.b + 14 * tight;
           y += (own ? kid.b : kid.h) + 22 * tight;
           if (own) free.fill(y);
         });
-        axis("down", h, y + 6);
+        axis("down", h, y + 6, gaps);
         around(block, kids, "right");
         break;
       }
@@ -811,15 +885,34 @@ function build(mind: MindData): Layout {
     }
     return block;
 
+    /** A road goes behind filled topics, but it leaves room for bare words. */
+    function pause(
+      gaps: [number, number][],
+      { style, kids, w, h, way }: Block,
+      from: number,
+      long: number,
+    ) {
+      const size = flat(block.way) ? w : h;
+      if (!style.fill) gaps.push([from, from + long]);
+      else if (long > size && kids.length)
+        gaps.push([from + size, from + long]);
+    }
     /** The line of a road, with an arrow at its end. */
-    function axis(way: "right" | "down", from: number, to: number) {
-      const u = way === "right" ? h / 2 : w / 2;
+    function axis(
+      way: Way,
+      from: number,
+      to: number,
+      gaps: [number, number][],
+    ) {
+      const u = flat(way) ? h / 2 : w / 2;
       const at = (u: number, v: number) => p(point(way, u, v));
       const color = level ? branch : theme.color;
       block.lines.push(
         {
           type: "path",
-          d: `M${at(u, from)}L${at(u, to)}`,
+          d: [from, ...gaps.flat(), to]
+            .map((v, i) => (i % 2 ? "L" : "M") + at(u, v))
+            .join(""),
           stroke: color,
           width: 4,
         },
@@ -1152,13 +1245,21 @@ function build(mind: MindData): Layout {
 
   const root = tree.get(mind.focus) ?? topics[0];
   const whole = root === topics[0];
-  const first = make(root, 0, root.color ?? theme.color, mind.structure, "");
+  const first = make(
+    root,
+    0,
+    root.color ?? theme.color,
+    mind.structure,
+    "",
+    0,
+    null,
+  );
   const middle = { x: first.w / 2, y: first.h / 2 };
   const tops = [{ block: first, x: 0, y: 0 }];
   if (whole)
     tree.loose.forEach((topic, i) => {
       const color = colorOf(topic, 1, i + 3, theme.color);
-      const block = make(topic, 1, color, mind.structure, "");
+      const block = make(topic, 1, color, mind.structure, "", 0, null);
       const { x, y } = topic.at ?? { x: 0, y: 0 };
       tops.push({ block, x: middle.x + x, y: middle.y + y });
     });
@@ -1184,8 +1285,8 @@ function build(mind: MindData): Layout {
       lines.push({ x, y, ink: { ...whole }, marks: block.lines });
     for (const { id, rect } of block.areas)
       areas.push({ id, box: boxOf(by(rect, x, y)) });
-    const dx = (w - content.width) / 2;
-    const dy = (h - content.height) / 2;
+    const dx = (w - content.width) * shareBefore[topic.align ?? "center"];
+    const dy = (h - content.height) * shareBefore[topic.vertical ?? "middle"];
     const paint = (): Mark[] => {
       const d = outline(style.shape, w, h);
       const marks: Mark[] = d
@@ -1428,6 +1529,7 @@ const parts = (x: MindData) => [
   x.plain,
   x.compact,
   x.numbered,
+  x.lined,
   x.font,
   x.scale,
   x.focus,

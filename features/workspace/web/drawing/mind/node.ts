@@ -132,6 +132,11 @@ const at = (mark: Mark, x: number, y: number): Mark =>
     : { ...mark, x: (mark.x ?? 0) + x, y: (mark.y ?? 0) + y };
 const muted = "#506460";
 
+/** How much of the free room is before what is aligned. */
+export const shareBefore = {
+  ...{ left: 0, center: 0.5, right: 1 },
+  ...{ top: 0, middle: 0.5, bottom: 1 },
+};
 const holdsMore = (x: Topic) =>
   !!(
     x.symbols?.length ||
@@ -165,15 +170,15 @@ function build(
     topic.width ?? 0,
   );
   const high = text.length * size * lineHeight;
-  const framed = !!style.fill || (!!style.edge && style.shape !== "line");
+  const { align = "center" } = topic;
+  const part = shareBefore[align];
   // Most topics are words and nothing else.
   if (done === undefined && !holdsMore(topic) && words.trim()) {
-    const align: Align = framed ? "center" : "left";
     const middle = py + high / 2;
     const main: Mark = {
       type: "text",
       text,
-      x: align === "center" ? px + wide / 2 : px,
+      x: px + wide * part,
       middle,
       size,
       color: style.color,
@@ -250,7 +255,7 @@ function build(
   }
   const { image } = topic;
   const inner = Math.max(row, factWide, pillsWide, image?.width ?? 0);
-  const place = (width: number) => px + (framed ? (inner - width) / 2 : 0);
+  const place = (width: number) => px + (inner - width) * part;
 
   const marks: Mark[] = [];
   let top = py;
@@ -273,12 +278,11 @@ function build(
     marks.push(...own.map((x) => at(x, left, middle - height / 2)));
     left += width + gap;
   }
-  const align: Align = framed ? "center" : "left";
   if (words.trim())
     marks.push({
       type: "text",
       text,
-      x: align === "center" ? left + wide / 2 : left,
+      x: left + wide * part,
       middle,
       size,
       color: style.color,

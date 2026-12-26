@@ -45,7 +45,7 @@ import { MindSession } from "./mind/session";
 import { Renderer, type Handle, type Overlay } from "./renderer";
 import { Scene } from "./scene";
 import type { Guide } from "./snap";
-import { forgetWidths, type Align } from "./text";
+import { forgetWidths, type Align, type Vertical } from "./text";
 import {
   createTools,
   isBoxed,
@@ -66,6 +66,7 @@ export type Letters = {
   bold?: true;
   italic?: true;
   align?: Align;
+  vertical?: Vertical;
   letterColor?: string;
   /** Only notes. Other text always has a size. */
   size?: number;
@@ -91,6 +92,8 @@ export type Style = {
   card: Pick<Card, "kind" | "fill" | "color" | "stroke" | "dash">;
 };
 const letters = ["size", "font", "bold", "italic", "align"] as const;
+/** Text that lies in a box can also be at its top or bottom. */
+const boxed = [...letters, "vertical"] as const;
 const hasBorder = ({ type }: Piece) => type === "note" || type === "card";
 /** Whether a piece can be without something. */
 const optional = (piece: Piece, key: keyof Look) =>
@@ -101,10 +104,10 @@ const optional = (piece: Piece, key: keyof Look) =>
       : true;
 /** What can be changed on each type of piece. */
 const styled = {
-  shape: ["color", "stroke", "dash", "fill", "letterColor", ...letters],
-  note: ["color", "stroke", "dash", "fill", "letterColor", ...letters],
+  shape: ["color", "stroke", "dash", "fill", "letterColor", ...boxed],
+  note: ["color", "stroke", "dash", "fill", "letterColor", ...boxed],
   card: ["color", "stroke", "dash", "fill"],
-  pad: ["fill", "letterColor", ...letters],
+  pad: ["fill", "letterColor", ...boxed],
   text: ["color", ...letters],
   icon: ["color", "letterColor", ...letters],
   image: ["letterColor", ...letters],
@@ -634,6 +637,7 @@ export class Editor {
       bold,
       italic,
       align,
+      vertical,
       size,
       dark,
       ...rest
@@ -646,15 +650,14 @@ export class Editor {
     // What comes next looks like what was changed last.
     const set = Object.fromEntries(
       keys
-        .filter(
-          (key) => key === "letterColor" || letters.includes(key as "size"),
-        )
+        .filter((key) => key === "letterColor" || boxed.includes(key as "size"))
         .map((key) => [key, look[key]]),
     );
     for (const type of new Set(this.pieces.map((x) => x.type))) {
       const kind = type === "pad" ? "note" : type;
       if (kind === "note" || kind === "text" || kind === "shape") {
         const { size: _, ...others } = set;
+        if (kind === "text") delete others.vertical;
         Object.assign(style.letters[kind], kind === "note" ? set : others);
       }
       if (kind === "note" && fill) style.note = fill;

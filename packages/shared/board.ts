@@ -68,6 +68,8 @@ const letters = {
 };
 /** Without a color of its own, text is dark or white by what it lies on. */
 const letterColor = color.optional();
+/** Where text is in its box, from top to bottom. Usually in the middle. */
+const vertical = z.enum(["top", "middle", "bottom"]).optional();
 const tag = z.string().min(1).max(60);
 const name = z.string().min(1).max(120);
 const end = z.strictObject({
@@ -94,6 +96,7 @@ const piece = z.discriminatedUnion("type", [
     size,
     ...letters,
     letterColor,
+    vertical,
   }),
   z.strictObject({
     ...box,
@@ -105,6 +108,7 @@ const piece = z.discriminatedUnion("type", [
     size: size.optional(),
     ...letters,
     letterColor,
+    vertical,
   }),
   z.strictObject({
     ...box,
@@ -118,6 +122,7 @@ const piece = z.discriminatedUnion("type", [
     size: size.optional(),
     ...letters,
     letterColor,
+    vertical,
   }),
   z.strictObject({
     ...box,

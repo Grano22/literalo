@@ -694,6 +694,11 @@ export async function checkNotes(p, shot) {
 
   // All three get another font, which is also measured.
   await act("Font").click();
+  await button("Text at the top").click();
+  await until("text at the top", (all) =>
+    all.some((x) => x.vertical === "top"),
+  );
+  await button("Text halfway down").click();
   await act("Kalam").click();
   await act("Bold").click();
   await until("font", (all) => all.every((x) => x.font === "Kalam" && x.bold));
@@ -702,9 +707,8 @@ export async function checkNotes(p, shot) {
   );
   await p.keyboard.press("Escape");
   await p.keyboard.press("Escape");
-  await p.keyboard.press(mod + "+z");
-  await p.keyboard.press(mod + "+z");
-  await p.keyboard.press(mod + "+z");
+  // Font, bold, both places of the text, and the notes themselves.
+  for (let i = 0; i < 5; i++) await p.keyboard.press(mod + "+z");
   await until("one step took all", (all) => !all.length);
 
   // A stack gives them one after another.

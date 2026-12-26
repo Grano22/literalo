@@ -1,3 +1,4 @@
+import { flatten } from "../features/workspace/web/drawing/path.ts";
 import { describe, expect, test } from "bun:test";
 import {
   branchOf,
@@ -228,6 +229,112 @@ describe("layout", () => {
       return [map.x + center.x, map.y + center.y].map(Math.round);
     };
     expect(at(after)).toEqual(at(before));
+  });
+  // Words may be touched by no line, whatever is nested in what.
+  const crossings = (map) => {
+    const { groups, nodes } = layoutOf(map);
+    const found = [];
+    for (const { x, y, marks, topic } of groups) {
+      if (topic !== undefined) continue;
+      for (const mark of marks) {
+        if (mark.type !== "path" || mark.dash) continue;
+        for (const stroke of flatten(mark.d))
+          for (let i = 1; i < stroke.length; i++) {
+            const [a, b] = [stroke[i - 1], stroke[i]];
+            const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 4) || 1;
+            for (let k = 0; k <= steps; k++) {
+              const px = x + (mark.x ?? 0) + a.x + ((b.x - a.x) * k) / steps;
+              const py = y + (mark.y ?? 0) + a.y + ((b.y - a.y) * k) / steps;
+              for (const [id, node] of nodes)
+                if (
+                  !node.style.fill &&
+                  px > node.x + 3 &&
+                  px < node.x + node.width - 3 &&
+                  py > node.y + 3 &&
+                  py < node.y + node.height - 3
+                )
+                  found.push(id);
+            }
+          }
+      }
+    }
+    return [...new Set(found)];
+  };
+  test("no line runs through words, whatever is nested in what", () => {
+    const wrong = [];
+    for (const [whole, lined] of structures.flatMap((x) => [[x], [x, true]]))
+      for (const level of [2, 5])
+        for (const own of structures)
+          for (const line of ["curve", "elbow", "straight", "taper"]) {
+            const topics = [{ id: 1, text: "Center" }];
+            const add = (parent, count, more) => {
+              for (let i = 0; i < count; i++)
+                topics.push({
+                  ...{ id: topics.length + 1, parent, text: "New topic" },
+                  ...more?.(i),
+                });
+            };
+            add(1, 4);
+            for (const main of [2, 3, 4, 5]) add(main, 3);
+            for (const small of [6, 9, 12, 15]) add(small, 3);
+            const at = level === 2 ? [2, 3, 4, 5] : [6, 9, 12, 15];
+            const map = {
+              ...{ structure: whole, theme: "meadow", line, lined },
+              topics: topics.map((x) =>
+                at.includes(x.id) ? { ...x, structure: own } : x,
+              ),
+            };
+            const found = crossings(map);
+            if (found.length)
+              wrong.push([whole, own, level, line, found.length].join(" "));
+          }
+    expect(wrong).toEqual([]);
+  });
+  test("a line ends before words and goes on behind them", () => {
+    const rows = "Center\n  Main\n    One\n      Two";
+    const map = mapOf(rows, { structure: "right", line: "straight" });
+    const ends = (map) => {
+      const { groups, nodes } = layoutOf(map);
+      const box = nodes.get(3);
+      const xs = groups
+        .filter((x) => x.topic === undefined)
+        .flatMap(({ x, marks }) =>
+          marks.flatMap(({ d }) =>
+            flatten(d).flatMap((line) => line.map((point) => x + point.x)),
+          ),
+        );
+      const left = box.x + box.content.words.x;
+      const words = [left, left + box.content.words.width];
+      return xs.filter((x) => x > words[0] && x < words[1]);
+    };
+    expect(ends(map)).toEqual([]);
+    const style = (more) => layoutOf({ ...map, ...more }).nodes.get(3).style;
+    expect(style().shape).toBe("none");
+    expect(style({ lined: true }).shape).toBe("line");
+    // A theme that fills its small topics has no bare words.
+    expect(style({ lined: true, theme: "ember" }).shape).toBe("pill");
+  });
+  test("words are centered, and can be put elsewhere in their box", () => {
+    const rows = "Center\n  A long title\n    One\n    Two";
+    const map = mapOf(rows, { structure: "table" });
+    const place = (more) => {
+      const { nodes } = layoutOf(patch(map, [2], more));
+      const { dx, dy, width, height, content } = nodes.get(2);
+      const right = width - dx - content.width;
+      const below = height - dy - content.height;
+      return [Math.sign(dx - right), Math.sign(dy - below)].map((x) => x || 0);
+    };
+    expect(place({})).toEqual([0, 0]);
+    expect(place({ vertical: "top" })).toEqual([0, -1]);
+    expect(place({ align: "right", vertical: "bottom" })).toEqual([1, 1]);
+    // A topic with two lines centers the shorter one.
+    const two = mapOf("Center\n  A\n    B", { structure: "right" });
+    const text = (more) =>
+      layoutOf(patch(two, [3], { text: "Long line\nb", ...more })).nodes.get(3)
+        .content.words.align;
+    expect([text({}), text({ align: "left" })]).toEqual(["center", "left"]);
+    valid(patch(map, [2], { align: "left", vertical: "bottom" }));
+    valid({ ...map, lined: true });
   });
   test("what is used again is the same as what is computed anew", () => {
     let seed = 5;

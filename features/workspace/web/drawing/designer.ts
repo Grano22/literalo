@@ -612,11 +612,13 @@ export class Designer implements OnInit, OnDestroy {
       ),
       filled: of("shape", "note", "pad", "card"),
       worded: of("shape", "text", "note", "pad", "icon", "image"),
+      boxed: pieces.every((x) => ["shape", "note", "pad"].includes(x.type)),
       letters: {
         font: find("font"),
         bold: find("bold"),
         italic: find("italic"),
         align: find("align"),
+        vertical: find("vertical"),
         size: find("size"),
         letterColor: find("letterColor"),
       } as Letters,

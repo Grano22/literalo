@@ -32,7 +32,7 @@ const levels = (
 ): Theme["levels"] => [
   { fill: "solid", shape: "round", size: 24, bold: true, ...center },
   { fill: "solid", shape: "round", size: 17, ...main },
-  { fill: "bare", shape: "line", size: 14, ...below },
+  { fill: "bare", shape: "none", size: 14, ...below },
 ];
 export const themes: Theme[] = [
   {
@@ -53,7 +53,7 @@ export const themes: Theme[] = [
     id: "harbor",
     color: "#12355b",
     branches: ["#1f5fbf", "#0f7f93", "#4a55b8", "#2b7a5f", "#5c6b7a"],
-    levels: levels({}, { fill: "tint" }, { fill: "bare", shape: "none" }),
+    levels: levels({}, { fill: "tint" }, {}),
     line: "round",
   },
   {
@@ -71,11 +71,7 @@ export const themes: Theme[] = [
     id: "orchard",
     color: "#2d5016",
     branches: ["#3f7d20", "#a8450f", "#8a6a00", "#8c2f39", "#1d7264"],
-    levels: levels(
-      { shape: "round" },
-      { fill: "outline", shape: "round" },
-      { fill: "bare", shape: "line" },
-    ),
+    levels: levels({ shape: "round" }, { fill: "outline", shape: "round" }, {}),
     line: "taper",
   },
   {
@@ -111,11 +107,7 @@ export const themes: Theme[] = [
     id: "graphite",
     color: "#22282b",
     branches: ["#4b565b"],
-    levels: levels(
-      { shape: "box" },
-      { fill: "outline", shape: "box" },
-      { fill: "bare", shape: "none" },
-    ),
+    levels: levels({ shape: "box" }, { fill: "outline", shape: "box" }, {}),
     line: "elbow",
   },
   {
@@ -151,7 +143,7 @@ export type Style = {
   px: number;
   py: number;
 };
-type Frame = Pick<MindData, "theme" | "font" | "compact">;
+type Frame = Pick<MindData, "theme" | "font" | "compact" | "lined">;
 /** Most topics look like many others, so they share one style. */
 const styles = new Map<string, Style>();
 export function styleOf(
@@ -161,7 +153,7 @@ export function styleOf(
   branch: string,
 ): Style {
   const { shape, fill, letterColor, size, bold, italic } = topic;
-  const key = `${mind.theme}|${mind.font}|${mind.compact}|${Math.min(level, 2)}|${branch}|${shape}|${fill}|${letterColor}|${size}|${bold}|${italic}`;
+  const key = `${mind.theme}|${mind.font}|${mind.compact}|${mind.lined}|${Math.min(level, 2)}|${branch}|${shape}|${fill}|${letterColor}|${size}|${bold}|${italic}`;
   let style = styles.get(key);
   if (!style) {
     if (styles.size > 5000) styles.clear();
@@ -185,7 +177,8 @@ function newStyle(
 ): Style {
   const theme = themeOf(mind.theme);
   const look = theme.levels[Math.min(level, 2)];
-  const shape = topic.shape ?? look.shape;
+  const shape =
+    topic.shape ?? (mind.lined && look.fill === "bare" ? "line" : look.shape);
   // The line below the words stands for a filled place.
   const open = shape === "none" || shape === "line";
   const fill =

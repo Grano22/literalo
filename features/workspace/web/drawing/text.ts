@@ -3,6 +3,7 @@ import { familyOf, system } from "./fonts";
 /** Breaks text into lines, the same way on the board and in saved files. */
 export const lineHeight = 1.25;
 export type Align = "left" | "center" | "right";
+export type Vertical = "top" | "middle" | "bottom";
 export type Face = { font?: string; bold?: boolean; italic?: boolean };
 /** The font as a canvas and CSS name it. */
 export const faceOf = ({ font, bold, italic }: Face, size: number) =>

@@ -19,12 +19,13 @@ import { Person } from "../../person";
 import { splitTags, Tags } from "../../tags";
 import { Workspace } from "../../workspace";
 import { addressOf } from "../address";
+import { AlignFields } from "../align";
 import { fonts } from "../fonts";
 import { IconPanel } from "../icon-panel";
 import { Icon, Swatches, type Swatch } from "../parts";
 import { Structures } from "./create";
 import { layoutOf } from "./layout";
-import { themes } from "./looks";
+import { themeOf, themes } from "./looks";
 import {
   lineNames,
   sampleOf,
@@ -51,7 +52,16 @@ export type Export = "xmind" | "md" | "opml" | "txt" | "copy";
 /** Everything about the selected map: the chosen topic, the look, the outline. */
 @Component({
   selector: "lit-mind-panel",
-  imports: [Icon, IconPanel, MindOutline, Person, Structures, Swatches, Tags],
+  imports: [
+    AlignFields,
+    Icon,
+    IconPanel,
+    MindOutline,
+    Person,
+    Structures,
+    Swatches,
+    Tags,
+  ],
   templateUrl: "./panel.html",
 })
 export class MindPanel {
@@ -89,7 +99,11 @@ export class MindPanel {
   shapes = topicShapes.map((id) => ({
     id,
     name: shapeNames[id],
-    d: id === "none" ? "" : outline(id, 32, 18),
+    // Without a frame a letter shows where the words are.
+    d:
+      { none: "M0 9H8M24 9H32", line: "M0 18H32" }[id as "none"]?.concat(
+        "M12 14L16 4L20 14M13.4 10.5H18.6",
+      ) ?? outline(id, 32, 18),
   }));
   lines = lineShapes.map((id) => ({ id, name: lineNames[id] }));
   themes = themes.map(({ id }) => ({ id, name: themeNames[id] }));
@@ -138,14 +152,26 @@ export class MindPanel {
       color: same("color"),
       letterColor: same("letterColor"),
       size: same("size"),
+      align: same("align"),
+      vertical: same("vertical"),
       structure: same("structure"),
     };
   });
-  /** How the first chosen topic looks now, with what its theme gives it. */
-  look = computed(() => {
+  private first = computed(() => {
     const { piece, chosen } = this.state();
-    return layoutOf(piece).nodes.get(chosen[0]?.id ?? 0)?.style;
+    return layoutOf(piece).nodes.get(chosen[0]?.id ?? 0);
   });
+  /** How the first chosen topic looks now, with what its theme gives it. */
+  look = computed(() => this.first()?.style);
+  /** Cells of a table are often higher than their words. */
+  roomy = computed(() => {
+    const node = this.first();
+    return !!node && node.height > node.content.height + 1;
+  });
+  /** Only topics without a fill can stand on their line. */
+  bare = computed(
+    () => themeOf(this.state().piece.theme).levels[2].fill === "bare",
+  );
   has(id: SymbolId) {
     const { chosen } = this.state();
     return chosen.length > 0 && chosen.every((x) => x.symbols?.includes(id));

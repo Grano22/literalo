@@ -315,11 +315,7 @@
                 stroke="currentColor"
                 stroke-width="1.6"
               >
-                @if (x.d) {
-                  <path [attr.d]="x.d" />
-                } @else {
-                  <path d="M6 9h20" stroke-dasharray="2 3" />
-                }
+                <path [attr.d]="x.d" />
               </svg>
             </button>
           }
@@ -377,6 +373,12 @@
             <lit-icon name="italic" />
           </button>
         </div>
+        <lit-align
+          [align]="common().align ?? 'center'"
+          [vertical]="common().vertical"
+          [boxed]="roomy()"
+          (change)="set($event)"
+        />
       </details>
       <details
         class="figure-group"
@@ -445,6 +447,31 @@
         </button>
       }
     </div>
+    @if (bare()) {
+      <div
+        class="choices"
+        role="group"
+        aria-label="Words of small topics"
+        i18n-aria-label
+      >
+        <button
+          type="button"
+          [attr.aria-pressed]="!map.lined"
+          (click)="run.style({ lined: undefined })"
+          i18n
+        >
+          Words between lines
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="!!map.lined"
+          (click)="run.style({ lined: true })"
+          i18n
+        >
+          Words on lines
+        </button>
+      </div>
+    }
     <label class="switch-line">
       <input
         type="checkbox"

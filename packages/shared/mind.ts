@@ -119,6 +119,9 @@ export const topicSchema = (href: z.ZodType<string>) =>
     size: z.number().min(6).max(200).optional(),
     bold: z.boolean().optional(),
     italic: z.literal(true).optional(),
+    /** Where the words are in a box that is larger. Usually in the middle. */
+    align: z.enum(["left", "center", "right"]).optional(),
+    vertical: z.enum(["top", "middle", "bottom"]).optional(),
     width: z.number().min(40).max(2000).optional(),
   });
 export type Topic = z.infer<ReturnType<typeof topicSchema>>;
@@ -155,6 +158,8 @@ export const mindFields = (href: z.ZodType<string>) => ({
   plain: z.literal(true).optional(),
   compact: z.literal(true).optional(),
   numbered: z.literal(true).optional(),
+  /** Bare topics stand on their line, instead of between two lines. */
+  lined: z.literal(true).optional(),
   font: z.string().max(40).optional(),
   /** Draws the map larger or smaller. */
   scale: z.number().min(0.1).max(10).optional(),

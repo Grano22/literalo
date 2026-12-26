@@ -1,13 +1,14 @@
 import { Component, input, output } from "@angular/core";
+import { AlignFields } from "./align";
 import type { Letters, Look } from "./editor";
 import { familyOf, fonts, loadFont } from "./fonts";
-import { Icon, Swatches, type IconName, type Swatch } from "./parts";
+import { Icon, Swatches, type Swatch } from "./parts";
 import type { Align } from "./text";
 
 /** Font, size, weight, alignment and color of text. */
 @Component({
   selector: "lit-letters",
-  imports: [Icon, Swatches],
+  imports: [AlignFields, Icon, Swatches],
   template: `
     <div class="font-list" role="group" aria-label="Font" i18n-aria-label>
       <button
@@ -75,20 +76,13 @@ import type { Align } from "./text";
       >
         <lit-icon name="italic" />
       </button>
-      <span class="board-line"></span>
-      @for (x of aligns; track x.value) {
-        <button
-          type="button"
-          class="icon-button"
-          [title]="x.name"
-          [attr.aria-label]="x.name"
-          [attr.aria-pressed]="(value().align ?? usual()) === x.value"
-          (click)="change.emit({ align: x.value })"
-        >
-          <lit-icon [name]="x.icon" />
-        </button>
-      }
     </div>
+    <lit-align
+      [align]="value().align ?? usual()"
+      [vertical]="value().vertical"
+      [boxed]="boxed()"
+      (change)="change.emit($event)"
+    />
     @if (colors(); as colors) {
       <lit-swatches
         name="Text color"
@@ -107,6 +101,8 @@ export class LetterFields {
   /** Notes find the size of their text by themselves. */
   auto = input(false);
   usual = input<Align>("center");
+  /** Text in a box can also be at its top or bottom. */
+  boxed = input(false);
   /** Offered where text has a color of its own. */
   colors = input<Swatch[]>();
   change = output<Look>();
@@ -117,15 +113,6 @@ export class LetterFields {
     { value: 20, name: $localize`Medium` },
     { value: 32, name: $localize`Large` },
     { value: 56, name: $localize`Huge` },
-  ];
-  aligns: { value: Align; name: string; icon: IconName }[] = [
-    { value: "left", name: $localize`Text to the left`, icon: "textLeft" },
-    {
-      value: "center",
-      name: $localize`Text in the middle`,
-      icon: "textMiddle",
-    },
-    { value: "right", name: $localize`Text to the right`, icon: "textRight" },
   ];
   constructor() {
     // Each name is shown in its own letters.

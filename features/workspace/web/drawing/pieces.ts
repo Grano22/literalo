@@ -58,12 +58,16 @@ export const isPicture = (piece: Piece): piece is Of<"icon"> | Of<"image"> =>
   piece.type === "icon" || piece.type === "image";
 /** How wide the text of a piece may get before it breaks. */
 export function spaceOf(piece: Boxed) {
-  if (piece.type === "note" || piece.type === "pad") return piece.width * 0.86;
+  if (piece.type === "note" || piece.type === "pad")
+    return piece.width * partOf(piece);
   if (piece.type === "icon") return Math.max(110, piece.width * 1.7);
   if (piece.type === "image") return Math.max(110, piece.width);
   if (piece.type !== "shape") return piece.width;
-  const part = room[figureOf(piece.figure)?.name ?? ""] ?? 0.88;
-  return Math.max(piece.width * part, 20);
+  return Math.max(piece.width * partOf(piece), 20);
+}
+function partOf(piece: Boxed) {
+  if (piece.type !== "shape") return 0.86;
+  return room[figureOf(piece.figure)?.name ?? ""] ?? 0.88;
 }
 /** The part of a stack that is glued. Here it is moved, not torn. */
 export const strip = 0.14;
@@ -79,9 +83,17 @@ export function lettersAt(piece: Lettered, geometry: Geometry) {
   const align: Align = piece.align ?? (text ? "left" : "center");
   const edge = text ? 0 : (width - spaceOf(piece)) / 2;
   const x = { left: edge, center: width / 2, right: width - edge }[align];
-  let middle = height / 2;
-  if (piece.type === "pad") middle += (height * strip) / 2;
-  if (isPicture(piece)) middle = height + 6 + highOf(geometry) / 2;
+  const high = highOf(geometry);
+  const top = piece.type === "pad" ? height * strip : 0;
+  // As far from the edge as at the sides. Text without that room stays central.
+  // The wider text may get in a diamond, the less high.
+  const part = partOf(piece);
+  const inset = (height - top) * (part < 0.6 ? part : 1 - part) * 0.5;
+  const free = Math.max(0, (height - top - high) / 2 - inset);
+  const way = "vertical" in piece ? piece.vertical : undefined;
+  const center = (height + top) / 2;
+  let middle = center + (way === "top" ? -free : way === "bottom" ? free : 0);
+  if (isPicture(piece)) middle = height + 6 + high / 2;
   const color =
     piece.type === "text"
       ? piece.color

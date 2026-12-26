@@ -45,3 +45,4 @@
 | [040 Mind maps](040-mind-maps.md) | Implemented |
 | [041 Speed of the board](041-speed.md) | Implemented |
 | [042 Boards for agents](042-boards-for-agents.md) | Implemented |
+| [043 Text and lines on the board](043-text-and-lines.md) | Implemented |
