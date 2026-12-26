@@ -76,6 +76,8 @@ The portfolio leads to the assets of the product: pictures, icons, fonts and doc
 
 In the Illustration Designer people draw freely, and a correction model in the browser turns drawings into the figures, letters and signs they enabled. Illustrations are saved as SVG assets and can be edited again.
 
+The Architecture section of the portfolio groups the diagrams that explain how the product is built: design, C4 model, behavior, data, infrastructure and other, including custom types. A diagram is an asset with a type. Pictures, PDF and text sources such as Mermaid or PlantUML are accepted.
+
 ### Features Portfolio
 
 Each feature has its own page with its current state, connected tickets and history. Editing a value corrects the current state. Recording a change sets a new state together with a git commit and a note, and adds a point to a timeline that shows when and how often the feature changed.

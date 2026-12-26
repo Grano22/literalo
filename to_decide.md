@@ -30,3 +30,5 @@
 - Lists return assets with a hash and empty content. Clients that save a whole record send both back unchanged.
 - Any signed-in person can make the server fetch a public HTTPS address on port 443. Installations that must not reach the internet need a setting to turn this off.
 - Illustrations keep their shapes as JSON in the `metadata` of the SVG file. Files that people downloaded stay editable only while this format is read.
+- The names of diagram types are stored with the assets and used by agents. Renaming one needs a migration.
+- An asset counts as an architecture diagram as soon as it has a diagram type.

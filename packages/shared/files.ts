@@ -28,7 +28,24 @@ const signatures: [AssetFormat, number, string][] = [
   ["font/otf", 0, "OTTO"],
   ["font/ttf", 0, "\0\x01\0\0"],
 ];
-const textNames = /\.(txt|md|csv)$/i;
+/** Diagrams are often kept as the text they are drawn from. */
+export const textEndings = [
+  "txt",
+  "md",
+  "csv",
+  "mmd",
+  "mermaid",
+  "puml",
+  "plantuml",
+  "dsl",
+  "drawio",
+  "excalidraw",
+];
+/** The ending of a text file, which tells what kind of source it is. */
+export function textEnding(name: string) {
+  const ending = name.split(".").pop()!.toLowerCase();
+  return textEndings.includes(ending) ? ending : undefined;
+}
 export const isArchive = (bytes: Uint8Array) =>
   bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4;
 
@@ -50,7 +67,7 @@ export function assetType(
   const prolog =
     /^\s*(<\?xml[^>]*>\s*)?((<!--[\s\S]*?-->|<!DOCTYPE svg[^>[]*(\[[^\]]*\])?>)\s*)*<svg[\s/>]/;
   if (prolog.test(text)) return "image/svg+xml";
-  return text.trim() && textNames.test(name) ? "text/plain" : undefined;
+  return text.trim() && textEnding(name) ? "text/plain" : undefined;
 }
 
 /** Suggestions. Any other license can be typed. */
@@ -76,3 +93,23 @@ export function licenseGap(
   if (!data.License) return "License";
   return /^CC BY/i.test(data.License) && !data.Author ? "Author" : "";
 }
+
+/** Diagrams that explain how a product is built, by what they show. */
+export const diagramGroups = {
+  Design: ["High-level design", "Low-level design"],
+  "C4 model": [
+    "C4 System landscape",
+    "C4 System context",
+    "C4 Container",
+    "C4 Component",
+    "C4 Code",
+    "C4 Dynamic",
+    "C4 Deployment",
+  ],
+  Behavior: ["Use case", "Sequence", "Activity", "State", "Business process"],
+  Data: ["Entity relationship", "Class", "Data flow"],
+  Infrastructure: ["Deployment", "Network", "Cloud infrastructure"],
+  Other: ["Threat model", "Mind map", "Custom"],
+} as const;
+export type DiagramType =
+  (typeof diagramGroups)[keyof typeof diagramGroups][number];

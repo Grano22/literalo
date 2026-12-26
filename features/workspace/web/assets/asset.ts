@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -15,12 +16,13 @@ import { Tags } from "../tags";
 import { Workspace } from "../workspace";
 import { Designer } from "../drawing/designer";
 import { License } from "./license";
+import { DiagramFields } from "./diagram";
 import { fileAddress, kindOfFile, Preview } from "./preview";
 
 /** One asset with its rights. Every value is edited in its place. */
 @Component({
   selector: "lit-asset",
-  imports: [Designer, Inline, License, NoticeBar, Preview, Tags],
+  imports: [DiagramFields, Designer, Inline, License, NoticeBar, Preview, Tags],
   templateUrl: "./asset.html",
 })
 export class AssetPage {
@@ -29,6 +31,33 @@ export class AssetPage {
   project = input.required<Item>();
   deleted = output<string>();
   drawing = signal(false);
+  /** The beginning of a text file, such as the source of a diagram. */
+  text = signal("");
+  constructor() {
+    effect(async () => {
+      const { file } = this.asset();
+      const address = fileAddress(this.asset());
+      if (file?.type !== "text/plain") return this.text.set("");
+      const response = await fetch(address).catch(() => null);
+      const text = response?.ok ? await response.text() : "";
+      if (address === fileAddress(this.asset()))
+        this.text.set(text.slice(0, 50_000));
+    });
+  }
+  setDiagram(data: Item["data"]) {
+    const pick = (from: Item["data"]) =>
+      ["Diagram type", "Custom type"].map((field) => from[field] ?? "");
+    return this.edits.edit(
+      label("Diagram type"),
+      (item) => pick(item.data),
+      (item, values) =>
+        ["Diagram type", "Custom type"].forEach((field, i) => {
+          if (values[i]) item.data[field] = values[i];
+          else delete item.data[field];
+        }),
+      pick(data),
+    );
+  }
   label = label;
   examples = examples;
   nameHint = nameHints.Asset;

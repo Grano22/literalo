@@ -1,4 +1,6 @@
 lit-library,
+lit-add-assets,
+lit-architecture,
 lit-asset {
   display: block;
 }
@@ -153,7 +155,7 @@ p.asset-gap {
 .hero-actions {
   margin-top: 14px;
 }
-lit-library .asset-add .form-input {
+lit-add-assets .form-input {
   display: block;
   width: 100%;
   max-width: none;
@@ -174,4 +176,59 @@ lit-library .asset-add .form-input {
 .asset-card strong {
   font-size: 16px;
   letter-spacing: normal;
+}
+.diagram-add {
+  margin-top: 14px;
+  border: 1px solid #cfe3da;
+  border-radius: 18px;
+  background: #f5faf8;
+  padding: 18px;
+}
+.diagram-add .asset-add {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  margin: 18px 0 0;
+  padding: 0;
+}
+lit-diagram-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+}
+lit-diagram-fields .form-input {
+  display: block;
+  width: 100%;
+  max-width: none;
+}
+lit-architecture h3 {
+  margin: 20px 0 0;
+}
+/* Small groups share a row, large ones take as many rows as they need. */
+.diagram-groups,
+.asset-grid.diagrams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.diagram-groups {
+  gap: 0 22px;
+}
+.asset-grid.diagrams {
+  margin-top: 10px;
+}
+.asset-grid.diagrams li {
+  width: 210px;
+  max-width: 100%;
+}
+.asset-text {
+  max-height: 62vh;
+  overflow: auto;
+  border-radius: 12px;
+  background: #f1f5f3;
+  font-size: 13px;
+  margin: 14px 0;
+  padding: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

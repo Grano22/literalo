@@ -159,6 +159,12 @@
       </label>
       @if (!asset()) {
         <lit-license [value]="license()" (changed)="license.set($event)" />
+        <lit-diagram-fields
+          [optional]="true"
+          [live]="true"
+          [data]="diagram()"
+          (changed)="diagram.set($event)"
+        />
       }
       <p role="alert">{{ problem() }}</p>
       <div class="asset-actions">

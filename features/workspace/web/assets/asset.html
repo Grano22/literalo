@@ -21,10 +21,14 @@
           [hint]="nameHint"
           [save]="edits.saveTitle"
         />
-        <lit-preview
-          [type]="item.file?.type ?? ''"
-          [address]="fileAddress(item)"
-        />
+        @if (text()) {
+          <pre class="asset-text" tabindex="0">{{ text() }}</pre>
+        } @else {
+          <lit-preview
+            [type]="item.file?.type ?? ''"
+            [address]="fileAddress(item)"
+          />
+        }
         <div class="asset-actions">
           <span>{{ kindOfFile(item.file?.type) }} · {{ item.file?.name }}</span>
           @if (item.data["Origin"] === "Illustration Designer") {
@@ -43,6 +47,11 @@
       </section>
       <section class="panel">
         <h2 i18n>About</h2>
+        <lit-diagram-fields
+          [optional]="true"
+          [data]="item.data"
+          (changed)="setDiagram($event)"
+        />
         <lit-inline
           [name]="label('Description')"
           [long]="true"

@@ -49,7 +49,8 @@ test("the content decides about the type", () => {
   expect(
     assetType("a.svg", text('<?xml version="1.0"?>\n<!-- x -->\n<svg/>')),
   ).toBe("image/svg+xml");
-  expect(assetType("notes.md", text("# Hello"))).toBe("text/plain");
+  for (const name of ["notes.md", "flow.mmd", "Shop.DSL", "a.drawio"])
+    expect(assetType(name, text("# Hello"))).toBe("text/plain");
   expect(assetType("page.svg", text("<html><svg/></html>"))).toBeUndefined();
   expect(assetType("run.exe", text("MZ"))).toBeUndefined();
   expect(assetType("a.txt", Uint8Array.of(65, 0, 66))).toBeUndefined();

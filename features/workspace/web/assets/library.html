@@ -1,147 +1,4 @@
-<section
-  class="panel asset-add"
-  [class.over]="over()"
-  (dragover)="$event.preventDefault(); over.set(true)"
-  (dragleave)="over.set(false)"
-  (drop)="drop($event)"
->
-  <h2 i18n>Add assets</h2>
-  <div class="asset-ways">
-    <div class="asset-way">
-      <h3 i18n>From this device</h3>
-      <p class="hint" i18n>
-        Drop pictures, SVG, PDF, fonts, text or a ZIP file here. Up to 2 MiB
-        each, 20 MiB for a ZIP file.
-      </p>
-      <input
-        hidden
-        #picker
-        type="file"
-        multiple
-        aria-label="Files"
-        i18n-aria-label
-        [accept]="accept"
-        (change)="choose(picker)"
-      />
-      <button
-        type="button"
-        class="primary"
-        [disabled]="staging.busy()"
-        (click)="picker.click()"
-        i18n
-      >
-        Choose files
-      </button>
-    </div>
-    <div class="asset-way">
-      <h3 i18n>Draw it yourself</h3>
-      <p class="hint" i18n>
-        Sketch freely. Your drawing can turn into clean figures and letters.
-      </p>
-      <button type="button" class="primary" (click)="draw.emit()" i18n>
-        Add illustration
-      </button>
-    </div>
-    <form class="asset-way" (submit)="fetch($event, address)">
-      <h3 i18n>From the web</h3>
-      <label
-        ><span i18n>Address of the file</span>
-        <input
-          #address
-          class="form-input"
-          type="url"
-          name="address"
-          autocomplete="off"
-          placeholder="https://"
-        />
-      </label>
-      <button [disabled]="staging.busy()" i18n>Fetch</button>
-    </form>
-  </div>
-  <p role="status">
-    @if (staging.busy()) {
-      <ng-container i18n>Working…</ng-container>
-    } @else {
-      {{ message() }}
-    }
-  </p>
-  <div role="alert">
-    @if (staging.problems().length) {
-      <ul class="asset-problems">
-        @for (problem of staging.problems(); track $index) {
-          <li>{{ problem }}</li>
-        }
-      </ul>
-    }
-  </div>
-  @if (staging.files().length) {
-    <form class="asset-staging" (submit)="save($event)">
-      <h3 i18n>Ready to add · {{ staging.files().length }}</h3>
-      <ul>
-        @for (file of staging.files(); track file.key) {
-          <li>
-            <lit-preview
-              [type]="file.type"
-              [address]="'data:' + file.type + ';base64,' + file.content"
-            />
-            <div>
-              <input
-                #title
-                class="form-input"
-                maxlength="200"
-                [attr.aria-label]="spoken.nameOf(file.name)"
-                [value]="file.title"
-                (input)="staging.rename(file.key, title.value)"
-              />
-              @if (file.problem) {
-                <span role="alert">{{ file.problem }}</span>
-              }
-            </div>
-            <small>{{ kindOfFile(file.type) }}</small>
-            <button
-              type="button"
-              [disabled]="staging.busy()"
-              [attr.aria-label]="spoken.remove(file.name)"
-              (click)="staging.drop(file.key)"
-            >
-              ×
-            </button>
-          </li>
-        }
-      </ul>
-      <fieldset class="asset-rights">
-        <legend i18n>Rights for all of them</legend>
-        <lit-license [value]="license()" (changed)="license.set($event)" />
-        <label
-          >{{ label("Author") }}
-          <input
-            #by
-            class="form-input"
-            name="author"
-            maxlength="500"
-            [value]="author()"
-            (input)="author.set(by.value)"
-          />
-        </label>
-        <label
-          >{{ label("Source") }}
-          <input
-            #from
-            class="form-input"
-            name="source"
-            maxlength="2000"
-            placeholder="https://"
-            [value]="source()"
-            (input)="source.set(from.value)"
-          />
-        </label>
-      </fieldset>
-      <button class="primary" [disabled]="staging.busy()" i18n>
-        Add to assets
-      </button>
-    </form>
-  }
-</section>
+<lit-add-assets [project]="project()" (draw)="draw.emit()" />
 @if (all().length) {
   <div class="tools">
     <input
@@ -176,7 +33,11 @@
           [address]="fileAddress(item)"
         />
         <strong>{{ item.title }}</strong>
-        <small>{{ kindOfFile(item.file?.type) }}</small>
+        <small>{{
+          item.data["Diagram type"]
+            ? diagramName(item.data)
+            : kindOfFile(item.file?.type)
+        }}</small>
         @if (gap(item); as missing) {
           <span class="asset-gap">
             @if (missing === "License") {

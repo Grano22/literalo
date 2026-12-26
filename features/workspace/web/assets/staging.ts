@@ -4,6 +4,7 @@ import {
   isArchive,
   maxArchiveSize,
   maxAssetSize,
+  textEnding,
   type AssetFormat,
   type Item,
   type origins,
@@ -159,7 +160,7 @@ export class Staging {
     if (!type)
       return this.report(
         name,
-        $localize`Not supported. Use a picture, SVG, PDF, font or text file.`,
+        $localize`Not supported. Use a picture, SVG, PDF, font, text or diagram source.`,
       );
     const title = name.replace(/\.[^.]*$/, "").slice(0, 200) || name;
     const content = await toBase64(bytes);
@@ -169,7 +170,10 @@ export class Staging {
         key: this.next++,
         title,
         // The ending follows the content, so downloads open correctly.
-        name: title + "." + (/\.(md|csv)$/i.exec(name)?.[1] ?? endings[type]),
+        name:
+          title +
+          "." +
+          (type === "text/plain" ? textEnding(name) : endings[type]),
         type,
         content,
         size: bytes.length,

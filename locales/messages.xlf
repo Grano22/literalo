@@ -363,7 +363,7 @@
       <notes>
         <note category="location">features/accounts/web/account.ts:43</note>
         <note category="location">features/workspace/web/app.html:60,64</note>
-        <note category="location">features/workspace/web/app.ts:363</note>
+        <note category="location">features/workspace/web/app.ts:370</note>
         <note category="location">features/workspace/web/settings.ts:52,56</note>
         <note category="location">features/workspace/web/settings.ts:60,64</note>
       </notes>
@@ -898,7 +898,7 @@
         <note category="location">features/mcp/web/accounts.ts:103,106</note>
         <note category="location">features/mcp/web/approval.ts:53,55</note>
         <note category="location">features/mcp/web/registration.ts:171,173</note>
-        <note category="location">features/workspace/web/app.html:535,538</note>
+        <note category="location">features/workspace/web/app.html:538,541</note>
         <note category="location">features/workspace/web/assets/asset.html:16,19</note>
         <note category="location">features/workspace/web/drawing/designer.html:150,153</note>
         <note category="location">features/workspace/web/features/feature.html:7,10</note>
@@ -1328,7 +1328,7 @@
     <unit id="2662644497259948010">
       <notes>
         <note category="location">features/mcp/web/grant.ts:16</note>
-        <note category="location">features/workspace/web/app.html:533,535</note>
+        <note category="location">features/workspace/web/app.html:536,538</note>
       </notes>
       <segment>
         <source>Comment</source>
@@ -1849,8 +1849,8 @@
     </unit>
     <unit id="2933395362711398504">
       <notes>
-        <note category="location">features/workspace/web/app.html:264,266</note>
-        <note category="location">features/workspace/web/assets/library.html:197,199</note>
+        <note category="location">features/workspace/web/app.html:267,269</note>
+        <note category="location">features/workspace/web/assets/library.html:58,60</note>
       </notes>
       <segment>
         <source>No matches</source>
@@ -1858,7 +1858,7 @@
     </unit>
     <unit id="8332724205774748155">
       <notes>
-        <note category="location">features/workspace/web/app.html:271,273</note>
+        <note category="location">features/workspace/web/app.html:274,276</note>
       </notes>
       <segment>
         <source>Try a different search.</source>
@@ -1866,7 +1866,7 @@
     </unit>
     <unit id="3614040068049800217">
       <notes>
-        <note category="location">features/workspace/web/app.html:274,277</note>
+        <note category="location">features/workspace/web/app.html:277,280</note>
       </notes>
       <segment>
         <source>Use the New button to add the first one.</source>
@@ -1874,7 +1874,7 @@
     </unit>
     <unit id="2684678123353249736">
       <notes>
-        <note category="location">features/workspace/web/app.html:278,282</note>
+        <note category="location">features/workspace/web/app.html:281,285</note>
       </notes>
       <segment>
         <source>Create a project to organize features, tickets and discussions.</source>
@@ -1882,10 +1882,10 @@
     </unit>
     <unit id="1506743949465247466">
       <notes>
-        <note category="location">features/workspace/web/app.html:329,331</note>
-        <note category="location">features/workspace/web/assets/asset.html:105,107</note>
+        <note category="location">features/workspace/web/app.html:332,334</note>
+        <note category="location">features/workspace/web/assets/asset.html:114,116</note>
         <note category="location">features/workspace/web/features/feature.html:388,390</note>
-        <note category="location">features/workspace/web/projects/portfolio.html:196,198</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:203,205</note>
         <note category="location">features/workspace/web/tickets/ticket.html:196,198</note>
       </notes>
       <segment>
@@ -1894,11 +1894,11 @@
     </unit>
     <unit id="2210560895720839215">
       <notes>
-        <note category="location">features/workspace/web/app.html:331,335</note>
-        <note category="location">features/workspace/web/assets/asset.html:107,111</note>
+        <note category="location">features/workspace/web/app.html:334,338</note>
+        <note category="location">features/workspace/web/assets/asset.html:116,120</note>
         <note category="location">features/workspace/web/features/feature.html:390,395</note>
-        <note category="location">features/workspace/web/labels.ts:170</note>
-        <note category="location">features/workspace/web/projects/portfolio.html:198,203</note>
+        <note category="location">features/workspace/web/labels.ts:200</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:205,210</note>
         <note category="location">features/workspace/web/tickets/ticket.html:198,203</note>
       </notes>
       <segment>
@@ -1907,7 +1907,7 @@
     </unit>
     <unit id="7101514678290864976">
       <notes>
-        <note category="location">features/workspace/web/app.html:343,346</note>
+        <note category="location">features/workspace/web/app.html:346,349</note>
         <note category="location">features/workspace/web/features/card.ts:110,116</note>
       </notes>
       <segment>
@@ -1916,7 +1916,7 @@
     </unit>
     <unit id="7585826646011739428">
       <notes>
-        <note category="location">features/workspace/web/app.html:346,349</note>
+        <note category="location">features/workspace/web/app.html:349,352</note>
       </notes>
       <segment>
         <source>Edit</source>
@@ -1924,7 +1924,7 @@
     </unit>
     <unit id="8040881171107393560">
       <notes>
-        <note category="location">features/workspace/web/app.html:367,370</note>
+        <note category="location">features/workspace/web/app.html:370,373</note>
         <note category="location">features/workspace/web/tickets/ticket.html:6,8</note>
       </notes>
       <segment>
@@ -1933,7 +1933,7 @@
     </unit>
     <unit id="2945242797988765297">
       <notes>
-        <note category="location">features/workspace/web/app.html:400,401</note>
+        <note category="location">features/workspace/web/app.html:403,404</note>
         <note category="location">features/workspace/web/tickets/ticket.html:13,14</note>
       </notes>
       <segment>
@@ -1942,7 +1942,7 @@
     </unit>
     <unit id="5490304467477973729">
       <notes>
-        <note category="location">features/workspace/web/app.html:404,406</note>
+        <note category="location">features/workspace/web/app.html:407,409</note>
       </notes>
       <segment>
         <source>Discussion · <ph id="0" equiv="INTERPOLATION" disp="{{ x.source.slice(0, 8) }}"/></source>
@@ -1950,10 +1950,10 @@
     </unit>
     <unit id="9131836378905533756">
       <notes>
-        <note category="location">features/workspace/web/app.html:445,447</note>
-        <note category="location">features/workspace/web/assets/asset.html:97,99</note>
+        <note category="location">features/workspace/web/app.html:448,450</note>
+        <note category="location">features/workspace/web/assets/asset.html:106,108</note>
         <note category="location">features/workspace/web/features/feature.html:380,382</note>
-        <note category="location">features/workspace/web/projects/portfolio.html:187,189</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:194,196</note>
         <note category="location">features/workspace/web/tickets/ticket.html:188,190</note>
       </notes>
       <segment>
@@ -1962,10 +1962,10 @@
     </unit>
     <unit id="7622755352545533392">
       <notes>
-        <note category="location">features/workspace/web/app.html:448,450</note>
-        <note category="location">features/workspace/web/assets/asset.html:100,102</note>
+        <note category="location">features/workspace/web/app.html:451,453</note>
+        <note category="location">features/workspace/web/assets/asset.html:109,111</note>
         <note category="location">features/workspace/web/features/feature.html:383,385</note>
-        <note category="location">features/workspace/web/projects/portfolio.html:190,192</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:197,199</note>
         <note category="location">features/workspace/web/tickets/ticket.html:191,193</note>
       </notes>
       <segment>
@@ -1974,8 +1974,8 @@
     </unit>
     <unit id="3111388915707252308">
       <notes>
-        <note category="location">features/workspace/web/app.html:458,459</note>
-        <note category="location">features/workspace/web/app.html:474,475</note>
+        <note category="location">features/workspace/web/app.html:461,462</note>
+        <note category="location">features/workspace/web/app.html:477,478</note>
         <note category="location">features/workspace/web/comments.ts:28,29</note>
       </notes>
       <segment>
@@ -1984,7 +1984,7 @@
     </unit>
     <unit id="3351896791448441357">
       <notes>
-        <note category="location">features/workspace/web/app.html:465,466</note>
+        <note category="location">features/workspace/web/app.html:468,469</note>
       </notes>
       <segment>
         <source>Thread · <ph id="0" equiv="INTERPOLATION" disp="{{ x.id.slice(0, 8) }}"/></source>
@@ -1992,7 +1992,7 @@
     </unit>
     <unit id="687548610091961489">
       <notes>
-        <note category="location">features/workspace/web/app.html:470,471</note>
+        <note category="location">features/workspace/web/app.html:473,474</note>
       </notes>
       <segment>
         <source>By <ph id="0" equiv="INTERPOLATION" disp="{{ c.createdBy.name }}"/></source>
@@ -2000,7 +2000,7 @@
     </unit>
     <unit id="226104558902258178">
       <notes>
-        <note category="location">features/workspace/web/app.html:483,485</note>
+        <note category="location">features/workspace/web/app.html:486,488</note>
       </notes>
       <segment>
         <source> Reply </source>
@@ -2008,7 +2008,7 @@
     </unit>
     <unit id="5201075779780004866">
       <notes>
-        <note category="location">features/workspace/web/app.html:486,491</note>
+        <note category="location">features/workspace/web/app.html:489,494</note>
       </notes>
       <segment>
         <source> Create ticket </source>
@@ -2016,7 +2016,7 @@
     </unit>
     <unit id="3931788493945433060">
       <notes>
-        <note category="location">features/workspace/web/app.html:520,523</note>
+        <note category="location">features/workspace/web/app.html:523,526</note>
       </notes>
       <segment>
         <source>Close editor</source>
@@ -2024,7 +2024,7 @@
     </unit>
     <unit id="7411898478420118404">
       <notes>
-        <note category="location">features/workspace/web/app.html:554,558</note>
+        <note category="location">features/workspace/web/app.html:557,561</note>
         <note category="location">features/workspace/web/inline.ts:150</note>
       </notes>
       <segment>
@@ -2033,7 +2033,7 @@
     </unit>
     <unit id="4104639574956709364">
       <notes>
-        <note category="location">features/workspace/web/app.html:576,577</note>
+        <note category="location">features/workspace/web/app.html:579,580</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="INTERPOLATION" disp="{{ label(f) }}"/> reference</source>
@@ -2041,7 +2041,7 @@
     </unit>
     <unit id="5896927379604759167">
       <notes>
-        <note category="location">features/workspace/web/app.html:618,620</note>
+        <note category="location">features/workspace/web/app.html:621,623</note>
       </notes>
       <segment>
         <source>Not connected</source>
@@ -2049,7 +2049,7 @@
     </unit>
     <unit id="7726080656019750876">
       <notes>
-        <note category="location">features/workspace/web/app.html:654,656</note>
+        <note category="location">features/workspace/web/app.html:657,659</note>
         <note category="location">features/workspace/web/inline.ts:29,31</note>
       </notes>
       <segment>
@@ -2058,7 +2058,7 @@
     </unit>
     <unit id="3829669008932370621">
       <notes>
-        <note category="location">features/workspace/web/app.html:695,696</note>
+        <note category="location">features/workspace/web/app.html:698,699</note>
       </notes>
       <segment>
         <source>Attachment</source>
@@ -2066,7 +2066,7 @@
     </unit>
     <unit id="1713821889994526528">
       <notes>
-        <note category="location">features/workspace/web/app.html:697,701</note>
+        <note category="location">features/workspace/web/app.html:700,704</note>
       </notes>
       <segment>
         <source>· 512 KiB maximum</source>
@@ -2074,7 +2074,7 @@
     </unit>
     <unit id="6716616240166963420">
       <notes>
-        <note category="location">features/workspace/web/app.html:712,713</note>
+        <note category="location">features/workspace/web/app.html:715,716</note>
       </notes>
       <segment>
         <source> Remove <ph id="0" equiv="INTERPOLATION" disp="{{ draft.file.name }}"/> </source>
@@ -2082,7 +2082,7 @@
     </unit>
     <unit id="1990981149551927999">
       <notes>
-        <note category="location">features/workspace/web/app.html:722,723</note>
+        <note category="location">features/workspace/web/app.html:725,726</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;required&quot; aria-hidden=&quot;true&quot;&gt;" dispEnd="&lt;/span&gt;">*</pc> Required</source>
@@ -2090,9 +2090,9 @@
     </unit>
     <unit id="2330577642930707695">
       <notes>
-        <note category="location">features/workspace/web/app.html:730,733</note>
+        <note category="location">features/workspace/web/app.html:733,736</note>
         <note category="location">features/workspace/web/features/feature.html:171,173</note>
-        <note category="location">features/workspace/web/projects/portfolio.html:81,84</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:88,91</note>
       </notes>
       <segment>
         <source> Cancel </source>
@@ -2100,7 +2100,7 @@
     </unit>
     <unit id="3620188369327429839">
       <notes>
-        <note category="location">features/workspace/web/app.html:742,747</note>
+        <note category="location">features/workspace/web/app.html:745,750</note>
       </notes>
       <segment>
         <source> Save </source>
@@ -2116,7 +2116,7 @@
     </unit>
     <unit id="3389529635026405321">
       <notes>
-        <note category="location">features/workspace/web/app.ts:290</note>
+        <note category="location">features/workspace/web/app.ts:296</note>
       </notes>
       <segment>
         <source>Saved <ph id="0" equiv="name" disp="title"/>.</source>
@@ -2124,8 +2124,8 @@
     </unit>
     <unit id="9134387174495422406">
       <notes>
-        <note category="location">features/workspace/web/app.ts:295</note>
-        <note category="location">features/workspace/web/app.ts:303</note>
+        <note category="location">features/workspace/web/app.ts:301</note>
+        <note category="location">features/workspace/web/app.ts:309</note>
       </notes>
       <segment>
         <source>Deleted <ph id="0" equiv="name" disp="title"/>.</source>
@@ -2133,7 +2133,7 @@
     </unit>
     <unit id="7303825663294748504">
       <notes>
-        <note category="location">features/workspace/web/app.ts:346</note>
+        <note category="location">features/workspace/web/app.ts:353</note>
       </notes>
       <segment>
         <source>This page does not exist anymore.</source>
@@ -2141,7 +2141,7 @@
     </unit>
     <unit id="1022242681247223092">
       <notes>
-        <note category="location">features/workspace/web/app.ts:373</note>
+        <note category="location">features/workspace/web/app.ts:380</note>
       </notes>
       <segment>
         <source>New illustration</source>
@@ -2149,7 +2149,7 @@
     </unit>
     <unit id="8308919135430289502">
       <notes>
-        <note category="location">features/workspace/web/app.ts:437</note>
+        <note category="location">features/workspace/web/app.ts:444</note>
         <note category="location">features/workspace/web/comments.ts:95</note>
       </notes>
       <segment>
@@ -2158,7 +2158,7 @@
     </unit>
     <unit id="8051430532003789547">
       <notes>
-        <note category="location">features/workspace/web/app.ts:446</note>
+        <note category="location">features/workspace/web/app.ts:453</note>
         <note category="location">features/workspace/web/comments.ts:109</note>
       </notes>
       <segment>
@@ -2167,7 +2167,7 @@
     </unit>
     <unit id="2770233382256801345">
       <notes>
-        <note category="location">features/workspace/web/app.ts:476</note>
+        <note category="location">features/workspace/web/app.ts:483</note>
         <note category="location">features/workspace/web/workspace.ts:127</note>
         <note category="location">features/workspace/web/workspace.ts:172</note>
         <note category="location">features/workspace/web/workspace.ts:191</note>
@@ -2178,7 +2178,7 @@
     </unit>
     <unit id="3704372710995456990">
       <notes>
-        <note category="location">features/workspace/web/app.ts:477</note>
+        <note category="location">features/workspace/web/app.ts:484</note>
       </notes>
       <segment>
         <source>Changed elsewhere. Reopen the latest version.</source>
@@ -2186,7 +2186,7 @@
     </unit>
     <unit id="125854956329443812">
       <notes>
-        <note category="location">features/workspace/web/app.ts:488</note>
+        <note category="location">features/workspace/web/app.ts:495</note>
         <note category="location">features/workspace/web/workspace.ts:149</note>
         <note category="location">features/workspace/web/workspace.ts:177</note>
         <note category="location">features/workspace/web/workspace.ts:198</note>
@@ -2197,103 +2197,15 @@
     </unit>
     <unit id="6850618975864013432">
       <notes>
-        <note category="location">features/workspace/web/app.ts:498</note>
+        <note category="location">features/workspace/web/app.ts:505</note>
       </notes>
       <segment>
         <source>Moved <ph id="0" equiv="title" disp="x.title"/> to <ph id="1" equiv="status" disp="label(status)"/></source>
       </segment>
     </unit>
-    <unit id="1129104670463941490">
-      <notes>
-        <note category="location">features/workspace/web/assets/asset.html:32,36</note>
-      </notes>
-      <segment>
-        <source> Edit drawing </source>
-      </segment>
-    </unit>
-    <unit id="2256581797902573217">
-      <notes>
-        <note category="location">features/workspace/web/assets/asset.html:40,44</note>
-      </notes>
-      <segment>
-        <source> Download </source>
-      </segment>
-    </unit>
-    <unit id="1726363342938046830">
-      <notes>
-        <note category="location">features/workspace/web/assets/asset.html:45,48</note>
-      </notes>
-      <segment>
-        <source>About</source>
-      </segment>
-    </unit>
-    <unit id="5956916174145614969">
-      <notes>
-        <note category="location">features/workspace/web/assets/asset.html:59,61</note>
-      </notes>
-      <segment>
-        <source>Asset details</source>
-      </segment>
-    </unit>
-    <unit id="7773254636625730688">
-      <notes>
-        <note category="location">features/workspace/web/assets/asset.html:61,64</note>
-      </notes>
-      <segment>
-        <source>Rights</source>
-      </segment>
-    </unit>
-    <unit id="6900835490168366919">
-      <notes>
-        <note category="location">features/workspace/web/assets/asset.html:66,70</note>
-      </notes>
-      <segment>
-        <source>! License missing. Check it before you use this asset.</source>
-      </segment>
-    </unit>
-    <unit id="1287899896998690709">
-      <notes>
-        <note category="location">features/workspace/web/assets/asset.html:71,76</note>
-      </notes>
-      <segment>
-        <source>! This license asks you to name the author.</source>
-      </segment>
-    </unit>
-    <unit id="2476759347815593255">
-      <notes>
-        <note category="location">features/workspace/web/assets/asset.html:116,118</note>
-      </notes>
-      <segment>
-        <source>Delete this asset? This cannot be undone.</source>
-      </segment>
-    </unit>
-    <unit id="450473439186395141">
-      <notes>
-        <note category="location">features/workspace/web/assets/asset.html:119,122</note>
-      </notes>
-      <segment>
-        <source> Keep </source>
-      </segment>
-    </unit>
-    <unit id="2550994881903170709">
-      <notes>
-        <note category="location">features/workspace/web/assets/asset.html:128,132</note>
-      </notes>
-      <segment>
-        <source> Delete asset </source>
-      </segment>
-    </unit>
-    <unit id="7214723752028801322">
-      <notes>
-        <note category="location">features/workspace/web/assets/asset.html:138,143</note>
-      </notes>
-      <segment>
-        <source> Delete asset… </source>
-      </segment>
-    </unit>
     <unit id="5381041854215535433">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:8,11</note>
+        <note category="location">features/workspace/web/assets/add.html:8,11</note>
       </notes>
       <segment>
         <source>Add assets</source>
@@ -2301,23 +2213,23 @@
     </unit>
     <unit id="2949474301342306924">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:11,13</note>
+        <note category="location">features/workspace/web/assets/add.html:11,13</note>
       </notes>
       <segment>
         <source>From this device</source>
       </segment>
     </unit>
-    <unit id="145444371833151567">
+    <unit id="2548803077145147138">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:13,19</note>
+        <note category="location">features/workspace/web/assets/add.html:13,19</note>
       </notes>
       <segment>
-        <source> Drop pictures, SVG, PDF, fonts, text or a ZIP file here. Up to 2 MiB each, 20 MiB for a ZIP file. </source>
+        <source> Drop pictures, SVG, PDF, fonts, text, diagram sources or a ZIP file here. Up to 2 MiB each, 20 MiB for a ZIP file. </source>
       </segment>
     </unit>
     <unit id="4116911651502837995">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:22,24</note>
+        <note category="location">features/workspace/web/assets/add.html:22,24</note>
       </notes>
       <segment>
         <source>Files</source>
@@ -2325,7 +2237,7 @@
     </unit>
     <unit id="5973718738996433339">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:33,37</note>
+        <note category="location">features/workspace/web/assets/add.html:33,37</note>
       </notes>
       <segment>
         <source> Choose files </source>
@@ -2333,7 +2245,7 @@
     </unit>
     <unit id="8150660682445983296">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:37,39</note>
+        <note category="location">features/workspace/web/assets/add.html:37,39</note>
       </notes>
       <segment>
         <source>Draw it yourself</source>
@@ -2341,7 +2253,7 @@
     </unit>
     <unit id="7289424444744734162">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:39,41</note>
+        <note category="location">features/workspace/web/assets/add.html:39,41</note>
       </notes>
       <segment>
         <source> Sketch freely. Your drawing can turn into clean figures and letters. </source>
@@ -2349,7 +2261,7 @@
     </unit>
     <unit id="283064955498838552">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:42,45</note>
+        <note category="location">features/workspace/web/assets/add.html:42,45</note>
       </notes>
       <segment>
         <source> Add illustration </source>
@@ -2357,7 +2269,7 @@
     </unit>
     <unit id="7110571626549112030">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:46,49</note>
+        <note category="location">features/workspace/web/assets/add.html:46,49</note>
       </notes>
       <segment>
         <source>From the web</source>
@@ -2365,7 +2277,7 @@
     </unit>
     <unit id="3980774386993615206">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:48,52</note>
+        <note category="location">features/workspace/web/assets/add.html:48,52</note>
       </notes>
       <segment>
         <source>Address of the file</source>
@@ -2373,7 +2285,7 @@
     </unit>
     <unit id="1828289069499836477">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:58,62</note>
+        <note category="location">features/workspace/web/assets/add.html:58,62</note>
       </notes>
       <segment>
         <source>Fetch</source>
@@ -2381,7 +2293,7 @@
     </unit>
     <unit id="1188193109474903303">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:63,68</note>
+        <note category="location">features/workspace/web/assets/add.html:63,68</note>
       </notes>
       <segment>
         <source>Working…</source>
@@ -2389,7 +2301,7 @@
     </unit>
     <unit id="5283452056968140776">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:79,81</note>
+        <note category="location">features/workspace/web/assets/add.html:79,81</note>
       </notes>
       <segment>
         <source>Ready to add · <ph id="0" equiv="INTERPOLATION" disp="{{ staging.files().length }}"/></source>
@@ -2397,7 +2309,7 @@
     </unit>
     <unit id="4158206425492059509">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:113,114</note>
+        <note category="location">features/workspace/web/assets/add.html:113,114</note>
       </notes>
       <segment>
         <source>Rights for all of them</source>
@@ -2405,15 +2317,127 @@
     </unit>
     <unit id="1954496281298133053">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:140,146</note>
+        <note category="location">features/workspace/web/assets/add.html:140,145</note>
       </notes>
       <segment>
         <source> Add to assets </source>
       </segment>
     </unit>
+    <unit id="5225691306889915464">
+      <notes>
+        <note category="location">features/workspace/web/assets/add.ts:62</note>
+      </notes>
+      <segment>
+        <source>Added to assets: <ph id="0" equiv="count" disp="saved"/></source>
+      </segment>
+    </unit>
+    <unit id="1129104670463941490">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:36,40</note>
+      </notes>
+      <segment>
+        <source> Edit drawing </source>
+      </segment>
+    </unit>
+    <unit id="2256581797902573217">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:44,48</note>
+      </notes>
+      <segment>
+        <source> Download </source>
+      </segment>
+    </unit>
+    <unit id="1726363342938046830">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:49,52</note>
+      </notes>
+      <segment>
+        <source>About</source>
+      </segment>
+    </unit>
+    <unit id="5956916174145614969">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:68,70</note>
+      </notes>
+      <segment>
+        <source>Asset details</source>
+      </segment>
+    </unit>
+    <unit id="7773254636625730688">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:70,73</note>
+      </notes>
+      <segment>
+        <source>Rights</source>
+      </segment>
+    </unit>
+    <unit id="6900835490168366919">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:75,79</note>
+      </notes>
+      <segment>
+        <source>! License missing. Check it before you use this asset.</source>
+      </segment>
+    </unit>
+    <unit id="1287899896998690709">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:80,85</note>
+      </notes>
+      <segment>
+        <source>! This license asks you to name the author.</source>
+      </segment>
+    </unit>
+    <unit id="2476759347815593255">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:125,127</note>
+      </notes>
+      <segment>
+        <source>Delete this asset? This cannot be undone.</source>
+      </segment>
+    </unit>
+    <unit id="450473439186395141">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:128,131</note>
+      </notes>
+      <segment>
+        <source> Keep </source>
+      </segment>
+    </unit>
+    <unit id="2550994881903170709">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:137,141</note>
+      </notes>
+      <segment>
+        <source> Delete asset </source>
+      </segment>
+    </unit>
+    <unit id="7214723752028801322">
+      <notes>
+        <note category="location">features/workspace/web/assets/asset.html:147,152</note>
+      </notes>
+      <segment>
+        <source> Delete asset… </source>
+      </segment>
+    </unit>
+    <unit id="8878233092640019235">
+      <notes>
+        <note category="location">features/workspace/web/assets/diagram.ts:23,26</note>
+      </notes>
+      <segment>
+        <source> Not a diagram </source>
+      </segment>
+    </unit>
+    <unit id="219830653587576376">
+      <notes>
+        <note category="location">features/workspace/web/assets/diagram.ts:47,49</note>
+      </notes>
+      <segment>
+        <source>e.g. Event storming</source>
+      </segment>
+    </unit>
     <unit id="463780011423432343">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:151,154</note>
+        <note category="location">features/workspace/web/assets/library.html:8,11</note>
       </notes>
       <segment>
         <source>Search assets</source>
@@ -2421,7 +2445,7 @@
     </unit>
     <unit id="36693503864247562">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:154,156</note>
+        <note category="location">features/workspace/web/assets/library.html:11,13</note>
       </notes>
       <segment>
         <source>Search…</source>
@@ -2429,7 +2453,7 @@
     </unit>
     <unit id="4910891903772939794">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:165,167</note>
+        <note category="location">features/workspace/web/assets/library.html:22,24</note>
       </notes>
       <segment>
         <source> Rights incomplete · <ph id="0" equiv="INTERPOLATION" disp="{{ gaps() }}"/> </source>
@@ -2437,7 +2461,7 @@
     </unit>
     <unit id="2455862694750434552">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:183,185</note>
+        <note category="location">features/workspace/web/assets/library.html:44,46</note>
       </notes>
       <segment>
         <source>! License missing</source>
@@ -2445,7 +2469,7 @@
     </unit>
     <unit id="1764873673118303145">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:185,189</note>
+        <note category="location">features/workspace/web/assets/library.html:46,50</note>
       </notes>
       <segment>
         <source>! Author missing</source>
@@ -2453,19 +2477,11 @@
     </unit>
     <unit id="1114327182655154487">
       <notes>
-        <note category="location">features/workspace/web/assets/library.html:199,205</note>
-        <note category="location">features/workspace/web/labels.ts:143</note>
+        <note category="location">features/workspace/web/assets/library.html:60,66</note>
+        <note category="location">features/workspace/web/labels.ts:173</note>
       </notes>
       <segment>
         <source>No assets yet</source>
-      </segment>
-    </unit>
-    <unit id="5225691306889915464">
-      <notes>
-        <note category="location">features/workspace/web/assets/library.ts:88</note>
-      </notes>
-      <segment>
-        <source>Added to assets: <ph id="0" equiv="count" disp="saved"/></source>
       </segment>
     </unit>
     <unit id="6733012901462867073">
@@ -2519,7 +2535,7 @@
     <unit id="6162693758764653365">
       <notes>
         <note category="location">features/workspace/web/assets/preview.ts:16</note>
-        <note category="location">features/workspace/web/drawing/designer.ts:80</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:84</note>
       </notes>
       <segment>
         <source>Text</source>
@@ -2527,7 +2543,7 @@
     </unit>
     <unit id="7621889353901063120">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:40</note>
+        <note category="location">features/workspace/web/assets/staging.ts:41</note>
       </notes>
       <segment>
         <source>Enter a full address that starts with https://</source>
@@ -2535,7 +2551,7 @@
     </unit>
     <unit id="1560674203930323606">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:41</note>
+        <note category="location">features/workspace/web/assets/staging.ts:42</note>
       </notes>
       <segment>
         <source>This address is not on the public internet, so it cannot be fetched.</source>
@@ -2543,7 +2559,7 @@
     </unit>
     <unit id="4969072299072097963">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:42</note>
+        <note category="location">features/workspace/web/assets/staging.ts:43</note>
       </notes>
       <segment>
         <source>There is no file at this address.</source>
@@ -2551,7 +2567,7 @@
     </unit>
     <unit id="5381211983052162376">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:43</note>
+        <note category="location">features/workspace/web/assets/staging.ts:44</note>
       </notes>
       <segment>
         <source>The file is larger than 2 MiB, or 20 MiB for a ZIP file.</source>
@@ -2559,7 +2575,7 @@
     </unit>
     <unit id="5044414384900612118">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:44</note>
+        <note category="location">features/workspace/web/assets/staging.ts:45</note>
       </notes>
       <segment>
         <source>This address leads to a web page. Copy the address of the file itself.</source>
@@ -2567,7 +2583,7 @@
     </unit>
     <unit id="8734464704270078626">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:45</note>
+        <note category="location">features/workspace/web/assets/staging.ts:46</note>
       </notes>
       <segment>
         <source>The file could not be fetched. Check the address, or download it and upload it here.</source>
@@ -2575,7 +2591,7 @@
     </unit>
     <unit id="6236480912274799692">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:90</note>
+        <note category="location">features/workspace/web/assets/staging.ts:91</note>
       </notes>
       <segment>
         <source>Too many downloads. Try again in a moment.</source>
@@ -2583,7 +2599,7 @@
     </unit>
     <unit id="2591541403678935050">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:136</note>
+        <note category="location">features/workspace/web/assets/staging.ts:137</note>
       </notes>
       <segment>
         <source>Encrypted, damaged or larger than 2 MiB.</source>
@@ -2591,7 +2607,7 @@
     </unit>
     <unit id="5646761888069790833">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:141</note>
+        <note category="location">features/workspace/web/assets/staging.ts:142</note>
       </notes>
       <segment>
         <source>Only the first 100 files were read. Left out: <ph id="0" equiv="count" disp="left"/>.</source>
@@ -2599,7 +2615,7 @@
     </unit>
     <unit id="3815127318911513837">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:144</note>
+        <note category="location">features/workspace/web/assets/staging.ts:145</note>
       </notes>
       <segment>
         <source>This archive holds no files.</source>
@@ -2607,7 +2623,7 @@
     </unit>
     <unit id="9203704225781903088">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:146</note>
+        <note category="location">features/workspace/web/assets/staging.ts:147</note>
       </notes>
       <segment>
         <source>This archive is damaged.</source>
@@ -2615,18 +2631,18 @@
     </unit>
     <unit id="2187705464527657002">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:156</note>
+        <note category="location">features/workspace/web/assets/staging.ts:157</note>
       </notes>
       <segment>
         <source>This file is empty.</source>
       </segment>
     </unit>
-    <unit id="8990045289511434691">
+    <unit id="615094336488322462">
       <notes>
-        <note category="location">features/workspace/web/assets/staging.ts:162</note>
+        <note category="location">features/workspace/web/assets/staging.ts:163</note>
       </notes>
       <segment>
-        <source>Not supported. Use a picture, SVG, PDF, font or text file.</source>
+        <source>Not supported. Use a picture, SVG, PDF, font, text or diagram source.</source>
       </segment>
     </unit>
     <unit id="7172610509240246759">
@@ -2729,7 +2745,7 @@
       <notes>
         <note category="location">features/workspace/web/drawing/designer.html:56,59</note>
         <note category="location">features/workspace/web/drawing/designer.html:60,61</note>
-        <note category="location">features/workspace/web/labels.ts:94</note>
+        <note category="location">features/workspace/web/labels.ts:124</note>
       </notes>
       <segment>
         <source>Line</source>
@@ -2794,7 +2810,7 @@
     </unit>
     <unit id="3746322200913292269">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:166,170</note>
+        <note category="location">features/workspace/web/drawing/designer.html:172,176</note>
       </notes>
       <segment>
         <source> Save illustration </source>
@@ -2802,7 +2818,7 @@
     </unit>
     <unit id="7841060709275086907">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:175,177</note>
+        <note category="location">features/workspace/web/drawing/designer.html:181,183</note>
       </notes>
       <segment>
         <source> Discard my changes </source>
@@ -2810,7 +2826,7 @@
     </unit>
     <unit id="3827311198864019793">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:178,181</note>
+        <note category="location">features/workspace/web/drawing/designer.html:184,187</note>
       </notes>
       <segment>
         <source> Keep drawing </source>
@@ -2818,7 +2834,7 @@
     </unit>
     <unit id="3823219296477075982">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:181,186</note>
+        <note category="location">features/workspace/web/drawing/designer.html:187,192</note>
       </notes>
       <segment>
         <source>Discard</source>
@@ -2826,7 +2842,7 @@
     </unit>
     <unit id="4058267416748106533">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:186,189</note>
+        <note category="location">features/workspace/web/drawing/designer.html:192,195</note>
       </notes>
       <segment>
         <source>Correction</source>
@@ -2834,7 +2850,7 @@
     </unit>
     <unit id="3206956645108472110">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:194,197</note>
+        <note category="location">features/workspace/web/drawing/designer.html:200,203</note>
       </notes>
       <segment>
         <source>Turn free drawings into figures</source>
@@ -2842,7 +2858,7 @@
     </unit>
     <unit id="8404096032010144307">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:197,201</note>
+        <note category="location">features/workspace/web/drawing/designer.html:203,207</note>
       </notes>
       <segment>
         <source> Pause after drawing, and it becomes the most similar enabled figure. This happens in your browser. </source>
@@ -2850,7 +2866,7 @@
     </unit>
     <unit id="1661612559021322001">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:212,214</note>
+        <note category="location">features/workspace/web/drawing/designer.html:218,220</note>
       </notes>
       <segment>
         <source>Enable all</source>
@@ -2858,7 +2874,7 @@
     </unit>
     <unit id="2909037596873741867">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:214,217</note>
+        <note category="location">features/workspace/web/drawing/designer.html:220,223</note>
       </notes>
       <segment>
         <source>Disable all</source>
@@ -2866,7 +2882,7 @@
     </unit>
     <unit id="6791799558565094045">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:246,248</note>
+        <note category="location">features/workspace/web/drawing/designer.html:252,254</note>
       </notes>
       <segment>
         <source>Insert a figure</source>
@@ -2874,7 +2890,7 @@
     </unit>
     <unit id="4608556088906589158">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:248,250</note>
+        <note category="location">features/workspace/web/drawing/designer.html:254,256</note>
       </notes>
       <segment>
         <source>Figure</source>
@@ -2882,7 +2898,7 @@
     </unit>
     <unit id="7425194085182355668">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.html:259,265</note>
+        <note category="location">features/workspace/web/drawing/designer.html:265,271</note>
       </notes>
       <segment>
         <source> Insert </source>
@@ -2890,7 +2906,7 @@
     </unit>
     <unit id="4547808938813895333">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:72</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:76</note>
       </notes>
       <segment>
         <source>Pen</source>
@@ -2898,7 +2914,7 @@
     </unit>
     <unit id="3797570084942068182">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:77</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:81</note>
       </notes>
       <segment>
         <source>Select</source>
@@ -2906,7 +2922,7 @@
     </unit>
     <unit id="8027390660031780542">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:83</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:87</note>
       </notes>
       <segment>
         <source>Eraser</source>
@@ -2914,7 +2930,7 @@
     </unit>
     <unit id="6644660971529753904">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:88</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:92</note>
       </notes>
       <segment>
         <source>Thin</source>
@@ -2922,7 +2938,7 @@
     </unit>
     <unit id="5982496808088686844">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:89</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:93</note>
       </notes>
       <segment>
         <source>Medium</source>
@@ -2930,7 +2946,7 @@
     </unit>
     <unit id="4069512868341713557">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:90</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:94</note>
       </notes>
       <segment>
         <source>Thick</source>
@@ -2938,7 +2954,7 @@
     </unit>
     <unit id="9096098854200795278">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:91</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:95</note>
       </notes>
       <segment>
         <source>Marker</source>
@@ -2946,7 +2962,7 @@
     </unit>
     <unit id="4165850386196559100">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:94</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:98</note>
       </notes>
       <segment>
         <source>Empty</source>
@@ -2954,7 +2970,7 @@
     </unit>
     <unit id="413116577994876478">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:95</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:99</note>
       </notes>
       <segment>
         <source>Light</source>
@@ -2962,7 +2978,7 @@
     </unit>
     <unit id="592980626739521579">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:96</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:100</note>
       </notes>
       <segment>
         <source>Solid</source>
@@ -2970,7 +2986,7 @@
     </unit>
     <unit id="1008223978609724497">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:99</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:103</note>
       </notes>
       <segment>
         <source>Ink</source>
@@ -2978,7 +2994,7 @@
     </unit>
     <unit id="119581980963263815">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:100</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:104</note>
       </notes>
       <segment>
         <source>Green</source>
@@ -2986,7 +3002,7 @@
     </unit>
     <unit id="4082253113407591781">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:101</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:105</note>
       </notes>
       <segment>
         <source>Blue</source>
@@ -2994,7 +3010,7 @@
     </unit>
     <unit id="2959209095246465690">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:102</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:106</note>
       </notes>
       <segment>
         <source>Purple</source>
@@ -3002,7 +3018,7 @@
     </unit>
     <unit id="4046446611860328467">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:103</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:107</note>
       </notes>
       <segment>
         <source>Red</source>
@@ -3010,7 +3026,7 @@
     </unit>
     <unit id="8598918991528773310">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:104</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:108</note>
       </notes>
       <segment>
         <source>Orange</source>
@@ -3018,7 +3034,7 @@
     </unit>
     <unit id="3891478385025215430">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:105</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:109</note>
       </notes>
       <segment>
         <source>Yellow</source>
@@ -3026,7 +3042,7 @@
     </unit>
     <unit id="6964947794112000630">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:144</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:148</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="shape" disp="this.nameOf(shape)"/> · <ph id="1" equiv="place" disp="place"/> of <ph id="2" equiv="count" disp="this.scene.size"/></source>
@@ -3034,7 +3050,7 @@
     </unit>
     <unit id="8910372797666098646">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:217</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:221</note>
       </notes>
       <segment>
         <source>This picture cannot be edited here. Only illustrations drawn in Literalo can.</source>
@@ -3042,7 +3058,7 @@
     </unit>
     <unit id="1578050973236275863">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:227</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:231</note>
       </notes>
       <segment>
         <source>Your unsaved drawing is back.</source>
@@ -3050,7 +3066,7 @@
     </unit>
     <unit id="8788374723057204467">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:423</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:427</note>
       </notes>
       <segment>
         <source>Added <ph id="0" equiv="figure" disp="label(figure.name)"/></source>
@@ -3058,7 +3074,7 @@
     </unit>
     <unit id="4330804084987783502">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:428</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:432</note>
       </notes>
       <segment>
         <source>Type the text first, then choose its place.</source>
@@ -3066,7 +3082,7 @@
     </unit>
     <unit id="7781383764714543044">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:453</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:457</note>
       </notes>
       <segment>
         <source>Free drawing</source>
@@ -3074,7 +3090,7 @@
     </unit>
     <unit id="8652128399492854188">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:528</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:532</note>
       </notes>
       <segment>
         <source>Draw something first.</source>
@@ -3082,7 +3098,7 @@
     </unit>
     <unit id="139637458568033716">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:529</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:533</note>
       </notes>
       <segment>
         <source>Enter a name to save the illustration.</source>
@@ -3090,7 +3106,7 @@
     </unit>
     <unit id="1076533058300327004">
       <notes>
-        <note category="location">features/workspace/web/drawing/designer.ts:536</note>
+        <note category="location">features/workspace/web/drawing/designer.ts:540</note>
       </notes>
       <segment>
         <source>This illustration is larger than 2 MiB. Remove some free drawings.</source>
@@ -3348,7 +3364,7 @@
     <unit id="186236568870281953">
       <notes>
         <note category="location">features/workspace/web/features/feature.html:78,80</note>
-        <note category="location">features/workspace/web/projects/portfolio.html:185,187</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:192,194</note>
       </notes>
       <segment>
         <source>History</source>
@@ -3501,7 +3517,7 @@
     <unit id="8265500184685762525">
       <notes>
         <note category="location">features/workspace/web/features/feature.html:298,299</note>
-        <note category="location">features/workspace/web/labels.ts:133</note>
+        <note category="location">features/workspace/web/labels.ts:163</note>
       </notes>
       <segment>
         <source>Tickets</source>
@@ -3542,7 +3558,7 @@
     <unit id="5028777105388019087">
       <notes>
         <note category="location">features/workspace/web/features/feature.html:371,374</note>
-        <note category="location">features/workspace/web/projects/portfolio.html:148,151</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:155,158</note>
         <note category="location">features/workspace/web/tickets/ticket.html:141,144</note>
       </notes>
       <segment>
@@ -4260,9 +4276,249 @@
         <source>A/B Tests</source>
       </segment>
     </unit>
-    <unit id="4240195963053262094">
+    <unit id="3263608949142221028">
       <notes>
         <note category="location">features/workspace/web/labels.ts:89</note>
+      </notes>
+      <segment>
+        <source>Diagram type</source>
+      </segment>
+    </unit>
+    <unit id="4223535541706655481">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:90</note>
+      </notes>
+      <segment>
+        <source>Custom type</source>
+      </segment>
+    </unit>
+    <unit id="8198980433602946702">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:91</note>
+      </notes>
+      <segment>
+        <source>Design</source>
+      </segment>
+    </unit>
+    <unit id="8030002659565649716">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:92</note>
+      </notes>
+      <segment>
+        <source>C4 model</source>
+      </segment>
+    </unit>
+    <unit id="7779249123661446825">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:93</note>
+      </notes>
+      <segment>
+        <source>Behavior</source>
+      </segment>
+    </unit>
+    <unit id="146442697456175258">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:94</note>
+      </notes>
+      <segment>
+        <source>Data</source>
+      </segment>
+    </unit>
+    <unit id="90433177576545996">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:95</note>
+      </notes>
+      <segment>
+        <source>Infrastructure</source>
+      </segment>
+    </unit>
+    <unit id="8693603235657020323">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:96</note>
+      </notes>
+      <segment>
+        <source>Other</source>
+      </segment>
+    </unit>
+    <unit id="5363633934059392913">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:97</note>
+      </notes>
+      <segment>
+        <source>High-level design</source>
+      </segment>
+    </unit>
+    <unit id="4933954188229760425">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:98</note>
+      </notes>
+      <segment>
+        <source>Low-level design</source>
+      </segment>
+    </unit>
+    <unit id="3866784794881572319">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:99</note>
+      </notes>
+      <segment>
+        <source>C4 System landscape</source>
+      </segment>
+    </unit>
+    <unit id="6198159685177662704">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:100</note>
+      </notes>
+      <segment>
+        <source>C4 System context</source>
+      </segment>
+    </unit>
+    <unit id="1577708996041618738">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:101</note>
+      </notes>
+      <segment>
+        <source>C4 Container</source>
+      </segment>
+    </unit>
+    <unit id="2066399561070300349">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:102</note>
+      </notes>
+      <segment>
+        <source>C4 Component</source>
+      </segment>
+    </unit>
+    <unit id="6241425097352661005">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:103</note>
+      </notes>
+      <segment>
+        <source>C4 Code</source>
+      </segment>
+    </unit>
+    <unit id="7859075644306813019">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:104</note>
+      </notes>
+      <segment>
+        <source>C4 Dynamic</source>
+      </segment>
+    </unit>
+    <unit id="8084892175476286985">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:105</note>
+      </notes>
+      <segment>
+        <source>C4 Deployment</source>
+      </segment>
+    </unit>
+    <unit id="8929390299303189143">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:106</note>
+      </notes>
+      <segment>
+        <source>Use case</source>
+      </segment>
+    </unit>
+    <unit id="3071361935587815300">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:107</note>
+      </notes>
+      <segment>
+        <source>Sequence</source>
+      </segment>
+    </unit>
+    <unit id="5306473977542913614">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:108</note>
+      </notes>
+      <segment>
+        <source>Activity</source>
+      </segment>
+    </unit>
+    <unit id="4907429029064082268">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:109</note>
+      </notes>
+      <segment>
+        <source>Business process</source>
+      </segment>
+    </unit>
+    <unit id="3929214471484052882">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:110</note>
+      </notes>
+      <segment>
+        <source>Entity relationship</source>
+      </segment>
+    </unit>
+    <unit id="4378796785985219718">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:111</note>
+      </notes>
+      <segment>
+        <source>Class</source>
+      </segment>
+    </unit>
+    <unit id="3674973847443375114">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:112</note>
+      </notes>
+      <segment>
+        <source>Data flow</source>
+      </segment>
+    </unit>
+    <unit id="5210062555271703415">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:113</note>
+      </notes>
+      <segment>
+        <source>Deployment</source>
+      </segment>
+    </unit>
+    <unit id="1415060111017347427">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:114</note>
+      </notes>
+      <segment>
+        <source>Network</source>
+      </segment>
+    </unit>
+    <unit id="5008538455012552705">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:115</note>
+      </notes>
+      <segment>
+        <source>Cloud infrastructure</source>
+      </segment>
+    </unit>
+    <unit id="3470317861921548113">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:116</note>
+      </notes>
+      <segment>
+        <source>Threat model</source>
+      </segment>
+    </unit>
+    <unit id="4332168396808181132">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:117</note>
+      </notes>
+      <segment>
+        <source>Mind map</source>
+      </segment>
+    </unit>
+    <unit id="7590013429208346303">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:118</note>
+      </notes>
+      <segment>
+        <source>Custom</source>
+      </segment>
+    </unit>
+    <unit id="4240195963053262094">
+      <notes>
+        <note category="location">features/workspace/web/labels.ts:119</note>
       </notes>
       <segment>
         <source>Shapes</source>
@@ -4270,7 +4526,7 @@
     </unit>
     <unit id="470224021014194381">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:90</note>
+        <note category="location">features/workspace/web/labels.ts:120</note>
       </notes>
       <segment>
         <source>Capitals</source>
@@ -4278,7 +4534,7 @@
     </unit>
     <unit id="8712134890764761030">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:91</note>
+        <note category="location">features/workspace/web/labels.ts:121</note>
       </notes>
       <segment>
         <source>Small letters</source>
@@ -4286,7 +4542,7 @@
     </unit>
     <unit id="1146254804334920879">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:92</note>
+        <note category="location">features/workspace/web/labels.ts:122</note>
       </notes>
       <segment>
         <source>Digits</source>
@@ -4294,7 +4550,7 @@
     </unit>
     <unit id="6194033172937374220">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:93</note>
+        <note category="location">features/workspace/web/labels.ts:123</note>
       </notes>
       <segment>
         <source>Signs</source>
@@ -4302,7 +4558,7 @@
     </unit>
     <unit id="6565791317520947983">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:95</note>
+        <note category="location">features/workspace/web/labels.ts:125</note>
       </notes>
       <segment>
         <source>Arrow</source>
@@ -4310,7 +4566,7 @@
     </unit>
     <unit id="2927177841133396328">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:96</note>
+        <note category="location">features/workspace/web/labels.ts:126</note>
       </notes>
       <segment>
         <source>Two-way arrow</source>
@@ -4318,7 +4574,7 @@
     </unit>
     <unit id="6984675258712446825">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:97</note>
+        <note category="location">features/workspace/web/labels.ts:127</note>
       </notes>
       <segment>
         <source>Rectangle</source>
@@ -4326,7 +4582,7 @@
     </unit>
     <unit id="8917972192085102885">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:98</note>
+        <note category="location">features/workspace/web/labels.ts:128</note>
       </notes>
       <segment>
         <source>Ellipse</source>
@@ -4334,7 +4590,7 @@
     </unit>
     <unit id="6243699471535097376">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:99</note>
+        <note category="location">features/workspace/web/labels.ts:129</note>
       </notes>
       <segment>
         <source>Triangle</source>
@@ -4342,7 +4598,7 @@
     </unit>
     <unit id="3872617024419145455">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:100</note>
+        <note category="location">features/workspace/web/labels.ts:130</note>
       </notes>
       <segment>
         <source>Diamond</source>
@@ -4350,7 +4606,7 @@
     </unit>
     <unit id="4218979419748995724">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:101</note>
+        <note category="location">features/workspace/web/labels.ts:131</note>
       </notes>
       <segment>
         <source>Hexagon</source>
@@ -4358,7 +4614,7 @@
     </unit>
     <unit id="6664152940140781978">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:102</note>
+        <note category="location">features/workspace/web/labels.ts:132</note>
       </notes>
       <segment>
         <source>Star</source>
@@ -4366,7 +4622,7 @@
     </unit>
     <unit id="3392965997353040045">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:103</note>
+        <note category="location">features/workspace/web/labels.ts:133</note>
       </notes>
       <segment>
         <source>Heart</source>
@@ -4374,7 +4630,7 @@
     </unit>
     <unit id="7201815346028553735">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:104</note>
+        <note category="location">features/workspace/web/labels.ts:134</note>
       </notes>
       <segment>
         <source>Cloud</source>
@@ -4382,7 +4638,7 @@
     </unit>
     <unit id="3793350397177160980">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:105</note>
+        <note category="location">features/workspace/web/labels.ts:135</note>
       </notes>
       <segment>
         <source>Cylinder</source>
@@ -4390,7 +4646,7 @@
     </unit>
     <unit id="1529983928294149140">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:106</note>
+        <note category="location">features/workspace/web/labels.ts:136</note>
       </notes>
       <segment>
         <source>Speech bubble</source>
@@ -4398,7 +4654,7 @@
     </unit>
     <unit id="7591566623680983664">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:107</note>
+        <note category="location">features/workspace/web/labels.ts:137</note>
       </notes>
       <segment>
         <source>Check mark</source>
@@ -4406,7 +4662,7 @@
     </unit>
     <unit id="3936647622589743291">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:108</note>
+        <note category="location">features/workspace/web/labels.ts:138</note>
       </notes>
       <segment>
         <source>Cross</source>
@@ -4414,7 +4670,7 @@
     </unit>
     <unit id="2013119162535890375">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:109</note>
+        <note category="location">features/workspace/web/labels.ts:139</note>
       </notes>
       <segment>
         <source>Plus</source>
@@ -4422,7 +4678,7 @@
     </unit>
     <unit id="5570619424848875068">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:110</note>
+        <note category="location">features/workspace/web/labels.ts:140</note>
       </notes>
       <segment>
         <source>Question mark</source>
@@ -4430,7 +4686,7 @@
     </unit>
     <unit id="774475955136163626">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:111</note>
+        <note category="location">features/workspace/web/labels.ts:141</note>
       </notes>
       <segment>
         <source>Exclamation mark</source>
@@ -4438,7 +4694,7 @@
     </unit>
     <unit id="1745654886324048414">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:112</note>
+        <note category="location">features/workspace/web/labels.ts:142</note>
       </notes>
       <segment>
         <source>Number sign</source>
@@ -4446,7 +4702,7 @@
     </unit>
     <unit id="733548349193092696">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:113</note>
+        <note category="location">features/workspace/web/labels.ts:143</note>
       </notes>
       <segment>
         <source>Asterisk</source>
@@ -4454,7 +4710,7 @@
     </unit>
     <unit id="7942517559764865954">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:114</note>
+        <note category="location">features/workspace/web/labels.ts:144</note>
       </notes>
       <segment>
         <source>Lightning</source>
@@ -4462,7 +4718,7 @@
     </unit>
     <unit id="3489755374066507133">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:115</note>
+        <note category="location">features/workspace/web/labels.ts:145</note>
       </notes>
       <segment>
         <source>Infinity</source>
@@ -4470,7 +4726,7 @@
     </unit>
     <unit id="5389274721155083635">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:116</note>
+        <note category="location">features/workspace/web/labels.ts:146</note>
       </notes>
       <segment>
         <source>Primary color</source>
@@ -4478,7 +4734,7 @@
     </unit>
     <unit id="8128384642113290081">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:117</note>
+        <note category="location">features/workspace/web/labels.ts:147</note>
       </notes>
       <segment>
         <source>Secondary color</source>
@@ -4486,7 +4742,7 @@
     </unit>
     <unit id="1651190867527574870">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:118</note>
+        <note category="location">features/workspace/web/labels.ts:148</note>
       </notes>
       <segment>
         <source>Brand color</source>
@@ -4494,7 +4750,7 @@
     </unit>
     <unit id="5389520034861408767">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:119</note>
+        <note category="location">features/workspace/web/labels.ts:149</note>
       </notes>
       <segment>
         <source>Text font</source>
@@ -4502,7 +4758,7 @@
     </unit>
     <unit id="7091571651222742304">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:130</note>
+        <note category="location">features/workspace/web/labels.ts:160</note>
       </notes>
       <segment>
         <source>Projects</source>
@@ -4510,7 +4766,7 @@
     </unit>
     <unit id="7525201019821259349">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:131</note>
+        <note category="location">features/workspace/web/labels.ts:161</note>
       </notes>
       <segment>
         <source>Project Portfolio</source>
@@ -4518,7 +4774,7 @@
     </unit>
     <unit id="6599364831830861985">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:132</note>
+        <note category="location">features/workspace/web/labels.ts:162</note>
       </notes>
       <segment>
         <source>Features</source>
@@ -4526,7 +4782,7 @@
     </unit>
     <unit id="6932991962649632452">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:134</note>
+        <note category="location">features/workspace/web/labels.ts:164</note>
       </notes>
       <segment>
         <source>Discussions</source>
@@ -4534,7 +4790,7 @@
     </unit>
     <unit id="1647750822609779679">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:135</note>
+        <note category="location">features/workspace/web/labels.ts:165</note>
       </notes>
       <segment>
         <source>Assets</source>
@@ -4542,7 +4798,7 @@
     </unit>
     <unit id="217694042940919672">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:138</note>
+        <note category="location">features/workspace/web/labels.ts:168</note>
       </notes>
       <segment>
         <source>No projects yet</source>
@@ -4550,7 +4806,7 @@
     </unit>
     <unit id="2202485704724087589">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:139</note>
+        <note category="location">features/workspace/web/labels.ts:169</note>
       </notes>
       <segment>
         <source>No project portfolio yet</source>
@@ -4558,7 +4814,7 @@
     </unit>
     <unit id="7283179392537924503">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:140</note>
+        <note category="location">features/workspace/web/labels.ts:170</note>
       </notes>
       <segment>
         <source>No features yet</source>
@@ -4566,7 +4822,7 @@
     </unit>
     <unit id="8770735221997482194">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:141</note>
+        <note category="location">features/workspace/web/labels.ts:171</note>
       </notes>
       <segment>
         <source>No tickets yet</source>
@@ -4574,7 +4830,7 @@
     </unit>
     <unit id="1198208229635442761">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:142</note>
+        <note category="location">features/workspace/web/labels.ts:172</note>
       </notes>
       <segment>
         <source>No discussions yet</source>
@@ -4582,7 +4838,7 @@
     </unit>
     <unit id="5132597689526105">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:146</note>
+        <note category="location">features/workspace/web/labels.ts:176</note>
       </notes>
       <segment>
         <source>New Project</source>
@@ -4590,7 +4846,7 @@
     </unit>
     <unit id="4641818226437979463">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:147</note>
+        <note category="location">features/workspace/web/labels.ts:177</note>
       </notes>
       <segment>
         <source>New Feature</source>
@@ -4598,7 +4854,7 @@
     </unit>
     <unit id="1597536303776573160">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:148</note>
+        <note category="location">features/workspace/web/labels.ts:178</note>
       </notes>
       <segment>
         <source>New Ticket</source>
@@ -4606,7 +4862,7 @@
     </unit>
     <unit id="8799487421359673645">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:149</note>
+        <note category="location">features/workspace/web/labels.ts:179</note>
       </notes>
       <segment>
         <source>New Discussion</source>
@@ -4614,7 +4870,7 @@
     </unit>
     <unit id="3686553951352395672">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:150</note>
+        <note category="location">features/workspace/web/labels.ts:180</note>
       </notes>
       <segment>
         <source>New Asset</source>
@@ -4622,7 +4878,7 @@
     </unit>
     <unit id="3161260206530244376">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:151</note>
+        <note category="location">features/workspace/web/labels.ts:181</note>
       </notes>
       <segment>
         <source>New Comment</source>
@@ -4630,7 +4886,7 @@
     </unit>
     <unit id="2810729516545359062">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:154</note>
+        <note category="location">features/workspace/web/labels.ts:184</note>
       </notes>
       <segment>
         <source>Edit Project</source>
@@ -4638,7 +4894,7 @@
     </unit>
     <unit id="4123329663717937788">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:155</note>
+        <note category="location">features/workspace/web/labels.ts:185</note>
       </notes>
       <segment>
         <source>Edit Feature</source>
@@ -4646,7 +4902,7 @@
     </unit>
     <unit id="5903096859686322301">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:156</note>
+        <note category="location">features/workspace/web/labels.ts:186</note>
       </notes>
       <segment>
         <source>Edit Ticket</source>
@@ -4654,7 +4910,7 @@
     </unit>
     <unit id="3727980771171544728">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:157</note>
+        <note category="location">features/workspace/web/labels.ts:187</note>
       </notes>
       <segment>
         <source>Edit Discussion</source>
@@ -4662,7 +4918,7 @@
     </unit>
     <unit id="4436042776458191535">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:158</note>
+        <note category="location">features/workspace/web/labels.ts:188</note>
       </notes>
       <segment>
         <source>Edit Asset</source>
@@ -4670,7 +4926,7 @@
     </unit>
     <unit id="1671575670049679974">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:159</note>
+        <note category="location">features/workspace/web/labels.ts:189</note>
       </notes>
       <segment>
         <source>Edit Comment</source>
@@ -4678,7 +4934,7 @@
     </unit>
     <unit id="365917971431677426">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:162</note>
+        <note category="location">features/workspace/web/labels.ts:192</note>
       </notes>
       <segment>
         <source>Enter a project name</source>
@@ -4686,7 +4942,7 @@
     </unit>
     <unit id="8770393164089199309">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:163</note>
+        <note category="location">features/workspace/web/labels.ts:193</note>
       </notes>
       <segment>
         <source>Enter a feature name</source>
@@ -4694,7 +4950,7 @@
     </unit>
     <unit id="8571417677909521252">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:164</note>
+        <note category="location">features/workspace/web/labels.ts:194</note>
       </notes>
       <segment>
         <source>Enter a ticket name</source>
@@ -4702,7 +4958,7 @@
     </unit>
     <unit id="2728086177507426535">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:165</note>
+        <note category="location">features/workspace/web/labels.ts:195</note>
       </notes>
       <segment>
         <source>Enter a discussion name</source>
@@ -4710,7 +4966,7 @@
     </unit>
     <unit id="8835959064667758325">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:166</note>
+        <note category="location">features/workspace/web/labels.ts:196</note>
       </notes>
       <segment>
         <source>Enter an asset name</source>
@@ -4718,7 +4974,7 @@
     </unit>
     <unit id="1484871774821555819">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:167</note>
+        <note category="location">features/workspace/web/labels.ts:197</note>
       </notes>
       <segment>
         <source>Write a reply…</source>
@@ -4726,7 +4982,7 @@
     </unit>
     <unit id="7016269365832562075">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:171</note>
+        <note category="location">features/workspace/web/labels.ts:201</note>
       </notes>
       <segment>
         <source>◉ Both</source>
@@ -4734,7 +4990,7 @@
     </unit>
     <unit id="2546318923632231096">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:171</note>
+        <note category="location">features/workspace/web/labels.ts:201</note>
         <note category="location">features/workspace/web/projects/assets.ts:93,95</note>
       </notes>
       <segment>
@@ -4743,7 +4999,7 @@
     </unit>
     <unit id="561246547426006307">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:176</note>
+        <note category="location">features/workspace/web/labels.ts:206</note>
       </notes>
       <segment>
         <source>Status of <ph id="0" equiv="title" disp="title"/></source>
@@ -4751,7 +5007,7 @@
     </unit>
     <unit id="6195145639963313026">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:177</note>
+        <note category="location">features/workspace/web/labels.ts:207</note>
       </notes>
       <segment>
         <source>Remove <ph id="0" equiv="name" disp="name"/></source>
@@ -4759,7 +5015,7 @@
     </unit>
     <unit id="363296936609257376">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:178</note>
+        <note category="location">features/workspace/web/labels.ts:208</note>
       </notes>
       <segment>
         <source>Download <ph id="0" equiv="name" disp="name"/></source>
@@ -4767,7 +5023,7 @@
     </unit>
     <unit id="4027600703167658943">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:179</note>
+        <note category="location">features/workspace/web/labels.ts:209</note>
       </notes>
       <segment>
         <source>Name of <ph id="0" equiv="file" disp="file"/></source>
@@ -4775,7 +5031,7 @@
     </unit>
     <unit id="5686556358993127366">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:180</note>
+        <note category="location">features/workspace/web/labels.ts:210</note>
       </notes>
       <segment>
         <source>View <ph id="0" equiv="name" disp="name"/></source>
@@ -4783,7 +5039,7 @@
     </unit>
     <unit id="1135662346206404164">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:181</note>
+        <note category="location">features/workspace/web/labels.ts:211</note>
       </notes>
       <segment>
         <source>Disconnect <ph id="0" equiv="name" disp="name"/></source>
@@ -4791,7 +5047,7 @@
     </unit>
     <unit id="5378795055599978815">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:182</note>
+        <note category="location">features/workspace/web/labels.ts:212</note>
       </notes>
       <segment>
         <source>Copy <ph id="0" equiv="name" disp="name"/></source>
@@ -4799,7 +5055,7 @@
     </unit>
     <unit id="3794313695043178388">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:183</note>
+        <note category="location">features/workspace/web/labels.ts:213</note>
       </notes>
       <segment>
         <source>Remove tag <ph id="0" equiv="tag" disp="tag"/></source>
@@ -4807,7 +5063,7 @@
     </unit>
     <unit id="1932396454141106831">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:185</note>
+        <note category="location">features/workspace/web/labels.ts:215</note>
       </notes>
       <segment>
         <source>Style entry <ph id="0" equiv="position" disp="position"/></source>
@@ -4815,7 +5071,7 @@
     </unit>
     <unit id="1752663686565449124">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:186</note>
+        <note category="location">features/workspace/web/labels.ts:216</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="color" disp="color"/> picker</source>
@@ -4823,10 +5079,42 @@
     </unit>
     <unit id="4632747174704879693">
       <notes>
-        <note category="location">features/workspace/web/labels.ts:187</note>
+        <note category="location">features/workspace/web/labels.ts:217</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="color" disp="color"/> hex</source>
+      </segment>
+    </unit>
+    <unit id="4764104020334215003">
+      <notes>
+        <note category="location">features/workspace/web/projects/architecture.ts:26,27</note>
+      </notes>
+      <segment>
+        <source>Architecture</source>
+      </segment>
+    </unit>
+    <unit id="7819314041543176992">
+      <notes>
+        <note category="location">features/workspace/web/projects/architecture.ts:29,31</note>
+      </notes>
+      <segment>
+        <source>Close</source>
+      </segment>
+    </unit>
+    <unit id="250496742825749854">
+      <notes>
+        <note category="location">features/workspace/web/projects/architecture.ts:31,35</note>
+      </notes>
+      <segment>
+        <source>Add diagram</source>
+      </segment>
+    </unit>
+    <unit id="8875923459053986155">
+      <notes>
+        <note category="location">features/workspace/web/projects/architecture.ts:77,84</note>
+      </notes>
+      <segment>
+        <source> High-level design, C4 model, sequences, data and any other diagram that explains how this product is built. </source>
       </segment>
     </unit>
     <unit id="1696460200148778316">
@@ -4999,7 +5287,7 @@
     </unit>
     <unit id="2559885490456050359">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:59,62</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:66,69</note>
       </notes>
       <segment>
         <source>Brand</source>
@@ -5007,7 +5295,7 @@
     </unit>
     <unit id="7676217129846644694">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:66,68</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:73,75</note>
       </notes>
       <segment>
         <source>Edit style guide</source>
@@ -5015,7 +5303,7 @@
     </unit>
     <unit id="8510872555345143780">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:68,72</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:75,79</note>
       </notes>
       <segment>
         <source>Add colors and fonts</source>
@@ -5023,7 +5311,7 @@
     </unit>
     <unit id="4851828164220071623">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:89,92</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:96,99</note>
       </notes>
       <segment>
         <source> Save style guide </source>
@@ -5031,7 +5319,7 @@
     </unit>
     <unit id="7840144537294890568">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:98,100</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:105,107</note>
       </notes>
       <segment>
         <source>Aa</source>
@@ -5039,7 +5327,7 @@
     </unit>
     <unit id="9018196633371562202">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:115,119</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:122,126</note>
       </notes>
       <segment>
         <source> Colors and fonts that belong to this product. </source>
@@ -5047,7 +5335,7 @@
     </unit>
     <unit id="6217148491814648113">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:146,148</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:153,155</note>
       </notes>
       <segment>
         <source>Project details</source>
@@ -5055,7 +5343,7 @@
     </unit>
     <unit id="2135804526202165006">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:192,193</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:199,200</note>
       </notes>
       <segment>
         <source>Changes saved: <ph id="0" equiv="INTERPOLATION" disp="{{ item.revision }}"/></source>
@@ -5063,7 +5351,7 @@
     </unit>
     <unit id="8753161405363995526">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:206,209</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:213,216</note>
       </notes>
       <segment>
         <source>Delete project</source>
@@ -5071,7 +5359,7 @@
     </unit>
     <unit id="1206021478284370559">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:209,213</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:216,220</note>
       </notes>
       <segment>
         <source>Removes the project with everything in it.</source>
@@ -5079,7 +5367,7 @@
     </unit>
     <unit id="1602318884110703011">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:216,220</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:223,227</note>
       </notes>
       <segment>
         <source> Delete project… </source>
@@ -5087,7 +5375,7 @@
     </unit>
     <unit id="3831818275052591136">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:222,226</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:229,233</note>
       </notes>
       <segment>
         <source> This also deletes features: <ph id="0" equiv="INTERPOLATION" disp="{{ inside().features }}"/>, tickets: <ph id="1" equiv="INTERPOLATION_1" disp="{{ inside().tickets }}"/>, discussions: <ph id="2" equiv="INTERPOLATION_2" disp="{{ inside().discussions }}"/>, assets: <ph id="3" equiv="INTERPOLATION_3" disp="{{ inside().assets }}"/>. It cannot be undone. </source>
@@ -5095,7 +5383,7 @@
     </unit>
     <unit id="6782007176684713751">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:228,229</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:235,236</note>
       </notes>
       <segment>
         <source>Type <pc id="0" equivStart="START_BOLD_TEXT" equivEnd="CLOSE_BOLD_TEXT" type="fmt" dispStart="&lt;b&gt;" dispEnd="&lt;/b&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ item.title }}"/></pc> to confirm</source>
@@ -5103,7 +5391,7 @@
     </unit>
     <unit id="6454642483194110872">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:246,250</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:253,257</note>
       </notes>
       <segment>
         <source> Keep project </source>
@@ -5111,7 +5399,7 @@
     </unit>
     <unit id="1111638912870256205">
       <notes>
-        <note category="location">features/workspace/web/projects/portfolio.html:254,260</note>
+        <note category="location">features/workspace/web/projects/portfolio.html:261,267</note>
       </notes>
       <segment>
         <source> Delete forever </source>

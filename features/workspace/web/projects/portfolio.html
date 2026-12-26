@@ -56,6 +56,13 @@
       </div>
     </section>
     <section class="panel">
+      <lit-architecture
+        [project]="item.id"
+        (view)="openAsset.emit($event)"
+        (draw)="drawDiagram.emit($event)"
+      />
+    </section>
+    <section class="panel">
       <h2 i18n>Brand</h2>
       <div class="guide-panel">
         <div class="panel-head">

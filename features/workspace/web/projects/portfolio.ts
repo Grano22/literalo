@@ -18,6 +18,7 @@ import { Inline } from "../inline";
 import { NoticeBar, RecordEdits } from "../record-edits";
 import { Tags } from "../tags";
 import { Workspace } from "../workspace";
+import { Architecture } from "./architecture";
 import { Assets } from "./assets";
 import { OwnerPicker } from "./owner";
 import { StyleGuideForm } from "./style-guide";
@@ -28,7 +29,15 @@ type Style = { rows: Item["styleGuide"]; notes?: string };
 /** One page for a project. Every value is edited in its place. */
 @Component({
   selector: "lit-portfolio",
-  imports: [Assets, Inline, NoticeBar, OwnerPicker, StyleGuideFields, Tags],
+  imports: [
+    Architecture,
+    Assets,
+    Inline,
+    NoticeBar,
+    OwnerPicker,
+    StyleGuideFields,
+    Tags,
+  ],
   templateUrl: "./portfolio.html",
 })
 export class Portfolio {
@@ -61,6 +70,8 @@ export class Portfolio {
   });
   deleted = output<string>();
   openAssets = output();
+  openAsset = output<string>();
+  drawDiagram = output<Item["data"]>();
   removing = signal(false);
   confirmation = signal("");
   confirmed = computed(

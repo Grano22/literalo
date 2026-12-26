@@ -649,6 +649,14 @@ try {
   const getAsset = async (includeFiles) =>
     JSON.parse(await useAsset("get_asset", { id: asset.id, includeFiles }))
       .item;
+  assert.match(
+    await saveAsset({
+      ...asset,
+      id: randomUUID(),
+      data: { "Diagram type": "C5" },
+    }),
+    /Use one of High-level design/,
+  );
   const stored = await getAsset(false);
   assert.equal(stored.file.content, "");
   assert.match(

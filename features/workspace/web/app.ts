@@ -285,6 +285,12 @@ export class App {
   select(id: string) {
     this.visit(toPath({ page: 1, project: id, record: "" }));
   }
+  /** What the designer should draw. Any other page forgets it. */
+  diagram: Item["data"] = {};
+  drawDiagram(diagram: Item["data"]) {
+    this.go(5, "new");
+    this.diagram = diagram;
+  }
   drawn(title: string) {
     this.go(5);
     this.notice.set($localize`Saved ${title}:name:.`);
@@ -328,6 +334,7 @@ export class App {
   private show(path: string) {
     this.notice.set("");
     this.query = this.filter = this.thread = "";
+    this.diagram = {};
     const settings = path === settingsPath;
     this.account.screen.set(settings ? "preferences" : "login");
     if (!settings) {

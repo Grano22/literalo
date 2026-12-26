@@ -34,6 +34,8 @@ const fieldHelp = (kind: Kind) =>
         return `${name} (ID of a feature in the same project)`;
       if (kind === "Asset" && name === "License")
         return `${name} (such as ${licenses.join(", ")})`;
+      if (name === "Custom type")
+        return `${name} (your name for a diagram of type Custom)`;
       if (name === "Last change") return `${name} (git commit hash)`;
       const values = choices[name]?.join(" | ");
       const required = name === "Status" ? "required: " : "";
@@ -98,7 +100,7 @@ const listInput = z.object({
   cursor: z.string().optional(),
 });
 const workflow =
-  "Projects hold features, tickets, discussions and assets. Discussions and tickets hold comments. Tickets can name their feature. After you changed a feature in the code, record it with patch_feature. A result of saved means done, pending means repeat the same call, conflict comes with a reason. Look with the list tools before you create something, create the project first, and tell the user when a permission is missing.";
+  "Projects hold features, tickets, discussions and assets. Discussions and tickets hold comments. Tickets can name their feature. Architecture diagrams are assets with a Diagram type, so read them before you change how a product is built. After you changed a feature in the code, record it with patch_feature. A result of saved means done, pending means repeat the same call, conflict comes with a reason. Look with the list tools before you create something, create the project first, and tell the user when a permission is missing.";
 const remember =
   "Note the account ID where you will find it again: in this conversation, in your memory if you have one, or in the agent file of the project (AGENTS.md, CLAUDE.md or similar) if the user agrees. It is not a secret.";
 function offset(cursor?: string) {

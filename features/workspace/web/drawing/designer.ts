@@ -5,6 +5,7 @@ import {
   ElementRef,
   inject,
   input,
+  model,
   OnDestroy,
   OnInit,
   output,
@@ -12,6 +13,7 @@ import {
   viewChild,
 } from "@angular/core";
 import { maxAssetSize, type Item } from "../../../../packages/shared";
+import { DiagramFields } from "../assets/diagram";
 import { License } from "../assets/license";
 import { fileAddress } from "../assets/preview";
 import { toBase64 } from "../assets/staging";
@@ -51,7 +53,7 @@ const preset = figures.filter((x) => x.group === "Shapes").map((x) => x.id);
 
 @Component({
   selector: "lit-designer",
-  imports: [License],
+  imports: [DiagramFields, License],
   templateUrl: "./designer.html",
   host: { "(keydown)": "shortcut($event)", "(window:pagehide)": "keep()" },
 })
@@ -60,6 +62,8 @@ export class Designer implements OnInit, OnDestroy {
   project = input.required<Item>();
   /** The illustration to change. Without it a new one is drawn. */
   asset = input<Item>();
+  /** The diagram to draw, as chosen before. */
+  diagram = model<Item["data"]>({});
   saved = output<string>();
   closed = output();
   label = label;
@@ -559,6 +563,7 @@ export class Designer implements OnInit, OnDestroy {
           parent: this.project().id,
           title,
           data: {
+            ...this.diagram(),
             Origin: "Illustration Designer",
             ...(this.license() ? { License: this.license() } : {}),
           },

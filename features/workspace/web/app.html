@@ -225,6 +225,8 @@
             [project]="current"
             (deleted)="removed($event)"
             (openAssets)="go(5)"
+            (openAsset)="go(5, $event)"
+            (drawDiagram)="drawDiagram($event)"
           />
         }
       } @else if (open?.kind === "Ticket") {
@@ -242,6 +244,7 @@
       } @else if (page === 5 && opened === "new") {
         <lit-designer
           [project]="project!"
+          [diagram]="diagram"
           (saved)="drawn($event)"
           (closed)="go(5)"
         />

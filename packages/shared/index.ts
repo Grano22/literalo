@@ -1,6 +1,6 @@
 import { oc } from "@orpc/contract";
 import { z } from "zod";
-import { assetFormats, maxAssetSize } from "./files.ts";
+import { assetFormats, diagramGroups, maxAssetSize } from "./files.ts";
 export * from "./files.ts";
 
 /** Addresses of the browser application. The server answers with its page. */
@@ -63,7 +63,16 @@ export const fields = {
     "Tradeoffs",
   ],
   Discussion: ["Thread type", "Description"],
-  Asset: ["License", "Author", "Source", "Origin", "Description", "Tags"],
+  Asset: [
+    "License",
+    "Author",
+    "Source",
+    "Origin",
+    "Diagram type",
+    "Custom type",
+    "Description",
+    "Tags",
+  ],
   Comment: [],
 };
 export type Kind = keyof typeof fields;
@@ -87,6 +96,7 @@ export const choices: Record<string, readonly string[]> = {
   Status: statuses,
   "Thread type": threadTypes,
   Origin: origins,
+  "Diagram type": Object.values(diagramGroups).flat(),
   State: ["Stable", "Experimental"],
   Type: ["Open source", "Proprietary internal tool", "SaaS", "Paid app"],
   Readiness: [
