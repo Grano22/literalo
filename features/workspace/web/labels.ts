@@ -117,6 +117,7 @@ export function fileStorage(file: NonNullable<Item["file"]>) {
 export const spoken = {
   status: (title: string) => $localize`Status of ${title}:title:`,
   remove: (name: string) => $localize`Remove ${name}:name:`,
+  download: (name: string) => $localize`Download ${name}:name:`,
   removeTag: (tag: string) => $localize`Remove tag ${tag}:tag:`,
   styleEntry: (position: number) =>
     $localize`Style entry ${position}:position:`,

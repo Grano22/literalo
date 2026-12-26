@@ -11,6 +11,8 @@ export type OwnerAccount = { id: string; name: string; email: string };
 export class Workspace {
   items = signal<Item[]>([]);
   ownerAccounts = signal<Record<string, OwnerAccount>>({});
+  /** Owners that no longer belong to a verified account. */
+  missingOwners = signal<ReadonlySet<string>>(new Set());
   error = signal("");
   sequence = 0;
   private ownerLookups = new Set<string>();
@@ -36,7 +38,14 @@ export class Workspace {
         const params = new URLSearchParams();
         for (const id of batch) params.append("id", id);
         const response = await fetch("/accounts/search?" + params);
-        if (response.ok) this.rememberOwners(await response.json());
+        if (!response.ok) continue;
+        const users: OwnerAccount[] = await response.json();
+        this.rememberOwners(users);
+        const found = new Set(users.map((user) => user.id));
+        this.missingOwners.update(
+          (known) =>
+            new Set([...known, ...batch.filter((id) => !found.has(id))]),
+        );
       } catch {
         for (const id of batch) this.ownerLookups.delete(id);
       }
@@ -55,6 +64,88 @@ export class Workspace {
     const current = await this.refresh();
     this.listen();
     return current;
+  }
+  async download(file: NonNullable<Item["file"]>, id: string) {
+    const a = document.createElement("a");
+    let blob: Blob;
+    if (file.content) {
+      blob = new Blob(
+        [Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0))],
+        { type: "application/octet-stream" },
+      );
+    } else if (file.blob) {
+      try {
+        const res = await fetch(
+          "/attachments/" + encodeURIComponent(id) + "/" + file.blob,
+        );
+        if (!res.ok) throw Error();
+        blob = await res.blob();
+      } catch {
+        this.error.set(
+          $localize`The external attachment is unavailable. Try again when storage is online.`,
+        );
+        return;
+      }
+    } else return;
+    a.href = URL.createObjectURL(blob);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  private changes = Promise.resolve("");
+  /**
+   * Replaces one part of a record and keeps changes others made to the rest.
+   * Returns an empty text when saved, otherwise the reason.
+   */
+  change<T>(
+    id: string,
+    read: (item: Item) => T,
+    write: (item: Item, value: T) => void,
+    value: T,
+  ): Promise<string> {
+    const same = (a: T, b: T) => JSON.stringify(a) === JSON.stringify(b);
+    const find = () => this.items().find((item) => item.id === id);
+    const known = find();
+    const before = known && read(known);
+    const run = async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const latest = find();
+        if (!latest) return $localize`This record no longer exists.`;
+        if (same(read(latest), value)) return "";
+        if (attempt && !same(read(latest), before as T))
+          return $localize`Changed elsewhere. Check the current value, then try again.`;
+        const item = structuredClone(latest);
+        write(item, value);
+        const key = crypto.randomUUID();
+        let result = await client.save({ key, item });
+        if (result === "pending") result = await client.save({ key, item });
+        if (result === "pending")
+          return $localize`Still queued. Retry to check.`;
+        if (result === "saved") {
+          this.items.update((items) =>
+            items.map((row) =>
+              row.id === id && row.revision === latest.revision
+                ? { ...item, revision: row.revision + 1 }
+                : row,
+            ),
+          );
+          void this.refresh().catch(() => {});
+          return "";
+        }
+        await this.refresh();
+        if (find()?.revision === latest.revision)
+          return $localize`Refused. Check that the owner still exists.`;
+      }
+      return $localize`Changed elsewhere. Check the current value, then try again.`;
+    };
+    const next = this.changes
+      .then(run)
+      .catch(
+        () =>
+          $localize`Could not confirm save. Check the fields and connection, then retry.`,
+      );
+    this.changes = next;
+    return next;
   }
   private listen() {
     const stream = new EventSource("/events");

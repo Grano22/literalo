@@ -34,6 +34,8 @@ Literalo stays available when a client floods it, and a crash loses no saved cha
 
 ### Project Portfolio
 
+The page of a project is for reading first. Each value is edited in its place and saves by itself, without a dialog.
+
 #### Project Portfolio Dashboard structure
 
 Accessible from the top menu. The dashboard that provides info about:

@@ -96,6 +96,28 @@ import { label, spoken } from "../labels";
             </small>
           }
           <span class="min-w-0 flex-1 wrap-anywhere">{{ file.name }}</span>
+          @if (stored()) {
+            <button
+              type="button"
+              class="download"
+              [attr.aria-label]="spoken.download(file.name)"
+              (click)="download.emit(file)"
+            >
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 4v11m-5-5 5 5 5-5M4 20h16" />
+              </svg>
+            </button>
+          }
           <button
             type="button"
             [attr.aria-label]="spoken.remove(file.name)"
@@ -115,6 +137,9 @@ export class Assets {
   field = input.required<AssetKey>();
   files = input.required<Attachment[]>();
   busy = input.required<boolean>();
+  /** Offers downloads, because the files are already saved. */
+  stored = input(false);
+  download = output<Attachment>();
   loading = output<boolean>();
   changed = output<Attachment[]>();
   error = signal("");

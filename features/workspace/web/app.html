@@ -179,7 +179,11 @@
         <p role="alert">{{ problem() }}</p>
       }
       @let rows = records;
-      @if (!rows.length) {
+      @if (page === 1) {
+        @if (project; as current) {
+          <lit-portfolio [project]="current" />
+        }
+      } @else if (!rows.length) {
         <section class="empty">
           <h2>
             @if (query) {
@@ -241,7 +245,9 @@
           }
         </small>
       }
-      <button class="edit" (click)="edit(x)" i18n>Edit</button>
+      @if (page !== 0) {
+        <button class="edit" (click)="edit(x)" i18n>Edit</button>
+      }
       @if (page === 0) {
         <h2>
           <button class="link" (click)="select(x.id)">{{ x.title }} →</button>
@@ -293,64 +299,18 @@
                 <span class="tag-chip">{{ tag }}</span>
               }
             </div>
-          } @else if (f === "Owner") {
-            @if (store.ownerAccounts()[x.data[f]]; as owner) {
-              <p>{{ owner.name }} · {{ owner.email }}</p>
-            }
           } @else {
             <p>{{ display(f, x.data[f]) }}</p>
           }
         }
       }
-      @if (page === 1 && x.styleGuide?.length) {
-        <section class="guide-summary" aria-label="Style guide" i18n-aria-label>
-          <h3 i18n>Style guide</h3>
-          @for (entry of x.styleGuide; track $index) {
-            <div class="guide-value">
-              @if (entry.type === "Text font") {
-                <span class="font-mark" aria-hidden="true" i18n>Aa</span>
-                <div>
-                  <small>{{ label(entry.type) }}</small>{{ entry.name }} ·
-                  {{ entry.source }}
-                </div>
-              } @else {
-                <svg width="36" height="36" aria-hidden="true">
-                  <rect
-                    width="36"
-                    height="36"
-                    rx="9"
-                    [attr.fill]="entry.color"
-                  />
-                </svg>
-                <div>
-                  <small>{{ label(entry.type) }}</small><code>{{
-                    entry.color
-                  }}</code>
-                </div>
-              }
-            </div>
-          }
-        </section>
-      }
-      @for (key of assetKeys; track key) {
-        @if (x.assets?.[key]?.length && (page === 1 || key === "Logo")) {
-          <small>{{ label(key) }}</small>
-          @for (file of x.assets[key]; track $index) {
-            <div class="asset-row">
-              @if (file.content && file.type.startsWith("image/")) {
-                <img
-                  [src]="'data:' + file.type + ';base64,' + file.content"
-                  [alt]="file.name"
-                />
-              }
-              <button type="button" (click)="download(file, x.id)">
-                <ng-container i18n>Download {{ file.name }}</ng-container>
-                @if (x.storage || file.blob) {
-                  <span class="storage-label">{{ fileStorage(file) }}</span>
-                }
-              </button>
-            </div>
-          }
+      @for (file of x.assets?.Logo; track $index) {
+        @if (file.content) {
+          <img
+            class="card-logo"
+            [src]="'data:' + file.type + ';base64,' + file.content"
+            [alt]="file.name"
+          />
         }
       }
       @if (x.createdBy) {
@@ -366,7 +326,7 @@
             [alt]="x.file.name"
           />
         }
-        <button (click)="download(x.file, x.id)">
+        <button (click)="store.download(x.file, x.id)">
           <ng-container i18n>Download {{ x.file.name }}</ng-container>
           @if (x.storage || x.file.blob) {
             <span class="storage-label">{{ fileStorage(x.file) }}</span>
@@ -382,7 +342,7 @@
               <small i18n>By {{ c.createdBy.name }}</small>
             }
             @if (c.file) {
-              <button (click)="download(c.file, c.id)">
+              <button (click)="store.download(c.file, c.id)">
                 <ng-container i18n>Download {{ c.file.name }}</ng-container>
                 @if (c.storage || c.file.blob) {
                   <span class="storage-label">{{ fileStorage(c.file) }}</span>
@@ -404,10 +364,10 @@
     (cancel)="saving() && $event.preventDefault()"
     #editor
     aria-labelledby="dialogTitle"
-    (close)="editorForm.form.markAsUntouched()"
+    (close)="editorForm.form.markAsUntouched(); editing.set(false)"
   >
     <form #editorForm="ngForm" (ngSubmit)="editorForm.valid && saveDraft()">
-      @if (draft) {
+      @if (editing()) {
         <div class="editor-heading flex items-center gap-3">
           <svg
             aria-hidden="true"
@@ -469,142 +429,11 @@
           </label>
           @for (f of fields[draft.kind]; track f) {
             @if (f === "Style guide") {
-              <fieldset class="guide col-span-full">
-                <legend i18n>Style guide</legend>
-                @for (row of guide.fields; track row; let i = $index) {
-                  @let type = row.type().value();
-                  <div
-                    class="guide-row"
-                    role="group"
-                    [attr.aria-label]="spoken.styleEntry(i + 1)"
-                  >
-                    <select
-                      class="form-select"
-                      aria-label="Entry type"
-                      i18n-aria-label
-                      [formField]="row.type"
-                    >
-                      @for (option of guide.types; track option) {
-                        <option
-                          [value]="option"
-                          [disabled]="guide.taken(option, i)"
-                        >
-                          <svg
-                            aria-hidden="true"
-                            width="18"
-                            height="18"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                          >
-                            <path
-                              [attr.d]="
-                                option === 'Text font'
-                                  ? 'M4 7V4h16v3 M12 4v16 M8 20h8'
-                                  : 'M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12z M9 14q0 3 3 3'
-                              "
-                            /></svg
-                          >{{ label(option) }}
-                        </option>
-                      }
-                    </select>
-                    <button
-                      type="button"
-                      class="remove-style"
-                      [attr.aria-label]="spoken.remove(label(type))"
-                      (click)="guide.remove(i)"
-                    >
-                      ×
-                    </button>
-                    @if (type === "Text font") {
-                      <div class="font-fields">
-                        <label
-                          ><ng-container i18n>Name</ng-container>&ngsp;
-                          <span class="required" aria-hidden="true">*</span>
-                          <input
-                            class="form-input"
-                            placeholder="e.g. Inter"
-                            i18n-placeholder
-                            [formField]="row.name"
-                          />
-                        </label>
-                        <label
-                          ><ng-container i18n>Source</ng-container>&ngsp;
-                          <span class="required" aria-hidden="true">*</span>
-                          <input
-                            class="form-input"
-                            placeholder="Font URL or local path"
-                            i18n-placeholder
-                            [formField]="row.source"
-                          />
-                        </label>
-                        @if (
-                          (row.name().touched() && row.name().invalid()) ||
-                          (row.source().touched() && row.source().invalid())
-                        ) {
-                          <span class="col-span-full" role="alert" i18n
-                            >Enter the font name and source.</span
-                          >
-                        }
-                      </div>
-                    } @else {
-                      <div class="color-fields">
-                        <input
-                          type="color"
-                          [attr.aria-label]="spoken.picker(label(type))"
-                          [value]="
-                            row.color().valid()
-                              ? row.color().value()
-                              : '#000000'
-                          "
-                          #picker
-                          (input)="row.color().value.set(picker.value)"
-                        />
-                        <input
-                          class="form-input"
-                          [attr.aria-label]="spoken.hex(label(type))"
-                          [formField]="row.color"
-                          placeholder="#086658"
-                          autocomplete="off"
-                          spellcheck="false"
-                        />
-                      </div>
-                      @if (row.color().invalid()) {
-                        <span role="alert" class="col-span-full" i18n
-                          >Enter six hex digits after #, for example
-                          #086658.</span
-                        >
-                      }
-                    }
-                  </div>
-                }
-                <button type="button" class="add-style" (click)="guide.add()">
-                  <svg
-                    width="18"
-                    height="18"
-                    aria-hidden="true"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                  >
-                    <path d="M10 3v14M3 10h14" />
-                  </svg>
-                  <ng-container i18n>Add entry</ng-container>
-                </button>
-                @if (draft.data[f] !== undefined) {
-                  <label class="block mt-3"
-                    ><ng-container i18n>Existing style notes</ng-container
-                    ><textarea
-                      class="form-textarea"
-                      [formField]="guide.notes"
-                    ></textarea>
-                  </label>
-                }
-              </fieldset>
+              <lit-style-guide-fields
+                class="col-span-full"
+                [guide]="guide"
+                [notes]="draft.data[f] !== undefined"
+              />
             } @else if (assetKey(f); as key) {
               <lit-assets
                 class="col-span-full"
@@ -628,72 +457,11 @@
             } @else if (f === "Tags") {
               <lit-tags class="col-span-full" [(value)]="draft.data[f]" />
             } @else if (f === "Owner") {
-              <div class="owner-picker col-span-full">
-                <span class="owner-label" i18n>Owner</span>
-                @if (ownerSelected(); as owner) {
-                  <div class="owner-selection">
-                    <span>{{ owner.name }} · {{ owner.email }}</span>
-                    <button
-                      type="button"
-                      aria-label="Clear owner"
-                      i18n-aria-label
-                      (click)="clearOwner()"
-                      i18n
-                    >
-                      Remove
-                    </button>
-                  </div>
-                } @else {
-                  <input
-                    class="form-input"
-                    id="owner-query"
-                    type="search"
-                    role="combobox"
-                    aria-label="Owner"
-                    i18n-aria-label
-                    aria-autocomplete="list"
-                    aria-controls="owner-options"
-                    [attr.aria-expanded]="ownerExpanded()"
-                    [attr.aria-activedescendant]="
-                      ownerActiveIndex() >= 0
-                        ? 'owner-option-' + ownerActiveIndex()
-                        : null
-                    "
-                    autocomplete="off"
-                    [ngModel]="ownerQuery()"
-                    [ngModelOptions]="{ standalone: true }"
-                    (ngModelChange)="searchOwner($event)"
-                    (keydown)="ownerKeydown($event)"
-                    placeholder="Search accounts by name or email"
-                    i18n-placeholder
-                  />
-                  @if (ownerExpanded()) {
-                    <ul id="owner-options" class="owner-options" role="listbox">
-                      @for (
-                        user of ownerSuggestions();
-                        track user.id;
-                        let i = $index
-                      ) {
-                        <li
-                          role="option"
-                          [id]="'owner-option-' + i"
-                          [attr.aria-selected]="ownerActiveIndex() === i"
-                          (pointerdown)="$event.preventDefault()"
-                          (click)="selectOwner(user)"
-                        >
-                          <strong>{{ user.name }}</strong>
-                          <span>{{ user.email }}</span>
-                        </li>
-                      }
-                    </ul>
-                  }
-                }
-                @if (ownerStatus()) {
-                  <span class="owner-status" role="status">{{
-                    ownerStatus()
-                  }}</span>
-                }
-              </div>
+              <lit-owner
+                class="col-span-full"
+                [value]="draft.data[f]"
+                (changed)="setOwner($event)"
+              />
             } @else if (f === "Availability") {
               <fieldset class="col-span-full">
                 <legend>{{ label(f) }}</legend>

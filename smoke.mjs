@@ -1,4 +1,5 @@
 import { checkEditor, checkStoredAssets } from "./editor-smoke.mjs";
+import { checkPortfolio } from "./portfolio-smoke.mjs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { chromium } from "playwright-core";
 import { spawn } from "node:child_process";
@@ -260,12 +261,11 @@ try {
       "fresh save key with an invalid owner ID is rejected",
     );
     await p.setViewportSize({ width: 1280, height: 800 });
-    await click("Edit");
     await p
-      .locator("dialog .owner-selection")
+      .locator("lit-portfolio .owner-selection")
       .getByText("Administrator · admin@literalo.invalid", { exact: true })
       .waitFor();
-    await click("Cancel");
+    await checkPortfolio(p, shot);
     await click("Projects");
     await click("+ New Project");
     await title.fill("Borealis");
@@ -276,8 +276,8 @@ try {
       .waitFor();
     await click("Save");
     await p.locator("dialog").waitFor({ state: "hidden" });
-    const borealis = p.locator("article").filter({ hasText: "Borealis" });
-    await borealis.waitFor();
+    const borealis = p.locator("lit-portfolio");
+    await p.locator("main small").getByText("Borealis").waitFor();
     assert.equal(
       await borealis
         .getByText("Administrator · admin@literalo.invalid", { exact: true })
@@ -361,10 +361,9 @@ try {
     await p.getByText("Testing · 1").waitFor();
     if (binary) {
       await click("Project Portfolio");
-      await click("Edit");
-      await p.getByLabel("Locations").fill(home);
-      await click("Save");
-      await p.locator("dialog").waitFor({ state: "hidden" });
+      await p.getByLabel("Locations", { exact: true }).fill(home);
+      await p.getByLabel("Locations", { exact: true }).blur();
+      await p.getByText("Saved · Locations").waitFor();
     }
     await p.goto("about:blank");
     await stop();

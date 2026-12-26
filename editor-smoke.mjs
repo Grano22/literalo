@@ -116,12 +116,12 @@ export async function checkStoredAssets(p) {
   for (const name of ["logo.png", "one.png", "two.png", "guide.pdf"]) {
     await p.getByRole("button", { name: "Download " + name }).waitFor();
   }
-  assert.equal(await p.locator("article .tag-chip").count(), 3);
+  assert.equal(await p.locator("lit-portfolio .tag-chip").count(), 3);
   const summary = p.locator(".guide-summary");
   await summary.getByText("Inter · fonts/inter.woff2").waitFor();
   assert.equal(await summary.getByText("Brand color").count(), 2);
   await summary.getByText("#cc3377").waitFor();
-  await p.getByRole("button", { name: "Edit", exact: true }).click();
+  await p.getByRole("button", { name: "Edit style guide" }).click();
   assert.equal(await p.getByLabel("Primary color hex").inputValue(), "#123456");
   await p.getByRole("button", { name: "Cancel" }).click();
   const pending = p.waitForEvent("download");

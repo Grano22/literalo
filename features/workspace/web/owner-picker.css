@@ -1,4 +1,5 @@
 .owner-picker {
+  display: block;
   position: relative;
 }
 .owner-label {
@@ -60,4 +61,13 @@
 .owner-options li span {
   color: #506460;
   font-size: 13px;
+}
+.owner-picker .form-input {
+  display: block;
+  width: 100%;
+}
+.owner-selection button {
+  flex: none;
+  font-size: 14px;
+  padding: 6px 10px;
 }

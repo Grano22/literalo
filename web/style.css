@@ -1045,3 +1045,7 @@ footer .primary {
   background: #e4e6f7;
   color: #363c86;
 }
+.card-logo {
+  max-height: 72px;
+  margin: 0 0 12px;
+}
