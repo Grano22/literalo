@@ -545,6 +545,69 @@
               }
             } @else if (f === "Tags") {
               <lit-tags class="col-span-full" [(value)]="draft.data[f]" />
+            } @else if (f === "Owner") {
+              <div class="owner-picker col-span-full">
+                <span class="owner-label">Owner</span>
+                @if (ownerSelected(); as owner) {
+                  <div class="owner-selection">
+                    <span>{{ owner.name }} · {{ owner.email }}</span>
+                    <button
+                      type="button"
+                      aria-label="Clear owner"
+                      (click)="clearOwner()"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                } @else {
+                  <input
+                    class="form-input"
+                    id="owner-query"
+                    type="search"
+                    role="combobox"
+                    aria-label="Owner"
+                    aria-autocomplete="list"
+                    aria-controls="owner-options"
+                    [attr.aria-expanded]="ownerExpanded()"
+                    [attr.aria-activedescendant]="
+                      ownerActiveIndex() >= 0
+                        ? 'owner-option-' + ownerActiveIndex()
+                        : null
+                    "
+                    autocomplete="off"
+                    [ngModel]="ownerQuery()"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="searchOwner($event)"
+                    (keydown)="ownerKeydown($event)"
+                    placeholder="Search accounts by name or email"
+                  />
+                  @if (ownerExpanded()) {
+                    <ul id="owner-options" class="owner-options" role="listbox">
+                      @for (
+                        user of ownerSuggestions();
+                        track user.id;
+                        let i = $index
+                      ) {
+                        <li
+                          role="option"
+                          [id]="'owner-option-' + i"
+                          [attr.aria-selected]="ownerActiveIndex() === i"
+                          (pointerdown)="$event.preventDefault()"
+                          (click)="selectOwner(user)"
+                        >
+                          <strong>{{ user.name }}</strong>
+                          <span>{{ user.email }}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                }
+                @if (ownerStatus()) {
+                  <span class="owner-status" role="status">{{
+                    ownerStatus()
+                  }}</span>
+                }
+              </div>
             } @else if (f === "Availability") {
               <fieldset class="col-span-full">
                 <legend>{{ f }}</legend>

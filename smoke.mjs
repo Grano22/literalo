@@ -118,6 +118,10 @@ try {
     await owner.press("ArrowDown");
     await owner.press("Enter");
     await p.getByText("Administrator · admin@literalo.invalid", { exact: true }).waitFor();
+    await p.getByRole("button", { name: "Clear owner" }).click();
+    await owner.fill("admin");
+    await p.getByRole("option", { name: /Administrator.*admin@literalo\.invalid/ }).click();
+    await p.getByText("Administrator · admin@literalo.invalid", { exact: true }).waitFor();
     const body = p.locator(".editor-body");
     const columns = () =>
       body.evaluate(
@@ -165,6 +169,12 @@ try {
       "fresh save key with an invalid owner ID is rejected",
     );
     await p.setViewportSize({ width: 1280, height: 800 });
+    await click("Edit");
+    await p
+      .locator("dialog .owner-selection")
+      .getByText("Administrator · admin@literalo.invalid", { exact: true })
+      .waitFor();
+    await click("Cancel");
     await click("Projects");
     await click("+ New Project");
     await title.fill("Borealis");

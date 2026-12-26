@@ -21,3 +21,5 @@ Owner is optional because the request does not say that every project must have 
 ## Verification
 
 Passed `npm test` (Angular build and Playwright smoke, including the debounce delay, safe result fields, keyboard selection, unselected-query behavior and rejection of an arbitrary owner ID) and `npm run check` (`tsc --noEmit`).
+
+The first commit for this spec (`7af5ed8`) omitted the picker template, so the editor had no Owner field. The template is now included. The smoke test also covers clearing an owner, selecting one by pointer and reopening a saved project. Passed `npm test`, `npm run test:mcp`, `task test:accounts`, `task test:sync` and `task test:binary`.
