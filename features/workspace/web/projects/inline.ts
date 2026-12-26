@@ -86,32 +86,34 @@ export class Inline {
   bare = input(false);
   limit = input(12000);
   save = input.required<(value: string) => Promise<boolean>>();
-  private draft = signal<string | null>(null);
-  shown = computed(() => this.draft() ?? this.value() ?? "");
-  saving = signal(false);
-  problem = signal("");
+  /** The whole state of an edit, or null while the value is only shown. */
+  private edit = signal<{
+    text: string;
+    /** The value this edit started from. */
+    from: string;
+    saving: boolean;
+    problem: string;
+  } | null>(null);
+  private current = computed(() => this.value() ?? "");
+  shown = computed(() => this.edit()?.text ?? this.current());
+  saving = computed(() => !!this.edit()?.saving);
+  problem = computed(() => this.edit()?.problem ?? "");
   focused = false;
-  private original = "";
   constructor() {
     // A repeated save may succeed outside this field.
     effect(() => {
-      if (this.problem() && this.draft()?.trim() === (this.value() ?? "")) {
-        this.draft.set(null);
-        this.problem.set("");
-      }
+      if (this.problem() && this.edit()?.text.trim() === this.current())
+        this.edit.set(null);
     });
   }
   type(text: string) {
-    if (this.draft() === null) this.original = this.value() ?? "";
-    this.draft.set(text);
-    this.problem.set("");
+    const { from = this.current(), saving = false } = this.edit() ?? {};
+    this.edit.set({ text, from, saving, problem: "" });
   }
   key(event: KeyboardEvent) {
     if (event.isComposing) return;
-    if (event.key === "Escape") {
-      this.draft.set(null);
-      this.problem.set("");
-    } else if (
+    if (event.key === "Escape") this.edit.set(null);
+    else if (
       event.key === "Enter" &&
       (!this.long() || event.metaKey || event.ctrlKey)
     ) {
@@ -120,38 +122,37 @@ export class Inline {
     }
   }
   leave(event: Event) {
-    if (this.draft() !== null) event.preventDefault();
+    if (this.edit()) event.preventDefault();
   }
   async commit(): Promise<void> {
-    const typed = this.draft();
-    if (typed === null || this.saving()) return;
-    const next = typed.trim();
-    const current = this.value() ?? "";
-    if (next === current) {
-      this.draft.set(null);
-      return;
-    }
-    if (this.required() && !next) {
-      this.problem.set($localize`Enter a value to continue.`);
-      return;
-    }
-    if (current !== this.original) {
-      this.original = current;
-      this.problem.set(
-        $localize`Changed elsewhere to “${current}:value:”. Press Enter to replace it, or Escape to keep it.`,
-      );
-      return;
-    }
-    this.problem.set("");
-    this.saving.set(true);
+    const edit = this.edit();
+    if (!edit || edit.saving) return;
+    const next = edit.text.trim();
+    const from = this.current();
+    if (next === from) return this.edit.set(null);
+    if (this.required() && !next)
+      return this.edit.set({
+        ...edit,
+        problem: $localize`Enter a value to continue.`,
+      });
+    if (from !== edit.from)
+      return this.edit.set({
+        ...edit,
+        from,
+        problem: $localize`Changed elsewhere to “${from}:value:”. Press Enter to replace it, or Escape to keep it.`,
+      });
+    this.edit.set({ ...edit, saving: true, problem: "" });
     const saved = await this.save()(next);
-    this.saving.set(false);
-    if (!saved) {
-      this.problem.set($localize`Not saved. Your text is still here.`);
-      return;
-    }
-    this.original = next;
-    if (this.draft() === typed) this.draft.set(null);
-    else if (!this.focused) await this.commit();
+    const now = this.edit();
+    if (!now) return;
+    if (!saved)
+      return this.edit.set({
+        ...now,
+        saving: false,
+        problem: $localize`Not saved. Your text is still here.`,
+      });
+    if (now.text === edit.text) return this.edit.set(null);
+    this.edit.set({ ...now, from: next, saving: false });
+    if (!this.focused) await this.commit();
   }
 }
