@@ -77,8 +77,7 @@ type Tool = {
 })
 export class McpTester {
   title = viewChild.required<ElementRef<HTMLElement>>("title");
-  /** An account or a person, as the server expects it. */
-  target = input.required<{ account: string } | { user: string }>();
+  account = input.required<string>();
   name = input.required<string>();
   tools = signal<Tool[] | null>(null);
   tool = signal<Tool | undefined>(undefined);
@@ -89,17 +88,17 @@ export class McpTester {
   error = signal("");
   constructor() {
     effect(() => {
-      void this.load(this.target());
+      void this.load(this.account());
       // The panel opens below the list, so lead people to it.
       this.title().nativeElement.focus();
     });
   }
-  private async load(target: object) {
+  private async load(account: string) {
     this.tools.set(null);
     this.result.set("");
     this.error.set("");
     try {
-      const { tools } = await call("/mcp-test", target);
+      const { tools } = await call("/mcp-test", { account });
       this.tools.set(tools);
       this.choose(tools[0]?.name);
     } catch {
@@ -140,7 +139,7 @@ export class McpTester {
     this.busy.set(true);
     try {
       const output = await call("/mcp-test", {
-        ...this.target(),
+        account: this.account(),
         tool: this.tool()?.name,
         arguments: input,
       });

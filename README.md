@@ -67,7 +67,7 @@ Run `npm run test:mcp` against an isolated workspace on port 4396.
 
 ### Accounts and self-registration
 
-**Settings → Accounts** lists people, service accounts and agents. The administrator can act as a member for up to an hour and test MCP calls as any account. Test calls are real and may change records.
+**Settings → Accounts** lists people, service accounts and agents. The administrator can act as a member for up to an hour and test MCP calls as any service account or agent. People have their own icon and no MCP access. Test calls are real and may change records.
 
 **Settings → Self-registration** lets agents register themselves. It is off until the administrator turns it on.
 

@@ -85,7 +85,7 @@
     <unit id="2149300564474427551">
       <notes>
         <note category="location">features/accounts/web/account.html:13,15</note>
-        <note category="location">features/mcp/web/accounts.ts:99,101</note>
+        <note category="location">features/mcp/web/accounts.ts:117,119</note>
       </notes>
       <segment>
         <source>Administrator</source>
@@ -94,7 +94,7 @@
     <unit id="6297950127540572260">
       <notes>
         <note category="location">features/accounts/web/account.html:15,19</note>
-        <note category="location">features/mcp/web/accounts.ts:101,105</note>
+        <note category="location">features/mcp/web/accounts.ts:119,123</note>
       </notes>
       <segment>
         <source>Member</source>
@@ -910,9 +910,17 @@
         <source>Search accounts</source>
       </segment>
     </unit>
+    <unit id="1631741383309586669">
+      <notes>
+        <note category="location">features/mcp/web/accounts.ts:95,99</note>
+      </notes>
+      <segment>
+        <source>User account</source>
+      </segment>
+    </unit>
     <unit id="8560168889836089858">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:107,111</note>
+        <note category="location">features/mcp/web/accounts.ts:125,129</note>
       </notes>
       <segment>
         <source>Email not verified</source>
@@ -920,40 +928,32 @@
     </unit>
     <unit id="4167367360573022545">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:120,123</note>
+        <note category="location">features/mcp/web/accounts.ts:137,141</note>
       </notes>
       <segment>
         <source> Act as </source>
       </segment>
     </unit>
-    <unit id="4639116003135702753">
-      <notes>
-        <note category="location">features/mcp/web/accounts.ts:134,138</note>
-        <note category="location">features/mcp/web/accounts.ts:198,201</note>
-      </notes>
-      <segment>
-        <source> Test MCP </source>
-      </segment>
-    </unit>
-    <unit id="1545595531048356531">
-      <notes>
-        <note category="location">features/mcp/web/accounts.ts:158,160</note>
-      </notes>
-      <segment>
-        <source>Agent</source>
-      </segment>
-    </unit>
     <unit id="5781395544868650872">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:160,163</note>
+        <note category="location">features/mcp/web/accounts.ts:147,151</note>
+        <note category="location">features/mcp/web/accounts.ts:168,171</note>
       </notes>
       <segment>
         <source>Service account</source>
       </segment>
     </unit>
+    <unit id="1545595531048356531">
+      <notes>
+        <note category="location">features/mcp/web/accounts.ts:166,168</note>
+      </notes>
+      <segment>
+        <source>Agent</source>
+      </segment>
+    </unit>
     <unit id="8636086114930438800">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:165,167</note>
+        <note category="location">features/mcp/web/accounts.ts:173,175</note>
       </notes>
       <segment>
         <source>Account ID</source>
@@ -961,7 +961,7 @@
     </unit>
     <unit id="5037635885980975176">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:173,174</note>
+        <note category="location">features/mcp/web/accounts.ts:181,182</note>
       </notes>
       <segment>
         <source>Last seen <ph id="0" equiv="INTERPOLATION" disp="{{ moment(account.seen) }}"/></source>
@@ -969,7 +969,7 @@
     </unit>
     <unit id="4589873251796647528">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:176,179</note>
+        <note category="location">features/mcp/web/accounts.ts:184,187</note>
       </notes>
       <segment>
         <source>Not used yet</source>
@@ -977,15 +977,23 @@
     </unit>
     <unit id="7575800837282230508">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:181,182</note>
+        <note category="location">features/mcp/web/accounts.ts:189,190</note>
       </notes>
       <segment>
         <source>Works for <ph id="0" equiv="INTERPOLATION" disp="{{ owner(account.owner) }}"/></source>
       </segment>
     </unit>
+    <unit id="4639116003135702753">
+      <notes>
+        <note category="location">features/mcp/web/accounts.ts:201,204</note>
+      </notes>
+      <segment>
+        <source> Test MCP </source>
+      </segment>
+    </unit>
     <unit id="2438803034455350509">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:207,210</note>
+        <note category="location">features/mcp/web/accounts.ts:210,213</note>
       </notes>
       <segment>
         <source> Revoke </source>
@@ -993,7 +1001,7 @@
     </unit>
     <unit id="1123562777194802912">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:216,220</note>
+        <note category="location">features/mcp/web/accounts.ts:219,223</note>
       </notes>
       <segment>
         <source>Signs in the same account again. The previous sign-in stops working.</source>
@@ -1001,7 +1009,7 @@
     </unit>
     <unit id="6053123419894107243">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:220,224</note>
+        <note category="location">features/mcp/web/accounts.ts:223,227</note>
         <note category="location">features/mcp/web/registration.ts:162,165</note>
       </notes>
       <segment>
@@ -1010,7 +1018,7 @@
     </unit>
     <unit id="7433337264757537760">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:234,235</note>
+        <note category="location">features/mcp/web/accounts.ts:237,238</note>
       </notes>
       <segment>
         <source> Show revoked and expired accounts (<ph id="0" equiv="INTERPOLATION" disp="{{ inactive() }}"/>) </source>
@@ -1018,7 +1026,7 @@
     </unit>
     <unit id="2669932388130553684">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:248</note>
+        <note category="location">features/mcp/web/accounts.ts:251</note>
       </notes>
       <segment>
         <source>Act as <ph id="0" equiv="name" disp="name"/></source>
@@ -1026,7 +1034,7 @@
     </unit>
     <unit id="2155148948493371179">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:249</note>
+        <note category="location">features/mcp/web/accounts.ts:252</note>
       </notes>
       <segment>
         <source>Test MCP as <ph id="0" equiv="name" disp="name"/></source>
@@ -1034,7 +1042,7 @@
     </unit>
     <unit id="1347724768603968599">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:250</note>
+        <note category="location">features/mcp/web/accounts.ts:253</note>
       </notes>
       <segment>
         <source>Revoke <ph id="0" equiv="name" disp="name"/></source>
@@ -1042,7 +1050,7 @@
     </unit>
     <unit id="9186297201234946320">
       <notes>
-        <note category="location">features/mcp/web/accounts.ts:251</note>
+        <note category="location">features/mcp/web/accounts.ts:254</note>
       </notes>
       <segment>
         <source>New token for <ph id="0" equiv="name" disp="name"/></source>
@@ -1559,7 +1567,7 @@
     </unit>
     <unit id="2483713416573830100">
       <notes>
-        <note category="location">features/mcp/web/tester.ts:106</note>
+        <note category="location">features/mcp/web/tester.ts:105</note>
       </notes>
       <segment>
         <source>Could not load the tools of this account.</source>
@@ -1567,7 +1575,7 @@
     </unit>
     <unit id="6596215621067648603">
       <notes>
-        <note category="location">features/mcp/web/tester.ts:137</note>
+        <note category="location">features/mcp/web/tester.ts:136</note>
       </notes>
       <segment>
         <source>The arguments are not valid JSON.</source>
@@ -1575,7 +1583,7 @@
     </unit>
     <unit id="5308463018031316232">
       <notes>
-        <note category="location">features/mcp/web/tester.ts:154</note>
+        <note category="location">features/mcp/web/tester.ts:153</note>
       </notes>
       <segment>
         <source>The call could not be sent.</source>

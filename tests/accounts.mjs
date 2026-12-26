@@ -86,7 +86,7 @@ const signIn = async (password) => {
   await click("Sign in");
   await p.getByRole("button", { name: accountButton, exact: true }).waitFor();
   await click("Settings");
-  await p.getByRole("button", { name: "Test MCP as Test member" }).waitFor();
+  await p.getByRole("img", { name: "User account" }).waitFor();
   assert.deepEqual(
     (await p.getByRole("tab").allInnerTexts()).map((name) => name.trim()),
     ["Accounts", "Self-registration"],

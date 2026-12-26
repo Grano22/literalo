@@ -29,7 +29,8 @@ Accounts tab
 - [x] Each entry shows its type, owner, permissions, expiry and when it was last seen. Service accounts can be created, revoked and given a new token here.
 - [x] The administrator can act as a verified person. A banner shows this on every page and ends it. It ends by itself after an hour.
 - [x] While acting as someone, the administrator cannot change that person's sign-in or create credentials, and saved records name the administrator.
-- [x] A test panel lists the MCP tools of an account and runs them with that account's permissions, without its token. Members can test only their own accounts.
+- [x] User accounts are for people, service accounts and agents are for MCP. Each kind has its own icon in the list.
+- [x] A test panel lists the MCP tools of a service account or agent and runs them with its permissions, without its token. User accounts have no MCP access and no test. Members can test only their own service accounts.
 
 Self-registration tab
 

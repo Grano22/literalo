@@ -89,9 +89,27 @@ type Person = {
       <ul class="account-list">
         @for (person of shownPeople(); track person.id) {
           <li>
-            <span class="avatar account-mark" aria-hidden="true">{{
-              person.name.slice(0, 1)
-            }}</span>
+            <span
+              class="avatar account-mark person"
+              role="img"
+              aria-label="User account"
+              i18n-aria-label
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21a7.5 7.5 0 0 1 15 0"
+                />
+              </svg>
+            </span>
             <div class="flex-1">
               <strong>{{ person.name }}</strong>
               <span class="badge">
@@ -108,40 +126,30 @@ type Person = {
                 }
               </p>
             </div>
-            @if (person.verified) {
-              @if (canActAs() && !person.admin) {
-                <button
-                  type="button"
-                  [disabled]="busy()"
-                  (click)="actAs(person.id)"
-                  [attr.aria-label]="labels.actAs(person.name)"
-                  i18n
-                >
-                  Act as
-                </button>
-              }
+            @if (canActAs() && person.verified && !person.admin) {
               <button
                 type="button"
-                (click)="
-                  testing.set({
-                    name: person.name,
-                    target: { user: person.id },
-                  })
-                "
-                [attr.aria-label]="labels.test(person.name)"
+                [disabled]="busy()"
+                (click)="actAs(person.id)"
+                [attr.aria-label]="labels.actAs(person.name)"
                 i18n
               >
-                Test MCP
+                Act as
               </button>
             }
           </li>
         }
         @for (account of shownServices(); track account.id) {
           <li>
-            <span class="avatar account-mark" aria-hidden="true">
+            <span
+              class="avatar account-mark"
+              role="img"
+              aria-label="Service account"
+              i18n-aria-label
+            >
               <svg
-                width="18"
-                height="18"
+                width="24"
+                height="24"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -186,12 +194,7 @@ type Person = {
             @if (live(account)) {
               <button
                 type="button"
-                (click)="
-                  testing.set({
-                    name: account.name,
-                    target: { account: account.id },
-                  })
-                "
+                (click)="testing.set(account)"
                 [attr.aria-label]="labels.test(account.name)"
                 i18n
               >
@@ -235,7 +238,7 @@ type Person = {
         </button>
       }
       @if (testing(); as test) {
-        <lit-mcp-tester [target]="test.target" [name]="test.name" />
+        <lit-mcp-tester [account]="test.id" [name]="test.name" />
       }
     </section>
   `,
@@ -260,10 +263,7 @@ export class Accounts {
   token = signal("");
   busy = signal(false);
   error = signal("");
-  testing = signal<{
-    name: string;
-    target: { account: string } | { user: string };
-  } | null>(null);
+  testing = signal<Service | null>(null);
   canActAs = computed(() =>
     this.people().some((person) => person.self && person.admin),
   );

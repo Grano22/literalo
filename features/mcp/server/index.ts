@@ -353,10 +353,6 @@ export function workspaceMcp(
     );
     return { catalog, calls };
   }
-  const invocation = z.union([
-    z.object({ account: z.uuid() }),
-    z.object({ user: z.string().min(1).max(128) }),
-  ]);
   return {
     identify: keys.identify,
     known: keys.known,
@@ -370,22 +366,13 @@ export function workspaceMcp(
       client: (id: string) => { name: string } | null,
     ) => keys.registration(req, user.id, admin, projects(user.id), client),
     /** Runs a tool with the permissions of an account, without its token. */
-    async test(
-      req: Request,
-      user: User,
-      admin: boolean,
-      isPerson: (id: string) => boolean,
-    ) {
+    async test(req: Request, user: User, admin: boolean) {
       if (req.method !== "POST") return new Response(null, { status: 405 });
       const body = await req.json().catch(() => null);
-      const target = invocation.safeParse(body);
-      if (!target.success) return new Response(null, { status: 400 });
-      const principal =
-        "account" in target.data
-          ? keys.get(target.data.account)
-          : isPerson(target.data.user)
-            ? keys.everything(target.data.user, user.name)
-            : undefined;
+      // Only service accounts and agents use MCP. People never do.
+      const id = z.uuid().safeParse(body?.account);
+      if (!id.success) return new Response(null, { status: 400 });
+      const principal = keys.get(id.data);
       if (!principal || (principal.owner !== user.id && !admin))
         return new Response(null, { status: 404 });
       // The person who tests is the author, not the account.

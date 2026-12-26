@@ -343,7 +343,7 @@ try {
   for (const [path, body, status] of [
     ["/impersonate", { user: memberId }, 403],
     ["/mcp-test", { account: service.id }, 404],
-    ["/mcp-test", { user: demo.owner }, 404],
+    ["/mcp-test", { user: memberId }, 400],
   ])
     assert.equal((await person.post(path, body)).status, status, path);
   await person.post("/service-accounts", { revoke: service.id });
@@ -357,6 +357,20 @@ try {
   await page.goto(origin);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByText("helper", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByRole("img", { name: "User account" }).count(),
+    2,
+  );
+  for (const name of ["Administrator", "Member"])
+    assert.equal(
+      await page.getByRole("button", { name: "Test MCP as " + name }).count(),
+      0,
+      "people do not use MCP",
+    );
+  assert.equal(
+    (await boss.post("/mcp-test", { user: demo.owner })).status,
+    400,
+  );
   await shot(page, "accounts");
   await page
     .getByRole("button", { name: "Test MCP as Reporter", exact: true })

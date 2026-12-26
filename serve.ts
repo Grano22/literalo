@@ -115,8 +115,7 @@ async function route(req: Request, path: string, user: User | null) {
       : new Response(null, { status: 401 });
   if (["/service-accounts", "/self-registration", "/mcp-test"].includes(path)) {
     if (!user) return new Response(null, { status: 401 });
-    if (path === "/mcp-test")
-      return mcp.test(req, user, admin, identity.isVerifiedUser);
+    if (path === "/mcp-test") return mcp.test(req, user, admin);
     // Credentials outlive the visit, so only the person creates them.
     if (user.actor && req.method !== "GET")
       return new Response(null, { status: 403 });

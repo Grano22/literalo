@@ -1041,3 +1041,7 @@ footer .primary {
 .account-panel p {
   white-space: normal;
 }
+.account-mark.person {
+  background: #e4e6f7;
+  color: #363c86;
+}

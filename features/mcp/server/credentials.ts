@@ -416,13 +416,5 @@ export function credentials(db: Database) {
       );
       return Response.json({ id, token }, { status: 201 });
     },
-    everything: (owner: string, name: string): Principal => ({
-      id: "person:" + owner,
-      owner,
-      name,
-      projects: "*",
-      scopes: permissions,
-      days: 1,
-    }),
   };
 }
