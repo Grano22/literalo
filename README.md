@@ -57,7 +57,14 @@ Open the private setup link that it prints, and choose a password. That is all: 
 | Windows on ARM | `literalo-<version>-windows-arm64.zip` |
 
 > [!TIP]
-> Compare the file with `SHA256SUMS` of the release: `shasum -a 256 literalo-*.tar.gz`
+> Every file is signed from version 0.2.0 on. Download its `.asc` file too, and check both:
+>
+> ```sh
+> curl -fsSL https://raw.githubusercontent.com/Grano22/literalo/main/.github/signing-key.asc | gpg --import
+> gpg --verify literalo-*.tar.gz.asc
+> ```
+>
+> Without GPG, compare the file with `SHA256SUMS` of the release: `shasum -a 256 literalo-*.tar.gz`
 
 > [!NOTE]
 > Apple and Microsoft do not know the programs yet. If macOS refuses a file that you downloaded with a browser, run `xattr -d com.apple.quarantine literalo` once. If Windows shows a blue warning, choose **More info → Run anyway**.

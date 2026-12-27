@@ -12,6 +12,7 @@
     "changelog": "node scripts/changelog.mjs add",
     "check": "tsc --noEmit && node tests/architecture.mjs && node tests/i18n.mjs && bun test ./tests/speed.test.mjs",
     "i18n:extract": "ng extract-i18n",
+    "signing": "node scripts/signing.mjs setup",
     "test": "npm run build && bun test ./tests/history.test.mjs && node smoke.mjs && node tests/speed.mjs",
     "test:unit": "bun test ./tests packages features",
     "test:server": "node tests/mcp.mjs && node tests/plugins.mjs && node tests/specs.mjs && node tests/skill-import.mjs",

@@ -108,6 +108,7 @@ Every push to `main` with a new version in `CHANGELOG.md` is released by `.githu
 - Run `npm run changelog` before a push that has features or fixes. It collects the commits since the last version and raises it by the table below. Make the text understandable for people who use Literalo, and commit it as `🏷️ release: 0.2.0`.
 - A push with features or fixes that are in no version fails. A push without them, such as documentation, releases nothing.
 - Never change the section of a version that was released.
+- Every file of a release is signed with GPG by `scripts/signing.mjs`. A release without the key fails. Never put a private key or passphrase into a file, a log or a command line.
 
 ## Git Conventions
 

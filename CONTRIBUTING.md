@@ -65,6 +65,15 @@ npm run changelog   # writes the next section from the commits
 
 Read the section, make it understandable for people who use Literalo, and commit it as `🏷️ release: 0.2.0`. The release shows exactly this text.
 
+Every file of a release is signed with GPG. Whoever maintains the repository sets this up once, in their own terminal, with GPG and the GitHub CLI:
+
+```sh
+npm run signing     # asks for a new passphrase
+git add .github/signing-key.asc
+```
+
+The main key stays on that computer. GitHub gets a part of it that can only sign, for two years, and only for `main`. If it leaks, revoke it with the main key, delete the file and run the command again.
+
 When a push adds a feature or a fix without a new version, the release fails and tells you which changes are missing in the changelog.
 
 ## License

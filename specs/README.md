@@ -70,3 +70,4 @@
 | [064 README](064-readme.md) | Implemented |
 | [065 Abandoned and canceled tickets](065-dropped-tickets.md) | Implemented |
 | [066 Small screens](066-responsive.md) | Implemented |
+| [067 Signed releases](067-signed-releases.md) | Implemented, waits for the key |

@@ -37,6 +37,11 @@ jobs:
           persist-credentials: false
       - id: version
         run: node scripts/changelog.mjs release
+      # Said now, and not after everything was built.
+      - if: steps.version.outputs.version && hashFiles('.github/signing-key.asc') == ''
+        run: |
+          echo "::error::Releases are signed, but there is no key yet. Run npm run signing once and commit .github/signing-key.asc."
+          exit 1
 
   build:
     needs: version
@@ -51,6 +56,8 @@ jobs:
     name: Publish
     needs: [check, security, version, build]
     runs-on: ubuntu-24.04
+    # Holds the signing key, and only for the branch main.
+    environment: release
     timeout-minutes: 30
     permissions:
       contents: write
@@ -68,6 +75,10 @@ jobs:
         env:
           SCAN_PATH: ${{ github.workspace }}/release
       - run: cd release && sha256sum -- *.tar.gz *.zip > SHA256SUMS
+      - run: node scripts/signing.mjs sign release/*
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
       - run: node scripts/changelog.mjs notes > notes.md
       - run: gh release create "v$VERSION" release/* --target "$GITHUB_SHA" --title "Literalo $VERSION" --notes-file notes.md
         env:
