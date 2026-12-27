@@ -1,4 +1,5 @@
-import { Markdown, MarkdownPreview } from "./markdown";
+import { MarkdownEditor } from "./markdown-editor";
+import { Markdown } from "./markdown";
 import { Component, computed, inject, input, signal } from "@angular/core";
 import { formats, maxFileSize } from "../../../packages/shared";
 import { nameHints } from "./labels";
@@ -8,27 +9,30 @@ import { Workspace } from "./workspace";
 /** The comments of a record, with a place to write the next one. */
 @Component({
   selector: "lit-comments",
-  imports: [Markdown, MarkdownPreview],
+  imports: [Markdown, MarkdownEditor],
   template: `
     <form class="comment-form" (submit)="send($event, text, upload)">
-      <label>
-        @if (discussion()) {
-          <ng-container i18n>Write a reply</ng-container>
-        } @else {
-          <ng-container i18n>Add a comment</ng-container>
-        }
-        <textarea
-          #text
-          class="form-textarea"
-          name="comment"
-          rows="2"
-          required
-          (input)="body.set(text.value)"
-          maxlength="2000"
-          [placeholder]="hint"
-        ></textarea>
-      </label>
-      <lit-markdown-preview [text]="body()" />
+      <lit-markdown-editor [editor]="text" [text]="body()">
+        <label>
+          <span>
+            @if (discussion()) {
+              <ng-container i18n>Write a reply</ng-container>
+            } @else {
+              <ng-container i18n>Add a comment</ng-container>
+            }
+          </span>
+          <textarea
+            #text
+            class="form-textarea"
+            name="comment"
+            rows="2"
+            required
+            (input)="body.set(text.value)"
+            maxlength="2000"
+            [placeholder]="hint"
+          ></textarea>
+        </label>
+      </lit-markdown-editor>
       <div class="comment-tools">
         <input
           #upload

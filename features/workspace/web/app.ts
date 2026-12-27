@@ -1,4 +1,5 @@
-import { Markdown, MarkdownPreview } from "./markdown";
+import { MarkdownEditor } from "./markdown-editor";
+import { Markdown } from "./markdown";
 import { Comments } from "./comments";
 import { Settings } from "./settings";
 import { Accounts, AgentApproval, SelfRegistration } from "../../mcp/web";
@@ -76,7 +77,7 @@ import {
   selector: "lit-app",
   imports: [
     Markdown,
-    MarkdownPreview,
+    MarkdownEditor,
     Comments,
     Settings,
     EmailSettings,

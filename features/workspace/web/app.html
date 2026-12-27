@@ -635,35 +635,53 @@
         <div
           class="editor-body grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2"
         >
-          <label class="col-span-full">
-            @if (draft.kind === "Comment") {
-              <ng-container i18n>Comment</ng-container>
-            } @else {
-              <ng-container i18n>Name</ng-container>
-            }
-            &ngsp;
-            <span class="required" aria-hidden="true">*</span>
-            <textarea
-              class="form-textarea"
-              autofocus
-              required
-              name="title"
-              maxlength="2000"
-              [rows]="draft.kind === 'Comment' ? 4 : 1"
-              [placeholder]="nameHints[draft.kind]"
-              #title="ngModel"
-              [(ngModel)]="draft.title"
-              [attr.aria-invalid]="title.touched && !draft.title.trim()"
-              aria-describedby="title-error"
-            ></textarea>
-            <span id="title-error" role="alert">
-              @if (title.touched && !draft.title.trim()) {
-                <span i18n>Enter a value to continue.</span>
-              }
-            </span>
-          </label>
           @if (draft.kind === "Comment") {
-            <lit-markdown-preview class="col-span-full" [text]="draft.title" />
+            <lit-markdown-editor
+              class="col-span-full"
+              [editor]="reply"
+              [text]="draft.title"
+            >
+              <label>
+                <span>
+                  <ng-container i18n>Comment</ng-container>
+                  <span class="required" aria-hidden="true">*</span>
+                </span>
+                <textarea
+                  #reply
+                  class="form-textarea"
+                  autofocus
+                  required
+                  name="title"
+                  maxlength="2000"
+                  rows="4"
+                  [placeholder]="nameHints.Comment"
+                  [(ngModel)]="draft.title"
+                ></textarea>
+              </label>
+            </lit-markdown-editor>
+          } @else {
+            <label class="col-span-full">
+              <ng-container i18n>Name</ng-container>
+              <span class="required" aria-hidden="true">*</span>
+              <textarea
+                class="form-textarea"
+                autofocus
+                required
+                name="title"
+                maxlength="2000"
+                rows="1"
+                [placeholder]="nameHints[draft.kind]"
+                #title="ngModel"
+                [(ngModel)]="draft.title"
+                [attr.aria-invalid]="title.touched && !draft.title.trim()"
+                aria-describedby="title-error"
+              ></textarea>
+              <span id="title-error" role="alert">
+                @if (title.touched && !draft.title.trim()) {
+                  <span i18n>Enter a value to continue.</span>
+                }
+              </span>
+            </label>
           }
           @for (f of fields[draft.kind]; track f) {
             @if (f === "Style guide") {
@@ -693,10 +711,15 @@
                 </label>
               }
             } @else if (draft.kind === "Discussion" && f === "Description") {
-              <div class="col-span-full">
+              <lit-markdown-editor
+                class="col-span-full"
+                [editor]="threadBody"
+                [text]="draft.data[f] || ''"
+              >
                 <label
-                  ><ng-container i18n>Thread body (Markdown)</ng-container>
+                  ><span i18n>Thread body (Markdown)</span>
                   <textarea
+                    #threadBody
                     class="form-textarea"
                     name="Description"
                     rows="6"
@@ -705,8 +728,7 @@
                     [(ngModel)]="draft.data[f]"
                   ></textarea>
                 </label>
-                <lit-markdown-preview [text]="draft.data[f] || ''" />
-              </div>
+              </lit-markdown-editor>
             } @else if (f === "Tags") {
               <lit-tags class="col-span-full" [(value)]="draft.data[f]" />
             } @else if (f === "Owner" && draft.kind === "Project") {

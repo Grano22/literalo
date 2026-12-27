@@ -1104,3 +1104,40 @@ h1:focus {
 .markdown-preview { margin-top: .5rem; border: 1px solid #bfd4cf; border-radius: .75rem; padding: .85rem; }
 .discussion-byline { display: flex; align-items: center; gap: .75rem; }
 .discussion-byline b { display: block; margin-bottom: .15rem; }
+
+lit-markdown-editor { display: block; min-width: 0; }
+.markdown-controls { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .4rem; }
+.markdown-controls button { padding: .3rem .6rem; font-size: .85rem; }
+.markdown-controls button[aria-pressed="true"] { background: #e0f2ec; color: #075b50; }
+.markdown-input { position: relative; }
+.markdown-input label { position: relative; display: block; }
+.markdown-input pre { display: none; }
+.markdown-raw { display: grid; }
+.markdown-raw > label { display: contents; }
+.markdown-raw textarea, .markdown-raw pre {
+  grid-area: 2 / 1;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: .65rem .8rem;
+  border: 1px solid transparent;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  tab-size: 4;
+  font: normal .9rem/1.5 ui-monospace, monospace;
+  letter-spacing: normal;
+  text-indent: 0;
+}
+.markdown-raw pre { display: block; z-index: 1; position: absolute; inset: 0; pointer-events: none; color: #172f2a; }
+.markdown-raw textarea { color: transparent; caret-color: #172f2a; }
+.markdown-raw textarea::selection { color: transparent; background: #b7ddd5; }
+.markdown-raw textarea::placeholder { color: #526661; }
+.syntax-token { color: #7030a0; }
+@media (forced-colors: active) {
+  .markdown-raw pre { display: none; }
+  .markdown-raw textarea { color: CanvasText; caret-color: auto; }
+}
+.markdown-raw { row-gap: .3rem; }
+.markdown-raw > label > textarea { margin: 0; }

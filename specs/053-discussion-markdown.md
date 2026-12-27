@@ -7,3 +7,9 @@ Raw HTML is displayed as text, external images are disabled, and only HTTP and H
 ## Verification
 
 The focused Chrome smoke test covers thread preview, list formatting, permitted and blocked links, blocked images and raw HTML, inline replies and persistence after reload. Run `SMOKE_DISCUSSIONS_ONLY=1 npm test` or run that mode directly against a built Angular frontend.
+
+## Editor modes
+
+The thread and reply editors share one Markdown draft across two editing modes. Raw mode highlights Markdown markers while preserving native textarea editing. Toolbar mode inserts formatting at the current selection. Preview remains available in either mode.
+
+Verified in Chrome that toolbar formatting preserves the selection, Raw Markdown highlights syntax and aligns with the editable textarea, and switching modes preserves the draft. The preview and saved rendering continue to use the same safe renderer.
