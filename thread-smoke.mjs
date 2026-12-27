@@ -58,12 +58,8 @@ export async function checkDiscussionMarkdown(p) {
   await body.selectText();
   await dialog.getByRole("button", { name: "Bold", exact: true }).click();
   assert.equal(await body.inputValue(), "**Thread details**");
-  await dialog
-    .getByRole("button", { name: "Raw Markdown", exact: true })
-    .click();
-  const raw = dialog.locator(".markdown-raw");
-  await raw.locator(".syntax-token").first().waitFor();
-  assert.equal(await body.inputValue(), "**Thread details**");
+  const raw = dialog.locator(".md-raw");
+  await raw.locator(".tok-strong").first().waitFor();
   const aligned = await raw.evaluate((container) => {
     const textarea = container
       .querySelector("textarea")
@@ -74,41 +70,84 @@ export async function checkDiscussionMarkdown(p) {
       Math.abs(textarea.left - mirror.left) < 1
     );
   });
-  assert.ok(aligned, "syntax overlay aligns with the editable textarea");
-  await body.fill(
-    "**Thread details**\n\n- One\n- Two\n\n[Reference](https://example.com/)\n\n<svg onload=alert(1)>\n\n[Unsafe](javascript:alert(1))\n\n![Tracking pixel](https://example.com/pixel.png)",
+  assert.ok(aligned, "highlighted text aligns with the editable textarea");
+  assert.notEqual(
+    await raw
+      .locator(".tok-strong")
+      .first()
+      .evaluate((e) => getComputedStyle(e).color),
+    await raw.locator("pre").evaluate((e) => getComputedStyle(e).color),
   );
-  await dialog.getByRole("button", { name: "Preview Markdown" }).click();
-  const preview = dialog.getByRole("region", { name: "Markdown preview" });
-  await preview.locator("strong").getByText("Thread details").waitFor();
-  assert.equal(await preview.locator("li").count(), 2);
+  const source =
+    "**Thread details**\n\n- One\n- Two\n\n[Reference](https://example.com/)\n\n<svg onload=alert(1)>\n\n[Unsafe](javascript:alert(1))\n\n![Tracking pixel](https://example.com/pixel.png)";
+  await body.fill(source);
+  await dialog.getByRole("button", { name: "Visual", exact: true }).click();
+  const visual = dialog.getByRole("textbox", {
+    name: "Visual Markdown editor",
+  });
+  assert.equal(await visual.getAttribute("contenteditable"), "true");
+  await visual.locator("strong").getByText("Thread details").waitFor();
+  assert.equal(await visual.locator("li").count(), 2);
   assert.equal(
-    await preview.locator("svg, img, a[href^='javascript:']").count(),
+    await visual.locator("svg, img, a[href^='javascript:']").count(),
     0,
   );
   assert.equal(
-    await preview.getByRole("link", { name: "Reference" }).getAttribute("href"),
+    await visual.getByRole("link", { name: "Reference" }).getAttribute("href"),
     "https://example.com/",
   );
+  await dialog.getByRole("button", { name: "Split", exact: true }).click();
+  assert.equal(await body.inputValue(), source);
+  await body.fill("**Thread details**\n\nEditable from both sides.");
+  await visual.getByText("Editable from both sides.").waitFor();
+  await visual.evaluate((element) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "**Safe paste**");
+    data.setData(
+      "text/html",
+      '<img src="https://example.com/hidden.png" onerror="alert(1)">',
+    );
+    element.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await visual.locator("strong").getByText("Safe paste").waitFor();
+  assert.equal(await visual.locator("img").count(), 0);
+  assert.ok((await body.inputValue()).includes("**Safe paste**"));
+  await visual.press("Control+End");
+  await visual.press("Enter");
+  await visual.pressSequentially("Visual addition");
+  assert.ok((await body.inputValue()).includes("Visual addition"));
   await save();
   await button("Markdown conversation").click();
   const threadUrl = p.url();
   assert.match(threadUrl, /\/discussions\/[a-f0-9-]+$/);
   const composer = p.locator(".comment-form");
   const replyInput = composer.getByLabel("Write a reply");
+  await composer.getByRole("button", { name: "Split", exact: true }).click();
   await replyInput.fill("A reply");
-  await replyInput.selectText();
+  const replyVisual = composer.getByRole("textbox", {
+    name: "Visual Markdown editor",
+  });
+  await replyVisual.getByText("A reply").waitFor();
+  await replyVisual.evaluate((element) => {
+    element.focus();
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
   await composer.getByRole("button", { name: "Bold", exact: true }).click();
+  await replyVisual.locator("strong").getByText("A reply").waitFor();
   assert.equal(await replyInput.inputValue(), "**A reply**");
-  await composer
-    .getByRole("button", { name: "Raw Markdown", exact: true })
-    .click();
-  await composer.locator(".syntax-token").first().waitFor();
-  await replyInput.fill("**A reply** with `code`.");
-  await composer.getByRole("button", { name: "Toolbar", exact: true }).click();
-  assert.equal(await replyInput.inputValue(), "**A reply** with `code`.");
-  await composer.getByRole("button", { name: "Preview Markdown" }).click();
-  await composer.locator("code").getByText("code", { exact: true }).waitFor();
+  await composer.getByRole("button", { name: "Raw", exact: true }).click();
+  await composer.locator(".tok-strong").first().waitFor();
+  assert.equal(await replyInput.inputValue(), "**A reply**");
   await button("Post reply").click();
   const reply = p.locator(".comments").getByText("A reply", { exact: true });
   await reply.waitFor();
