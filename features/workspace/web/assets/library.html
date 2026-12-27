@@ -24,6 +24,12 @@
     }
   </div>
 }
+<lit-chips
+  name="Kinds of assets"
+  i18n-name
+  [chips]="chips()"
+  [scope]="project()"
+/>
 <ul class="asset-grid">
   @for (item of shown(); track item.id) {
     <li>

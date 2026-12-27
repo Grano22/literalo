@@ -223,11 +223,12 @@ test("a mirror shows the other side, also of a turned picture", () => {
   }
 });
 
-test("only pictures of pixels and models may be large", () => {
+test("only pictures of pixels, PDF and models may be large", () => {
   expect(isPhoto("image/jpeg")).toBe(true);
   expect(isPhoto("image/svg+xml")).toBe(false);
   expect(mostBytes("image/avif")).toBe(maxPhotoSize);
+  expect(mostBytes("application/pdf")).toBe(maxPhotoSize);
   expect(mostBytes("model/stl")).toBe(maxModelSize);
-  for (const type of ["image/svg+xml", "text/plain", "application/pdf", ""])
+  for (const type of ["image/svg+xml", "text/plain", ""])
     expect(mostBytes(type)).toBe(maxAssetSize);
 });

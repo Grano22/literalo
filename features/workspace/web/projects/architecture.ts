@@ -5,40 +5,58 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from "@angular/core";
 import {
+  decisionType,
   diagramGroups,
+  isDecision,
   type DiagramType,
   type Item,
 } from "../../../../packages/shared";
 import { AddAssets } from "../assets/add";
 import { DiagramFields, diagramName } from "../assets/diagram";
-import { fileAddress, Preview } from "../assets/preview";
+import { fileAddress, kindOfFile, Preview } from "../assets/preview";
+import { Chips, countKinds } from "../chips";
 import { label } from "../labels";
 import { Workspace } from "../workspace";
 
-/** The diagrams of a product, grouped by what they explain. */
+/** Diagrams and decision records of a product, by what they explain. */
 @Component({
   selector: "lit-architecture",
-  imports: [AddAssets, DiagramFields, Preview],
+  imports: [AddAssets, Chips, DiagramFields, Preview],
   template: `
     <div class="panel-head">
       <h2 i18n>Architecture</h2>
-      <button type="button" class="soft" (click)="adding.set(!adding())">
-        @if (adding()) {
-          <ng-container i18n>Close</ng-container>
-        } @else {
-          <ng-container i18n>Add diagram</ng-container>
-        }
-      </button>
+      @if (adding()) {
+        <button type="button" class="soft" (click)="adding.set(false)" i18n>
+          Close
+        </button>
+      } @else {
+        <div class="panel-actions">
+          <button type="button" class="soft" (click)="add(firstType)" i18n>
+            Add diagram
+          </button>
+          <button type="button" class="soft" (click)="add(decisionType)" i18n>
+            Add decision (ADR)
+          </button>
+        </div>
+      }
     </div>
     @if (adding()) {
       <div class="diagram-add">
-        <lit-diagram-fields
-          [live]="true"
-          [data]="data()"
-          (changed)="data.set($event)"
-        />
+        @if (data()["Diagram type"] === decisionType) {
+          <p class="hint" i18n>
+            Decision records say why the product is built as it is. Add them as
+            Markdown, PDF, text or a picture.
+          </p>
+        } @else {
+          <lit-diagram-fields
+            [live]="true"
+            [data]="data()"
+            (changed)="data.set($event)"
+          />
+        }
         <lit-add-assets
           [project]="project()"
           [extra]="data()"
@@ -46,8 +64,14 @@ import { Workspace } from "../workspace";
         />
       </div>
     }
+    <lit-chips
+      name="Kinds of diagrams"
+      i18n-name
+      [chips]="chips()"
+      [scope]="project()"
+    />
     <div class="diagram-groups">
-      @for (group of groups(); track group.name) {
+      @for (group of shown(); track group.name) {
         <section [attr.aria-label]="label(group.name)">
           <h3>{{ label(group.name) }}</h3>
           <ul class="asset-grid diagrams">
@@ -64,7 +88,9 @@ import { Workspace } from "../workspace";
                   />
                   <strong>{{ item.title }}</strong>
                   <span class="asset-license">{{
-                    diagramName(item.data)
+                    isDecision(item.data)
+                      ? kindOfFile(item.file?.type)
+                      : diagramName(item.data)
                   }}</span>
                 </button>
               </li>
@@ -75,7 +101,8 @@ import { Workspace } from "../workspace";
         @if (!adding()) {
           <p class="hint" i18n>
             High-level design, C4 model, sequences, data and any other diagram
-            that explains how this product is built.
+            that explains how this product is built, and the decisions behind
+            it.
           </p>
         }
       }
@@ -89,9 +116,27 @@ export class Architecture {
   draw = output<Item["data"]>();
   label = label;
   diagramName = diagramName;
+  isDecision = isDecision;
+  kindOfFile = kindOfFile;
   fileAddress = fileAddress;
   adding = signal(false);
   data = signal<Item["data"]>({ "Diagram type": "High-level design" });
+  readonly decisionType = decisionType;
+  readonly firstType = "High-level design";
+  add(type: DiagramType) {
+    this.data.set({ "Diagram type": type });
+    this.adding.set(true);
+  }
+  private chosen = viewChild.required(Chips);
+  chips = computed(() =>
+    countKinds(
+      this.groups().flatMap(({ name, items }) => items.map(() => name)),
+      Object.keys(diagramGroups).map((name) => [name, label(name)]),
+    ),
+  );
+  shown = computed(() =>
+    this.groups().filter(({ name }) => this.chosen().shows(name)),
+  );
   groups = computed(() => {
     const diagrams = this.store
       .items()
@@ -111,7 +156,14 @@ export class Architecture {
           name,
           items: diagrams
             .filter((x) => place(x) >= 0)
-            .sort((a, b) => place(a) - place(b)),
+            .sort(
+              (a, b) =>
+                place(a) - place(b) ||
+                // Decision records have numbers.
+                (isDecision(a.data)
+                  ? a.title.localeCompare(b.title, undefined, { numeric: true })
+                  : 0),
+            ),
         };
       })
       .filter(({ items }) => items.length);

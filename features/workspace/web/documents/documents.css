@@ -1,0 +1,157 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.chips button {
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+.chips button[aria-pressed="true"] {
+  border-color: #086658;
+  background: #086658;
+  color: white;
+}
+.chips .chips-all {
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+}
+.pdf-tools .form-input {
+  width: 4.5em;
+  padding: 5px;
+  text-align: center;
+}
+.pdf-tools output {
+  min-width: 4em;
+  text-align: center;
+}
+.pdf-pages {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: #e8edea;
+  padding: 12px;
+}
+.pdf-page {
+  position: relative;
+  margin: 0 auto 12px;
+  background: white;
+  box-shadow: 0 1px 5px #152d2333;
+}
+.pdf-page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Words lie invisibly above the picture of the page, where they are drawn. */
+.pdf-text {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  color-scheme: only light;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.pdf-text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  cursor: text;
+  white-space: pre;
+  transform-origin: 0% 0%;
+}
+.pdf-text > :not(.markedContent),
+.pdf-text .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+    scale(var(--min-font-size-inv));
+}
+.pdf-text .markedContent {
+  display: contents;
+}
+.pdf-text ::selection {
+  background: #0f968b55;
+}
+.markdown {
+  overflow: auto;
+  max-height: min(80vh, 1100px);
+  border: 1px solid #dce3db;
+  border-radius: 12px;
+  background: white;
+  padding: clamp(14px, 3vw, 32px);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.markdown > :first-child {
+  margin-top: 0;
+}
+.markdown :is(ul, ol) {
+  list-style: disc;
+  padding-inline-start: 1.6em;
+}
+.markdown ol {
+  list-style: decimal;
+}
+.markdown strong {
+  color: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.markdown h3 {
+  font-size: 24px;
+}
+.markdown h4 {
+  font-size: 19px;
+}
+.markdown :is(h5, h6) {
+  font-size: 16px;
+}
+.markdown a {
+  color: #086658;
+  text-decoration: underline;
+}
+.markdown pre {
+  overflow: auto;
+  border-radius: 8px;
+  background: #f1f5f2;
+  padding: 12px 14px;
+}
+.markdown code {
+  font-size: 0.9em;
+}
+.markdown table {
+  display: block;
+  overflow: auto;
+  border-collapse: collapse;
+}
+.markdown :is(th, td) {
+  border: 1px solid #dce3db;
+  padding: 6px 10px;
+  text-align: start;
+}
+.markdown blockquote {
+  margin: 0;
+  border-left: 3px solid #9dbcb2;
+  padding-left: 14px;
+  color: #506460;
+}
+lit-pdf .viewer:has(.pdf-pages) {
+  height: min(82vh, 1000px);
+}
+lit-pdf .viewer:has(.pdf-pages[hidden]) {
+  height: auto;
+  padding: 0 14px;
+}

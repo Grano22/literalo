@@ -27,9 +27,12 @@ export const assetFormats = [
 export const isModel = (type = "") => type.startsWith("model/");
 /** Pictures of pixels. Vector pictures are read as a whole and stay small. */
 export const isPhoto = (type = "") => /^image\/(?!svg)/.test(type);
-/** The most bytes of a file. Above `maxAssetSize` it is kept in parts. */
+/** Files that may be larger than `maxAssetSize`. Then they are kept in parts. */
+export const isLarge = (type = "") =>
+  isModel(type) || isPhoto(type) || type === "application/pdf";
+/** The most bytes of a file. */
 export const mostBytes = (type = "") =>
-  isModel(type) ? maxModelSize : isPhoto(type) ? maxPhotoSize : maxAssetSize;
+  isModel(type) ? maxModelSize : isLarge(type) ? maxPhotoSize : maxAssetSize;
 export type AssetFormat = (typeof assetFormats)[number];
 export const maxAssetSize = 2 * 1024 * 1024;
 export const maxArchiveSize = 20 * 1024 * 1024;
@@ -183,7 +186,12 @@ export const diagramGroups = {
   Behavior: ["Use case", "Sequence", "Activity", "State", "Business process"],
   Data: ["Entity relationship", "Class", "Data flow"],
   Infrastructure: ["Deployment", "Network", "Cloud infrastructure"],
+  Decisions: ["Decision record"],
   Other: ["Threat model", "Mind map", "Custom"],
 } as const;
+/** Why something is built as it is, next to the diagrams that show how. */
+export const decisionType = "Decision record";
+export const isDecision = (data: Record<string, string>) =>
+  data["Diagram type"] === decisionType;
 export type DiagramType =
   (typeof diagramGroups)[keyof typeof diagramGroups][number];

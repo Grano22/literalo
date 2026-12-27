@@ -5,7 +5,7 @@ import { BlockList, isIP } from "node:net";
 import {
   assetType,
   isArchive,
-  isPhoto,
+  isLarge,
   maxArchiveSize,
   maxAssetSize,
   modelType,
@@ -134,7 +134,7 @@ export async function fetchFile(address: string, options = {}) {
       const limit =
         isArchive(chunks[0]) ||
         modelType(url.pathname, chunks[0]) ||
-        isPhoto(assetType(url.pathname, chunks[0]))
+        isLarge(assetType(url.pathname, chunks[0]))
           ? maxArchiveSize
           : maxAssetSize;
       if (size > limit) {

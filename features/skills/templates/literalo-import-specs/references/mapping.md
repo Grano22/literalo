@@ -77,5 +77,6 @@ If a question already has work, create the ticket with `create_ticket` and pass 
 Only if the user wants the files too. Up to 2 MiB each.
 
 - Diagrams as SVG or PNG, and sources such as Mermaid or PlantUML as `text/plain`, with the `Diagram type` that the tool lists.
+- Decision records as documents: the Markdown file as `text/plain` with its name, or the PDF, with the `Diagram type` "Decision record".
 - `Description`: what it shows, and the line `Source: <path>`.
 - `License`, `Author`: only if they are known.

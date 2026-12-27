@@ -10,8 +10,7 @@ import { implement, ORPCError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import {
   contract,
-  isModel,
-  isPhoto,
+  isLarge,
   mostBytes,
   maxAssetSize,
   type Author,
@@ -320,7 +319,7 @@ export async function workspace(
         else if (x.file.blob === old?.file?.blob) x.file = old?.file;
         else if (
           large &&
-          (isModel(x.file.type) || isPhoto(x.file.type)) &&
+          isLarge(x.file.type) &&
           large.size <= mostBytes(x.file.type)
         )
           x.file.size = large.size;

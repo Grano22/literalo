@@ -14,6 +14,8 @@ import { Inline } from "../inline";
 import { NoticeBar, RecordEdits } from "../record-edits";
 import { Tags } from "../tags";
 import { ModelViewer } from "../models/viewer";
+import { DocumentText } from "../documents/text";
+import { Pdf } from "../documents/pdf";
 import { PhotoViewer } from "../photos/viewer";
 import { Workspace } from "../workspace";
 import { Designer } from "../drawing/designer";
@@ -29,8 +31,10 @@ import { fileAddress, kindOfFile, Preview } from "./preview";
     Designer,
     Inline,
     License,
+    DocumentText,
     ModelViewer,
     NoticeBar,
+    Pdf,
     PhotoViewer,
     Preview,
     Tags,
@@ -45,6 +49,9 @@ export class AssetPage {
   drawing = signal(false);
   /** The beginning of a text file, such as the source of a diagram. */
   text = signal("");
+  isMarkdown = computed(() => /\.md$/i.test(this.asset().file?.name ?? ""));
+  /** Shows Markdown as it was written. */
+  source = signal(false);
   constructor() {
     effect(async () => {
       const { file } = this.asset();
@@ -53,7 +60,7 @@ export class AssetPage {
       const response = await fetch(address).catch(() => null);
       const text = response?.ok ? await response.text() : "";
       if (address === fileAddress(this.asset()))
-        this.text.set(text.slice(0, 50_000));
+        this.text.set(text.slice(0, 200_000));
     });
   }
   setDiagram(data: Item["data"]) {

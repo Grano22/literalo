@@ -59,3 +59,4 @@
 | [053 Discussion Markdown](053-discussion-markdown.md) | Implemented |
 | [054 Plugins](054-plugins.md) | Implemented |
 | [055 Spec sync](055-spec-sync.md) | Implemented |
+| [056 Decision records, documents and filters](056-documents-and-filters.md) | Implemented |

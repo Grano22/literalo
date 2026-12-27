@@ -22,7 +22,23 @@
           [save]="edits.saveTitle"
         />
         @if (text()) {
-          <pre class="asset-text" tabindex="0">{{ text() }}</pre>
+          @if (isMarkdown() && !source()) {
+            @defer {
+              <lit-document [text]="text()" />
+            } @error {
+              <pre class="asset-text" tabindex="0">{{ text() }}</pre>
+            }
+          } @else {
+            <pre class="asset-text" tabindex="0">{{ text() }}</pre>
+          }
+        } @else if (item.file?.type === "application/pdf") {
+          @defer {
+            <lit-pdf [name]="item.file!.name" [address]="fileAddress(item)" />
+          } @error {
+            <p role="alert" i18n>
+              The PDF view could not be loaded. Reload the page to try again.
+            </p>
+          }
         } @else if (isModel(item.file?.type)) {
           @defer {
             <lit-model
@@ -56,6 +72,16 @@
         }
         <div class="asset-actions">
           <span>{{ kindOfFile(item.file?.type) }} · {{ item.file?.name }}</span>
+          @if (isMarkdown()) {
+            <button
+              type="button"
+              [attr.aria-pressed]="source()"
+              (click)="source.set(!source())"
+              i18n
+            >
+              Show source
+            </button>
+          }
           @if (item.data["Origin"] === "Illustration Designer") {
             <button type="button" (click)="drawing.set(true)" i18n>
               Edit drawing

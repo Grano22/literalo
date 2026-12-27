@@ -155,7 +155,7 @@ export async function checkPhotos(p, shot) {
       ...{ name, buffer, mimeType: "application/octet-stream" },
     })),
   );
-  await p.getByText(/Pictures have up to 50 MiB/).waitFor();
+  await p.getByText(/Pictures and PDF have up to 50 MiB/).waitFor();
   await button("Add to assets").click();
   await library.locator(".asset-card").filter({ hasText: "cottage" }).waitFor();
 

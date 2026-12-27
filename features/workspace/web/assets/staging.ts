@@ -64,7 +64,7 @@ const reasons: Record<string, string> = {
   address: $localize`Enter a full address that starts with https://`,
   blocked: $localize`This address is not on the public internet, so it cannot be fetched.`,
   missing: $localize`There is no file at this address.`,
-  large: $localize`The file is larger than 2 MiB. Pictures have up to 50 MiB, ZIP files 20 MiB and 3D models 100 MiB.`,
+  large: $localize`The file is larger than 2 MiB. Pictures and PDF have up to 50 MiB, ZIP files 20 MiB and 3D models 100 MiB.`,
   page: $localize`This address leads to a web page. Copy the address of the file itself.`,
   failed: $localize`The file could not be fetched. Check the address, or download it and upload it here.`,
 };

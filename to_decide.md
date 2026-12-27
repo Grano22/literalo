@@ -77,3 +77,6 @@
 - Lines that begin with `Evidence:`, `Verified:`, `Answer:` or `Decision:` in a comment, a ticket or a discussion have an effect on the specs. Only English words count.
 - Spec sync finds specs in `specs` or `docs/specs`, and decision records in `docs/adr`, `docs/adrs`, `docs/decisions`, `doc/adr` or `adr`. Other places are not found.
 - Criteria and tasks that were deleted on one side are not deleted on the other, and not mentioned.
+- A decision record is an asset with the `Diagram type` "Decision record", although it is no diagram. Agents and filters rely on the value.
+- A text file counts as Markdown by the ending `.md` of its name. Its HTML is shown as text, and pictures and relative links in it lead nowhere.
+- PDF.js runs without its tables for East Asian encodings, its fonts and its decoders for JPEG 2000. PDF files that need them and do not bring them along can miss letters or pictures.

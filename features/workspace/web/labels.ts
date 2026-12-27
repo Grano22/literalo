@@ -96,6 +96,8 @@ const text: Record<string, string> = {
   Behavior: $localize`Behavior`,
   Data: $localize`Data`,
   Infrastructure: $localize`Infrastructure`,
+  Decisions: $localize`Decisions`,
+  "Decision record": $localize`Decision record`,
   Other: $localize`Other`,
   "High-level design": $localize`High-level design`,
   "Low-level design": $localize`Low-level design`,
