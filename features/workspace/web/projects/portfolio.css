@@ -389,6 +389,12 @@ lit-inline + .files {
   .hero-title .form-textarea {
     font-size: 26px;
   }
+  .release {
+    padding-inline: 11px 3px;
+  }
+  .release .form-textarea {
+    letter-spacing: -0.05em;
+  }
 }
 lit-portfolio .owner-selection {
   border-color: #e0e9e5;

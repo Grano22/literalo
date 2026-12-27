@@ -29,6 +29,7 @@
     "test:sync": "node tests/sync.mjs",
     "test:account-sync": "node tests/account-sync.mjs",
     "test:recovery": "node tests/recovery.mjs",
+    "test:responsive": "npm run build && node tests/responsive.mjs",
     "test:speed": "npm run build && bun test ./tests/speed.test.mjs && node tests/speed.mjs",
     "test:stress": "bun test packages/shared && node tests/stress.mjs"
   },

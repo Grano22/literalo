@@ -100,13 +100,15 @@
     <div class="board-menu">
       <button
         type="button"
-        class="present-button"
+        class="bar-button"
+        title="Present"
+        i18n-title
         [disabled]="!state.size"
         [attr.aria-expanded]="menu() === 'present'"
         (click)="openPresent()"
       >
         <lit-icon name="present" />
-        <ng-container i18n>Present</ng-container>
+        <span i18n>Present</span>
       </button>
       @if (menu() === "present") {
         <div class="board-pop wide at-end">
@@ -129,11 +131,14 @@
       <div class="board-menu">
         <button
           type="button"
+          class="bar-button"
+          title="License and type"
+          i18n-title
           [attr.aria-expanded]="menu() === 'details'"
           (click)="open('details')"
-          i18n
         >
-          License and type
+          <lit-icon name="license" />
+          <span i18n>License and type</span>
         </button>
         @if (menu() === "details") {
           <div class="board-pop wide at-end">
@@ -156,9 +161,20 @@
         Keep drawing
       </button>
     } @else {
-      <button type="button" (click)="close()" i18n>Discard</button>
+      <button
+        type="button"
+        class="bar-button"
+        title="Discard"
+        i18n-title
+        (click)="close()"
+      >
+        <lit-icon name="delete" />
+        <span i18n>Discard</span>
+      </button>
     }
-    <button class="primary" [disabled]="busy()" i18n>Save illustration</button>
+    <button class="primary board-save" [disabled]="busy()" i18n>
+      Save illustration
+    </button>
   </form>
 
   <div

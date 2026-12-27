@@ -107,6 +107,7 @@ const icons = {
   sidebar: "M3 5h18v14H3z M9 5v14 M5.500 9h1 M5.500 12h1",
   search:
     "M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0z M15.500 15.500 21 21",
+  license: "M6 3h9l4 4v14H6z M15 3v4h4 M9 12h7 M9 16h5",
   present: "M3 5h18v12H3z M10 8.500v5l4.500-2.500z M8 21l4-4 4 4",
   print: "M7 9V3h10v6 M7 17H4V9h16v8h-3 M7 14h10v7H7z",
   download: "M12 4v11 M7 10.500l5 5 5-5 M4 20h16",

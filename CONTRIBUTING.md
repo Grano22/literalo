@@ -45,6 +45,7 @@ Pull requests run the same checks as releases:
 | Check                                  | Run it yourself                                                                 |
 | -------------------------------------- | ------------------------------------------------------------------------------- |
 | Types, boundaries, translations, tests | `npm run check && npm run test:unit`                                            |
+| Small screens                          | `npm run test:responsive`                                                       |
 | Secrets                                | `node scripts/scanner.mjs gitleaks git --redact`                                |
 | Known vulnerabilities                  | `node scripts/scanner.mjs osv-scanner scan source --lockfile package-lock.json` |
 | Hidden characters, unsafe JavaScript   | `node scripts/content.mjs`                                                      |

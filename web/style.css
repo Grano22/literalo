@@ -38,7 +38,7 @@ strong {
 }
 main {
   width: min(90%, 1480px);
-  margin: 56px auto;
+  margin: clamp(20px, 5vw, 56px) auto;
 }
 .heading,
 footer {
@@ -61,10 +61,16 @@ button:disabled {
   opacity: 0.55;
   cursor: default;
 }
-button:hover:enabled,
 header button[aria-current] {
   background: #dfefe6;
   color: #105348;
+}
+/* A touched button would keep the look until something else is touched. */
+@media (hover: hover) {
+  button:hover:enabled {
+    background: #dfefe6;
+    color: #105348;
+  }
 }
 nav button,
 .edit,
@@ -84,7 +90,7 @@ p {
   overflow-wrap: anywhere;
 }
 h1 {
-  font-size: clamp(30px, 4vw, 48px);
+  font-size: clamp(26px, 4vw, 48px);
   letter-spacing: -0.05em;
 }
 h2 {
@@ -141,6 +147,7 @@ blockquote {
   padding: 5px;
 }
 .link {
+  min-height: 24px;
   padding: 0;
   text-align: left;
   overflow-wrap: anywhere;
@@ -149,6 +156,7 @@ blockquote {
   display: flex;
   gap: 16px;
   overflow: auto;
+  overscroll-behavior-x: contain;
   padding-bottom: 24px;
 }
 .board section {
@@ -176,16 +184,135 @@ blockquote {
   outline: 3px solid #2372c5;
   outline-offset: 2px;
 }
-@media (max-width: 700px) {
-  nav {
-    gap: 2px;
+/* The header stays in one line. Its menu scrolls when words are long. */
+@media (max-width: 1180px) {
+  lit-app > header {
+    flex-wrap: nowrap;
+    gap: 16px;
+    padding-block: 14px;
   }
-  nav button {
+  lit-app > header nav {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  lit-app > header nav button {
+    flex: none;
+    padding: 9px 10px;
+  }
+  lit-app > header nav button:focus-visible {
+    outline-offset: -3px;
+  }
+}
+@media (max-width: 1000px) {
+  .user-button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .user-button {
+    position: relative;
+    justify-content: center;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 8px;
+  }
+}
+@media (max-width: 860px) {
+  lit-app > header {
+    gap: 10px;
+  }
+  lit-app > header nav button {
     padding: 8px;
     font-size: 14px;
   }
+}
+@media (max-width: 700px) {
+  lit-app > header {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding-block: 10px 6px;
+  }
+  lit-app > header nav {
+    flex: 1 0 100%;
+    order: 1;
+    margin-inline: -8px;
+  }
+  /* The path takes its own line, so the button fits beside the title. */
+  .heading > div:first-child {
+    display: contents;
+  }
+  .heading {
+    gap: 4px 12px;
+    margin-bottom: 14px;
+  }
+  .heading lit-breadcrumbs {
+    flex: 0 0 100%;
+  }
+  .heading h1 {
+    margin: 0;
+  }
+  .heading .primary {
+    padding: 9px 14px;
+    font-size: 15px;
+  }
+  .tools {
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .tools > button {
+    font-size: 14px;
+  }
+  .tools .search-control {
+    flex: 1 1 190px;
+    min-width: 0;
+  }
+  .tools .search-control .form-input {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  article {
+    padding: 18px;
+  }
+  /* One section and a part of the next one, which snaps into place. */
+  .board {
+    gap: 12px;
+    margin-inline: -5vw;
+    padding-inline: 5vw;
+    scroll-padding-inline: 5vw;
+    scroll-snap-type: x proximity;
+  }
+  .board section {
+    flex-basis: min(300px, 82vw);
+    padding: 10px;
+    scroll-snap-align: start;
+  }
+}
+/* Phones on their side have little height. */
+@media (max-height: 500px) {
   main {
-    margin-top: 26px;
+    margin-block: 16px;
+  }
+  lit-app > header {
+    padding-block: 6px;
+  }
+  .editor-heading,
+  dialog footer {
+    padding-block: 8px;
+  }
+  .editor-heading svg {
+    display: none;
+  }
+  .editor-body {
+    padding-block: 14px;
   }
 }
 img {
@@ -272,7 +399,8 @@ input[type="file"] {
     box-shadow 0.15s;
   max-width: 100%;
 }
-label :is(.form-select, .form-textarea, input[type="file"]) {
+label :is(.form-select, .form-textarea, input[type="file"]),
+.editor-body label input[type="date"] {
   display: block;
   width: 100%;
   margin-top: 6px;
@@ -939,7 +1067,13 @@ footer .primary {
   }
   .settings-tabs {
     display: flex;
-    flex-wrap: wrap;
+    margin-inline: -5vw;
+    overflow-x: auto;
+    padding: 4px 5vw;
+    scrollbar-width: none;
+  }
+  .settings-tabs button {
+    flex: none;
   }
 }
 .avatar {
@@ -1095,6 +1229,7 @@ footer .primary {
   color: #6d807a;
 }
 .breadcrumbs a {
+  padding-block: 2px;
   color: #076658;
   font-weight: 600;
   text-decoration: none;

@@ -69,3 +69,4 @@
 | [063 Releases](063-releases.md) | Implemented |
 | [064 README](064-readme.md) | Implemented |
 | [065 Abandoned and canceled tickets](065-dropped-tickets.md) | Implemented |
+| [066 Small screens](066-responsive.md) | Implemented |
