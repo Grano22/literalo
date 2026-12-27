@@ -101,9 +101,28 @@ literalo skills remove
 Claude Code, Codex, OpenCode, Gemini CLI, GitHub Copilot and Cursor are supported. Pass `--url` when your Literalo does not run on port 4310. `task skills` installs them for the Literalo in `../literalo-shared`.
 
 - `literalo` finds, reads and records work.
+- `literalo-sync-specs` compares both sides later and writes the changes that you choose.
 - `literalo-import-specs` creates the project, features, tickets and discussions from specification files, such as those of Spec Kit, OpenSpec, Kiro or a folder with numbered specs. Ask your agent: "Import the specs of this repository into Literalo."
 
 Skills are in [features/skills/templates](features/skills/templates) and have the MIT license. Files that you changed are kept unless you pass `--force`. Raise `version` in the metadata when you change a skill.
+
+## Spec sync
+
+Changes in Literalo go back into the specs of a repository, piece by piece. On the page of a project, below **Specification files**, the administrator connects the folder of a Git repository. Literalo then lists each change with its difference, and writes only those that you select. It never commits.
+
+| In Literalo | In the repository |
+| --- | --- |
+| A new feature | A new numbered spec from your `_template`, and a row in the index |
+| A new ticket | An open task in the list of its spec |
+| A ticket is Merged or Released | Its task is ticked, if a comment begins with `Evidence:` |
+| A changed acceptance criterion | The same criterion in the spec, with its number |
+| A discussion with `Answer:` or `Decision:` | A draft in `docs/adr` if you keep decision records. Otherwise the question moves to the decisions |
+
+If only the file changed, the change is offered to Literalo. If both changed, you choose. Files with uncommitted changes are left alone, except those that Literalo made. `specs/.literalo.json` holds what both sides said when they last agreed, so commit it with the specs.
+
+Agents can do the same with `preview_spec_changes` and `apply_spec_changes`. Their account needs the permission to read and write files in connected project folders.
+
+This is a bundled plugin. Turn it off in **Settings › Plugins**.
 
 ## Plugins
 

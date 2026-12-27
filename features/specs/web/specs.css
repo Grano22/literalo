@@ -1,0 +1,81 @@
+.portfolio + lit-spec-sync {
+  display: block;
+  margin-top: 18px;
+}
+.spec-sync .panel-head p,
+.spec-path,
+.spec-folder {
+  color: #506460;
+  font-size: 14px;
+}
+.spec-sync p[role="alert"] {
+  color: #a12718;
+}
+.spec-folder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.spec-sync code {
+  overflow-wrap: anywhere;
+}
+.spec-changes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+.spec-changes fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #dce3db;
+  border-radius: 12px;
+  padding: 6px 16px 14px;
+}
+.spec-changes legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.spec-blocked {
+  border-left: 3px solid #a65a00;
+  padding-left: 10px;
+}
+.spec-diff {
+  margin: 10px 0 0;
+}
+.spec-diff figcaption {
+  color: #506460;
+  font-size: 13px;
+}
+.spec-diff pre {
+  overflow: auto;
+  max-height: 320px;
+  margin: 4px 0 0;
+  border: 1px solid #dce3db;
+  border-radius: 8px;
+  background: #fafcfa;
+  padding: 8px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.spec-diff pre span {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 0 12px;
+}
+.spec-diff .added {
+  background: #dcf3e4;
+  color: #0b4a2b;
+}
+.spec-diff .removed {
+  background: #fde7e4;
+  color: #7d1f14;
+}
+.spec-changes .option-chip {
+  width: fit-content;
+  margin-top: 14px;
+}

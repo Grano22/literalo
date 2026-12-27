@@ -5,6 +5,8 @@ import specs from "../templates/literalo-import-specs/SKILL.md" with { type: "te
 import specsCodex from "../templates/literalo-import-specs/agents/openai.yaml" with { type: "text" };
 import layouts from "../templates/literalo-import-specs/references/layouts.md" with { type: "text" };
 import mapping from "../templates/literalo-import-specs/references/mapping.md" with { type: "text" };
+import sync from "../templates/literalo-sync-specs/SKILL.md" with { type: "text" };
+import syncCodex from "../templates/literalo-sync-specs/agents/openai.yaml" with { type: "text" };
 
 export type Files = Record<string, string>;
 const templates: Record<string, Files> = {
@@ -19,6 +21,11 @@ const templates: Record<string, Files> = {
     "agents/openai.yaml": specsCodex,
     "references/layouts.md": layouts,
     "references/mapping.md": mapping,
+  },
+  "literalo-sync-specs": {
+    "SKILL.md": sync,
+    "LICENSE.txt": license,
+    "agents/openai.yaml": syncCodex,
   },
 };
 export const names = Object.keys(templates);

@@ -4,6 +4,7 @@ import { assets } from "./features/assets/server";
 import { accounts } from "./features/accounts/server";
 import { guarded, offerRecovery } from "./features/recovery/server";
 import { plugins } from "./features/plugins/server";
+import { specSync } from "./features/specs/server";
 import { maxBody, preferSurvival, traffic } from "./features/traffic/server";
 import { appPath } from "./packages/shared";
 import { join } from "node:path";
@@ -27,7 +28,7 @@ const workspaces = await workspace(
   identity.sharesAccounts,
 );
 const { handler, events } = workspaces;
-const extensions = plugins(directory, [], workspaces, identity.adminId);
+const extensions = plugins(directory, [specSync], workspaces, identity.adminId);
 const mcp = workspaceMcp(directory, workspaces, identity.replicate, extensions);
 recovery?.merge(
   identity.adminId,

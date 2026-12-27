@@ -1,0 +1,14 @@
+interface:
+  display_name: "Sync specs with Literalo"
+  short_description: "Write changes back into spec files"
+  brand_color: "#086658"
+  default_prompt: "Use $literalo-sync-specs to compare the specs of this repository with Literalo."
+policy:
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "literalo"
+      description: "Records and the changes between them and the specs"
+      transport: "streamable_http"
+      url: "{{MCP_URL}}"

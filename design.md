@@ -38,6 +38,8 @@ The executable also teaches agents. One command installs skills for all common a
 
 What not everybody needs is a plugin. Bundled plugins and those of the administrator use one small interface, and are turned on and off in the settings while Literalo runs.
 
+Specs in a repository and records in Literalo are two views of the same product. The bundled plugin Spec sync carries changes between them one by one. A person sees each difference first, decides when both sides changed, and commits.
+
 ### Resilience
 
 Literalo stays available when a client floods it, and a crash loses no saved change. After an unexpected end it offers to recover unsynced changes, or everything when no external database is set up.

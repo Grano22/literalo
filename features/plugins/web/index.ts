@@ -11,7 +11,12 @@ type Plugin = {
 };
 type State = { folder: string; plugins: Plugin[] };
 /** Bundled plugins in the language of the page. */
-const texts: Record<string, { name: string; description: string }> = {};
+const texts: Record<string, { name: string; description: string }> = {
+  specs: {
+    name: $localize`Spec sync`,
+    description: $localize`Writes changes of features, tickets and discussions into the specification files of a repository, piece by piece and after you have seen them.`,
+  },
+};
 
 @Injectable({ providedIn: "root" })
 export class Plugins {

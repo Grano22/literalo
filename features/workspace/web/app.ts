@@ -4,6 +4,7 @@ import { Comments } from "./comments";
 import { Settings } from "./settings";
 import { Accounts, AgentApproval, SelfRegistration } from "../../mcp/web";
 import { Plugins, PluginSettings } from "../../plugins/web";
+import { SpecSync } from "../../specs/web";
 import { Workspace, client } from "./workspace";
 import {
   Account,
@@ -85,6 +86,7 @@ import {
     EmailOutbox,
     AccountSync,
     PluginSettings,
+    SpecSync,
     Accounts,
     AgentApproval,
     SelfRegistration,

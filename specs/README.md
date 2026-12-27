@@ -58,3 +58,4 @@
 | [052 Skills for agents](052-agent-skills.md) | Implemented |
 | [053 Discussion Markdown](053-discussion-markdown.md) | Implemented |
 | [054 Plugins](054-plugins.md) | Implemented |
+| [055 Spec sync](055-spec-sync.md) | Implemented |

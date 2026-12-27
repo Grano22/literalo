@@ -9,7 +9,7 @@ import { choices, fields } from "../packages/shared";
 const program = process.env.LITERALO_BINARY
   ? [resolve(process.env.LITERALO_BINARY)]
   : [process.execPath, resolve("server.ts")];
-const names = ["literalo", "literalo-import-specs"];
+const names = ["literalo", "literalo-import-specs", "literalo-sync-specs"];
 let home, project;
 beforeEach(() => {
   // The real one, because macOS keeps temporary files behind a link.
@@ -108,6 +108,11 @@ test("skills only name tools, fields and values that Literalo has", () => {
   const tools = new Set([
     ...kinds.flatMap((x) => [`list_${x}s`, `get_${x}`, `save_${x}`]),
     ...[...server.matchAll(/tool\(\s*"([a-z_]+)"/g)].map(([, name]) => name),
+    ...[
+      ...read("features/specs/server/index.ts").matchAll(
+        /name: "([a-z]+_[a-z_]+)"/g,
+      ),
+    ].map(([, name]) => name),
   ]);
   expect(tools.has("patch_feature")).toBe(true);
   const known = new Set(Object.values(fields).flat());
@@ -118,7 +123,7 @@ test("skills only name tools, fields and values that Literalo has", () => {
     for (const [, name] of text.matchAll(/mcp__literalo__([a-z_]+)/g))
       expect(tools).toContain(name);
     for (const [, name] of text.matchAll(
-      /`((?:list|get|save|create|patch|delete|resume|react)_[a-z_]+)`/g,
+      /`((?:list|get|save|create|patch|delete|resume|react|preview|apply)_[a-z_]+)`/g,
     ))
       expect(tools).toContain(name);
     if (path.endsWith("mapping.md")) {

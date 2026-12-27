@@ -256,7 +256,16 @@
             (openAssets)="go(5)"
             (openAsset)="go(5, $event)"
             (drawDiagram)="drawDiagram($event)"
-          />
+          >
+            @if (
+              account.info()?.user?.admin && plugins.running().has("specs")
+            ) {
+              <lit-spec-sync
+                [project]="current.id"
+                [locations]="current.data['Locations'] ?? ''"
+              />
+            }
+          </lit-portfolio>
         }
       } @else if (open?.kind === "Ticket") {
         <lit-ticket

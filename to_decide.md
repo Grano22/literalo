@@ -73,3 +73,7 @@
 - `packages/shared/plugin.ts` is an interface for code that others write. Adding optional parts is safe. Renaming or removing one breaks their plugins, and there is no version check yet.
 - The tools of plugins come after those of Literalo in the list. When two plugins have a tool of the same name, the one that started first keeps it.
 - `plugins.sqlite` holds the choices and settings of plugins on this computer. It is neither synced nor part of a recovery file.
+- `specs/.literalo.json` is in the repositories of people. Its form is `{ project, links: { <record>: { path, task, criteria } } }`. Without it the next comparison cannot tell which side changed.
+- Lines that begin with `Evidence:`, `Verified:`, `Answer:` or `Decision:` in a comment, a ticket or a discussion have an effect on the specs. Only English words count.
+- Spec sync finds specs in `specs` or `docs/specs`, and decision records in `docs/adr`, `docs/adrs`, `docs/decisions`, `doc/adr` or `adr`. Other places are not found.
+- Criteria and tasks that were deleted on one side are not deleted on the other, and not mentioned.
