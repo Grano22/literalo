@@ -300,14 +300,14 @@
           New ticket
         </button>
       </div>
-      @if (work().tickets.length) {
+      @if (work().count) {
         <div class="feature-progress">
           <span i18n
-            >{{ work().done }} of {{ work().tickets.length }} tickets done</span
+            >{{ work().done }} of {{ work().count }} tickets done</span
           >
           <progress
             [value]="work().done"
-            [max]="work().tickets.length"
+            [max]="work().count"
             aria-hidden="true"
           ></progress>
         </div>

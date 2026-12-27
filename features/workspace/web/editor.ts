@@ -55,6 +55,8 @@ const valueIcons: Record<string, string> = {
   "Technology research":
     "M5 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M13 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M8 11v9 M16 14V4 M11 8h5",
   Archived: "M3 4h18v5H3z M5 9v11h14V9 M10 13h4",
+  Abandoned: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M10 9v6 M14 9v6",
+  Canceled: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9 9l6 6 M15 9l-6 6",
 };
 export function optionIcon(value: string, index: number) {
   return valueIcons[value] ?? icons[index % icons.length];

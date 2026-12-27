@@ -1,8 +1,9 @@
 import { Component, computed, inject, input, output } from "@angular/core";
 import {
   choices,
+  closed,
   people,
-  statuses,
+  stages,
   type Item,
 } from "../../../../packages/shared";
 import { Comments } from "../comments";
@@ -38,8 +39,15 @@ export class TicketPage {
   nameHint = nameHints.Ticket;
   brief = ["Comprehensive description", "Acceptance criteria", "Plan"];
   limits = ["Usage", "Platform/Compatibility", "Tradeoffs"];
-  stages = statuses.filter((status) => status !== "Archived");
-  /** The position in the stages, or -1 when the ticket is archived. */
+  stages = stages;
+  closed = closed;
+  /** What it means that the ticket is closed like this. */
+  meaning: Record<string, string> = {
+    Archived: $localize`No longer of interest, but kept for later.`,
+    Abandoned: $localize`Work began and was given up.`,
+    Canceled: $localize`It was decided not to do this.`,
+  };
+  /** The position in the stages, or -1 when the ticket is closed. */
   stage = computed(() =>
     this.stages.findIndex((x) => x === this.ticket().data["Status"]),
   );

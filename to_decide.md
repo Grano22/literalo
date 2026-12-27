@@ -88,3 +88,4 @@
 - Passwords of PDF files stay in the memory of the page until it is loaded again. A saved board holds a lock in place of each protected page, and that lock is also what is left when the asset is deleted.
 - The names of the release files, `literalo-<version>-<system>.tar.gz`, and of the program in them are used by scripts of others once they are published.
 - The first heading like `## [1.2.3]` in `CHANGELOG.md` decides what is released.
+- `Abandoned` and `Canceled` are stored as they are. Installations before 0.2.0 refuse tickets that have them.

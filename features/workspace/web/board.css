@@ -8,6 +8,14 @@ lit-copy {
 .copy-field lit-copy {
   position: static;
 }
+.off-board {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: #506460;
+  font-size: 14px;
+}
 .board section {
   border: 2px solid transparent;
   transition: background 0.12s;

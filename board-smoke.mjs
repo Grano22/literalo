@@ -65,4 +65,26 @@ export async function checkBoard(p, ticket, shot) {
   assert.equal(await p.locator("lit-ticket").count(), 0);
   await p.getByRole("button", { name: "Undo move" }).click();
   await p.getByText("Draft · 2").waitFor();
+
+  // What was dropped leaves the board, and the list still has it.
+  assert.deepEqual(
+    (await p.locator(".board h3").allInnerTexts()).map((x) =>
+      x.split(" · ")[0].trim(),
+    ),
+    [
+      ...["Draft", "In Study", "Prepared", "Developing", "Developed"],
+      ...["Testing", "Review", "Merged", "Released", "Archived"],
+    ],
+  );
+  await ticket.getByRole("combobox").selectOption("Canceled");
+  await p.getByText("Moved Ideas to Canceled").waitFor();
+  await p.getByText("Draft · 1").waitFor();
+  assert.equal(await ticket.count(), 0);
+  await p.getByText("1 abandoned or canceled ticket is not on").waitFor();
+  await p.getByRole("button", { name: "Show all in the list" }).click();
+  await ticket.waitFor();
+  await p.getByRole("button", { name: "Board view" }).click();
+  await p.getByRole("button", { name: "Undo move" }).click();
+  await p.getByText("Draft · 2").waitFor();
+  assert.equal(await p.locator(".off-board").count(), 0);
 }

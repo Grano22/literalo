@@ -1,4 +1,4 @@
-import type { Item } from "../../../packages/shared";
+import { closed, type Item } from "../../../packages/shared";
 import { sum, type Folder } from "./folder";
 import {
   appendItem,
@@ -60,7 +60,7 @@ export type Change = {
 };
 
 const finished = ["Merged", "Released"];
-const undecided = ["Developed", "Testing", "Review", "Archived"];
+const undecided = ["Developed", "Testing", "Review", ...closed];
 const openHeading =
   /open (decisions|questions|points)|unresolved|needs? clarification/i;
 const criteriaHeading = /acceptance/i;
@@ -322,7 +322,7 @@ export function plan(
       (ticket) =>
         ticket.data.Feature === feature.id &&
         isNew(ticket) &&
-        ![...finished, "Archived"].includes(ticket.data.Status),
+        ![...finished, ...closed].includes(ticket.data.Status),
     );
     const digits = number(folder.specs);
     const name = digits + "-" + slug(feature.title);
@@ -544,7 +544,7 @@ export function plan(
       if (agrees) link.task = { title: words.title, text: words.text, l, f };
       else if (before)
         link.task = { ...before, title: words.title, text: words.text };
-    } else if (isNew(ticket) && ![...finished, "Archived"].includes(status)) {
+    } else if (isNew(ticket) && ![...finished, ...closed].includes(status)) {
       const path = tasksOf(spec);
       const known = readable(path) ? taskEntries(path) : [];
       const like = known.findLast(({ code }) => code?.startsWith("T"));

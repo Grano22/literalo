@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs the MCP server of a running Literalo, usually {{MCP_URL}}, with permission to read and write projects, features, tickets and discussions, and access to the files of the repository. Git is optional.
 metadata:
   author: literalo
-  version: "0.1"
+  version: "0.2"
 allowed-tools: Read Glob Grep mcp__literalo__who_am_i mcp__literalo__find_tool mcp__literalo__list_projects mcp__literalo__get_project mcp__literalo__list_features mcp__literalo__get_feature mcp__literalo__list_tickets mcp__literalo__get_ticket mcp__literalo__list_discussions mcp__literalo__get_discussion mcp__literalo__list_assets mcp__literalo__get_asset
 ---
 

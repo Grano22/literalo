@@ -11,7 +11,8 @@ export * from "./files.ts";
 /** Addresses of the browser application. The server answers with its page. */
 export const appPath =
   /^\/(settings|projects(\/[a-f0-9-]{36}(\/[a-z]+(\/[a-f0-9-]{36}|\/new)?)?)?)$/;
-export const statuses = [
+/** The way of a ticket from an idea to its release. */
+export const stages = [
   "Draft",
   "In Study",
   "Prepared",
@@ -21,8 +22,14 @@ export const statuses = [
   "Review",
   "Merged",
   "Released",
-  "Archived",
 ] as const;
+/** Given up after work began, or decided against. Boards do not show them. */
+export const dropped = ["Abandoned", "Canceled"] as const;
+/** A ticket with one of these goes no further. */
+export const closed = ["Archived", ...dropped] as const;
+export const statuses = [...stages, ...closed] as const;
+export const isDropped = (status: string) =>
+  dropped.some((name) => name === status);
 export const fields = {
   Project: [
     "Owner",

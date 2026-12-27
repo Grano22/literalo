@@ -5,13 +5,13 @@
       <code>#{{ item.id.slice(0, 8) }}</code>
       <lit-copy name="ID" i18n-name [value]="item.id" />
       @if (feature(); as parent) {
-        <button
-          type="button"
-          class="feature-link"
-          (click)="openFeature.emit(parent.id)"
-        >
-          <ng-container i18n>Feature · {{ parent.title }}</ng-container>
-        </button>
+      <button
+        type="button"
+        class="feature-link"
+        (click)="openFeature.emit(parent.id)"
+      >
+        <ng-container i18n>Feature · {{ parent.title }}</ng-container>
+      </button>
       }
     </div>
     <lit-inline
@@ -30,68 +30,73 @@
 <section class="panel track">
   <div class="panel-head">
     <h2>
-      @if (stage() < 0) {
-        <ng-container i18n>Archived</ng-container>
-      } @else {
-        <ng-container i18n
-          >Stage {{ stage() + 1 }} of {{ stages.length }}</ng-container
-        >
+      @if (stage() < 0) { {{ label(item.data["Status"]) }} } @else {
+      <ng-container i18n
+        >Stage {{ stage() + 1 }} of {{ stages.length }}</ng-container
+      >
       }
     </h2>
-    <div class="flex flex-wrap gap-2">
-      @if (stage() >= 0) {
-        <button
-          type="button"
-          class="soft"
-          (click)="edits.set('Status', 'Archived')"
-          i18n
-        >
-          Archive
-        </button>
-      }
+    <div class="track-steps">
+      <select
+        class="form-select"
+        aria-label="Close this ticket"
+        i18n-aria-label
+        (change)="edits.set('Status', $any($event.target).value)"
+      >
+        <option value="" disabled [selected]="stage() >= 0" i18n>
+          Close as…
+        </option>
+        @for (status of closed; track status) {
+        <option [value]="status" [selected]="status === item.data['Status']">
+          {{ label(status) }}
+        </option>
+        }
+      </select>
       @if (next(); as status) {
-        <button
-          type="button"
-          class="primary"
-          (click)="edits.set('Status', status)"
-        >
-          @if (stage() < 0) {
-            <ng-container i18n>Reopen as {{ label(status) }}</ng-container>
-          } @else {
-            <ng-container i18n>Next: {{ label(status) }}</ng-container>
-          }
-        </button>
+      <button
+        type="button"
+        class="primary"
+        (click)="edits.set('Status', status)"
+      >
+        @if (stage() < 0) {
+        <ng-container i18n>Reopen as {{ label(status) }}</ng-container>
+        } @else {
+        <ng-container i18n>Next: {{ label(status) }}</ng-container>
+        }
+      </button>
       }
     </div>
   </div>
+  @if (meaning[item.data["Status"]]; as text) {
+  <p class="hint">{{ text }}</p>
+  }
   <ol class="stages" [attr.aria-label]="label('Status')">
     @for (status of stages; track status; let i = $index) {
-      <li>
-        <button
-          type="button"
-          [class.done]="i < stage()"
-          [attr.aria-current]="i === stage() ? 'step' : null"
-          (click)="edits.set('Status', status)"
+    <li>
+      <button
+        type="button"
+        [class.done]="i < stage()"
+        [attr.aria-current]="i === stage() ? 'step' : null"
+        (click)="edits.set('Status', status)"
+      >
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
         >
-          <svg
-            aria-hidden="true"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path [attr.d]="optionIcon(status, i)" />
-          </svg>
-          {{ label(status) }}
-          @if (i < stage()) {
-            <span class="sr-only" i18n>done</span>
-          }
-        </button>
-      </li>
+          <path [attr.d]="optionIcon(status, i)" />
+        </svg>
+        {{ label(status) }} @if (i < stage()) {
+        <span class="sr-only" i18n>done</span>
+        }
+      </button>
+    </li>
     }
   </ol>
 </section>
@@ -100,35 +105,35 @@
     <section class="panel">
       <h2 i18n>Brief</h2>
       @for (field of brief; track field) {
-        <div class="ticket-text">
-          <lit-inline
-            [name]="label(field)"
-            [long]="true"
-            [value]="item.data[field]"
-            [hint]="examples[field]"
-            [save]="edits.save[field]"
-          />
-          @if (item.data[field]; as text) {
-            <lit-copy [name]="label(field)" [value]="text" />
-          }
-        </div>
+      <div class="ticket-text">
+        <lit-inline
+          [name]="label(field)"
+          [long]="true"
+          [value]="item.data[field]"
+          [hint]="examples[field]"
+          [save]="edits.save[field]"
+        />
+        @if (item.data[field]; as text) {
+        <lit-copy [name]="label(field)" [value]="text" />
+        }
+      </div>
       }
     </section>
     <section class="panel">
       <h2 i18n>Limits and choices</h2>
       @for (field of limits; track field) {
-        <div class="ticket-text">
-          <lit-inline
-            [name]="label(field)"
-            [long]="true"
-            [value]="item.data[field]"
-            [hint]="examples[field]"
-            [save]="edits.save[field]"
-          />
-          @if (item.data[field]; as text) {
-            <lit-copy [name]="label(field)" [value]="text" />
-          }
-        </div>
+      <div class="ticket-text">
+        <lit-inline
+          [name]="label(field)"
+          [long]="true"
+          [value]="item.data[field]"
+          [hint]="examples[field]"
+          [save]="edits.save[field]"
+        />
+        @if (item.data[field]; as text) {
+        <lit-copy [name]="label(field)" [value]="text" />
+        }
+      </div>
       }
     </section>
     <section class="panel">
@@ -150,23 +155,23 @@
             Not connected
           </option>
           @for (option of features(); track option.id) {
-            <option
-              [value]="option.id"
-              [selected]="option.id === item.data['Feature']"
-            >
-              {{ option.title }}
-            </option>
+          <option
+            [value]="option.id"
+            [selected]="option.id === item.data['Feature']"
+          >
+            {{ option.title }}
+          </option>
           }
         </select>
       </label>
       @for (field of people; track field) {
-        <lit-inline
-          kind="person"
-          [name]="label(field)"
-          [value]="item.data[field]"
-          [hint]="examples[field === 'Owner' ? 'Ticket owner' : field]"
-          [save]="edits.save[field]"
-        />
+      <lit-inline
+        kind="person"
+        [name]="label(field)"
+        [value]="item.data[field]"
+        [hint]="examples[field === 'Owner' ? 'Ticket owner' : field]"
+        [save]="edits.save[field]"
+      />
       }
       <div class="ticket-days">
         <lit-inline
@@ -201,32 +206,30 @@
         [save]="edits.save['Shipped']"
       />
       @if (discussion(); as source) {
-        <div class="ticket-source">
-          <span i18n>From discussion</span>
-          <button
-            type="button"
-            class="feature-link"
-            (click)="openDiscussion.emit(source.id)"
-          >
-            {{ source.title }}
-          </button>
-        </div>
+      <div class="ticket-source">
+        <span i18n>From discussion</span>
+        <button
+          type="button"
+          class="feature-link"
+          (click)="openDiscussion.emit(source.id)"
+        >
+          {{ source.title }}
+        </button>
+      </div>
       }
       <div class="details-foot">
         @if (item.createdBy) {
-          <p i18n>Created by {{ item.createdBy.name }}</p>
-        }
-        @if (item.changedBy) {
-          <p i18n>Last changed by {{ item.changedBy.name }}</p>
-        }
-        @if (item.storage) {
-          <p>
-            @if (item.storage === "both") {
-              <ng-container i18n>◉ Internal and external</ng-container>
-            } @else {
-              <ng-container i18n>● Internal</ng-container>
-            }
-          </p>
+        <p i18n>Created by {{ item.createdBy.name }}</p>
+        } @if (item.changedBy) {
+        <p i18n>Last changed by {{ item.changedBy.name }}</p>
+        } @if (item.storage) {
+        <p>
+          @if (item.storage === "both") {
+          <ng-container i18n>◉ Internal and external</ng-container>
+          } @else {
+          <ng-container i18n>● Internal</ng-container>
+          }
+        </p>
         }
       </div>
     </section>

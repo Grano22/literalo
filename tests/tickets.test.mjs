@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { item } from "../packages/shared/index.ts";
+import { isDropped, item, stages } from "../packages/shared/index.ts";
 
 const ticket = (data) =>
   item.safeParse({
@@ -26,4 +26,14 @@ test("tickets name people and days", () => {
     [{ Assignee: "a".repeat(121) }, /up to 120/],
   ])
     expect(ticket(data).error.issues[0].message).toMatch(reason);
+});
+test("tickets can be given up", () => {
+  for (const Status of ["Archived", "Abandoned", "Canceled"])
+    expect(ticket({ Status }).success).toBe(true);
+  for (const Status of ["Cancelled", "canceled", ""])
+    expect(ticket({ Status }).success).toBe(false);
+  expect(stages).toHaveLength(9);
+  expect(["Canceled", "Archived", "Draft"].map(isDropped)).toEqual([
+    ...[true, false, false],
+  ]);
 });

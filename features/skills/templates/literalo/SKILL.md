@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs the MCP server of a running Literalo, usually {{MCP_URL}}.
 metadata:
   author: literalo
-  version: "0.1"
+  version: "0.2"
 allowed-tools: mcp__literalo__who_am_i mcp__literalo__find_tool mcp__literalo__list_projects mcp__literalo__get_project mcp__literalo__list_features mcp__literalo__get_feature mcp__literalo__list_tickets mcp__literalo__get_ticket mcp__literalo__list_discussions mcp__literalo__get_discussion mcp__literalo__list_comments mcp__literalo__get_comment mcp__literalo__list_assets mcp__literalo__get_asset mcp__literalo__get_board_objects
 ---
 
@@ -45,7 +45,7 @@ The descriptions of the save tools list every field with its allowed values. Rea
 
 ## While and after you build
 
-- Move the ticket along with `save_ticket`: "Developing" when you start, "Developed", "Testing" or "Review" when that is true. Do not mark work as "Merged" or "Released" before it is.
+- Move the ticket along with `save_ticket`: "Developing" when you start, "Developed", "Testing" or "Review" when that is true. Do not mark work as "Merged" or "Released" before it is. "Canceled" means it was decided not to do it, "Abandoned" that work began and was given up. Use them only when the user decided so, and say why in a comment.
 - When a feature changed in the code, call `patch_feature` with the commit in `Last change` and a note on what changed and why. This adds a point to its history. `save_feature` is for corrections.
 - Record decisions and their reasons as a comment where the question was asked.
 - Create a ticket for work you found but did not do, if the user agrees.

@@ -79,7 +79,7 @@ try {
     "Mentioned in": "specs/001-tide-table.md",
   });
   const statuses = column("Status:");
-  assert.equal(statuses.length, 10);
+  assert.equal(statuses.length, 12);
   for (const [i, Status] of statuses.entries())
     await save("Ticket", project, "Task " + i, {
       Status,

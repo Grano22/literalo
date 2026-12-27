@@ -88,7 +88,10 @@ test("every skill has complete and valid metadata", () => {
     expect(data.license).toBe("MIT");
     expect(data.compatibility.length).toBeLessThanOrEqual(500);
     // Text, because the specification allows nothing else.
-    expect(data.metadata).toEqual({ author: "literalo", version: "0.1" });
+    expect(data.metadata).toEqual({
+      author: "literalo",
+      version: expect.stringMatching(/^\d+\.\d+$/),
+    });
     expect(text.split("\n").length).toBeLessThan(500);
     expect(read(join(folder, "LICENSE.txt"))).toStartWith("MIT License");
     const codex = Bun.YAML.parse(read(join(folder, "agents/openai.yaml")));

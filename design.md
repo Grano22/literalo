@@ -131,6 +131,8 @@ A track of all stages with the next step as a button, the texts of the ticket, i
 #### Ticket statuses
 
 * Archived (No longer point of interest, but let's keep the data for future),
+* Abandoned (work began and was given up). Not on the board, only in the list,
+* Canceled (it was decided not to do this). Not on the board, only in the list,
 * Draft (in this area in could be created from the **discussions** or from the notes by LLM or by the user, ticket that canbe real or end up just ad exportable idea), In Study (ticket has potential to be real, LLm can cocnduct research to find best approaches, materials before starting development, etc),
 * Prepared (Ready for development),
 * Developing (in development),

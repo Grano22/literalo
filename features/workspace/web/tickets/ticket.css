@@ -10,10 +10,23 @@ lit-ticket {
 .track {
   margin-bottom: 20px;
 }
+.track-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.track-steps .form-select {
+  width: auto;
+  font-size: 14px;
+}
+.track > .hint {
+  margin: 10px 0 0;
+}
 /* Segments wrap on narrow screens, so no stage is out of sight. */
 .stages {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 10px 5px;
   list-style: none;
   margin: 16px 0 0;
@@ -34,6 +47,32 @@ lit-ticket {
   font-size: 13px;
   padding: 9px 6px 8px;
   text-align: left;
+}
+@media (max-width: 1000px) {
+  .stages {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .stages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 5px;
+  }
+  .stages button {
+    flex-direction: row;
+    align-items: center;
+    font-size: 12.5px;
+    padding: 8px 2px;
+  }
+  .stages svg {
+    flex: none;
+    width: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .stages svg {
+    display: none;
+  }
 }
 .stages button.done {
   border-top-color: #7fbcab;

@@ -6,20 +6,21 @@ import {
   LOCALE_ID,
   output,
 } from "@angular/core";
-import type { Item } from "../../../../packages/shared";
+import { isDropped, type Item } from "../../../../packages/shared";
 import { label, spoken } from "../labels";
 import { splitTags } from "../tags";
 import { Workspace } from "../workspace";
 import { SearchHighlight } from "../search-highlight";
 import { ago } from "./history";
 
-/** Tickets of a feature and how many of them are finished. */
+/** Tickets of a feature, how many of them count, and how many are finished. */
 export function progress(items: Item[], feature: string) {
   const tickets = items.filter((item) => item.data.Feature === feature);
   const done = tickets.filter(({ data }) =>
     ["Merged", "Released"].includes(data.Status),
   ).length;
-  return { tickets, done };
+  const count = tickets.filter(({ data }) => !isDropped(data.Status)).length;
+  return { tickets, count, done };
 }
 
 @Component({
@@ -102,14 +103,12 @@ export function progress(items: Item[], feature: string) {
           }
         }
       </dl>
-      @if (work().tickets.length) {
+      @if (work().count) {
         <div class="feature-progress">
-          <span i18n
-            >{{ work().done }} of {{ work().tickets.length }} tickets done</span
-          >
+          <span i18n>{{ work().done }} of {{ work().count }} tickets done</span>
           <progress
             [value]="work().done"
-            [max]="work().tickets.length"
+            [max]="work().count"
             aria-hidden="true"
           ></progress>
         </div>

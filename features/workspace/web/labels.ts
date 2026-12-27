@@ -73,6 +73,8 @@ const text: Record<string, string> = {
   Merged: $localize`Merged`,
   Released: $localize`Released`,
   Archived: $localize`Archived`,
+  Abandoned: $localize`Abandoned`,
+  Canceled: $localize`Canceled`,
   Experimental: $localize`Experimental`,
   "Open source": $localize`Open source`,
   "Proprietary internal tool": $localize`Proprietary internal tool`,

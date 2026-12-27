@@ -271,6 +271,8 @@ test("a new ticket becomes a task before the evidence", () => {
     maps,
     ticket("Warn below\n- [x] 100 MB"),
     ticket("Old idea", { Status: "Archived" }),
+    ticket("Given up", { Status: "Abandoned" }),
+    ticket("Not wanted", { Status: "Canceled" }),
   ]);
   w.apply(only(w, "ticket"));
   expect(w.read("specs/0002-offline-maps/tasks.md")).toBe(

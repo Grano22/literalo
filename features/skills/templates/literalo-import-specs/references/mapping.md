@@ -51,7 +51,9 @@ Status:
 | in review                                 | "Review"     |
 | done, implemented, on the main branch     | "Merged"     |
 | shipped, with a version or a date         | "Released"   |
-| rejected, superseded, cancelled           | "Archived"   |
+| rejected, cancelled, won't do             | "Canceled"   |
+| given up after work began                 | "Abandoned"  |
+| superseded, kept for reference            | "Archived"   |
 
 ## Discussion
 

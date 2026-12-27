@@ -1,7 +1,8 @@
 import { signal } from "@angular/core";
 import {
   maxAssetSize,
-  statuses,
+  isDropped,
+  stages,
   type Item,
 } from "../../../../../packages/shared";
 import {
@@ -132,16 +133,20 @@ export class MindDesk {
       .filter(({ parent }) => parent === project.id);
     const topics: Topic[] = [{ id: 1, text: project.title }];
     const put = (item: Item, parent: number) => {
-      const status = statuses.indexOf(item.data["Status"] as "Draft");
+      const status = stages.indexOf(item.data["Status"] as "Draft");
       const topic = {
         ...valuesOf(item),
         id: topics.length + 1,
         parent,
         record: item.id,
-        // Released is the last step, and what is archived counts as done.
-        ...(item.kind === "Ticket" && {
-          done: Math.min(100, Math.round((Math.max(0, status) / 8) * 100)),
-        }),
+        // What is archived counts as done, and what was dropped does not count.
+        ...(item.kind === "Ticket" &&
+          !isDropped(item.data["Status"]) && {
+            done:
+              status < 0
+                ? 100
+                : Math.round((status / (stages.length - 1)) * 100),
+          }),
       };
       topics.push(topic);
       return topic.id;
@@ -185,7 +190,7 @@ export class MindDesk {
       parent: this.page.project().id,
       title: text.replace(/\s+/g, " ").trim().slice(0, 200),
       data: only({
-        Status: statuses[0],
+        Status: stages[0],
         "Comprehensive description": note,
         Assignee: assignee,
         From: from,

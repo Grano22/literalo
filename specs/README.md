@@ -68,3 +68,4 @@
 | [062 Security checks](062-security-checks.md) | Implemented |
 | [063 Releases](063-releases.md) | Implemented |
 | [064 README](064-readme.md) | Implemented |
+| [065 Abandoned and canceled tickets](065-dropped-tickets.md) | Implemented |

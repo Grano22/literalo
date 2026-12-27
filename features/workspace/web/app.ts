@@ -68,6 +68,7 @@ import {
   availability,
   choices,
   days,
+  isDropped,
   people,
   statuses,
   threadTypes,
@@ -160,6 +161,11 @@ export class App {
   optionIcon = optionIcon;
   availability = availability;
   statuses = statuses;
+  columns = statuses.filter((status) => !isDropped(status));
+  /** How many of these tickets the board leaves out. */
+  offBoard(items: Item[]) {
+    return items.filter((x) => isDropped(x.data.Status)).length;
+  }
   searches = [""];
   filter = "";
   board = true;
@@ -399,6 +405,16 @@ export class App {
       path = toPath(route);
     }
     this.path = path;
+    afterNextRender(
+      () => {
+        // Small screens scroll the menu, which should show the open page.
+        const tab = this.element.nativeElement.querySelector<HTMLElement>(
+          "header nav [aria-current]",
+        );
+        tab?.parentElement?.scrollTo({ left: tab.offsetLeft - 60 });
+      },
+      { injector: this.injector },
+    );
     document.title = [
       ...this.crumbs.map(({ label }) => label).reverse(),
       "Literalo",

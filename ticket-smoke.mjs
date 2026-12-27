@@ -18,11 +18,20 @@ export async function checkTicket(p, shot) {
   await click("Developing");
   await stage("Developing");
   assert.equal(await page.locator(".stages .done").count(), 3);
-  await click("Archive");
-  await page.getByRole("heading", { name: "Archived" }).waitFor();
-  assert.equal(await current.count(), 0);
+  const close = page.getByLabel("Close this ticket");
+  for (const [status, meaning] of [
+    ["Archived", "kept for later"],
+    ["Abandoned", "was given up"],
+    ["Canceled", "decided not to do this"],
+  ]) {
+    await close.selectOption(status);
+    await page.getByRole("heading", { name: status }).waitFor();
+    await page.getByText(meaning).waitFor();
+    assert.equal(await current.count(), 0);
+  }
   await click("Reopen as Draft");
   await stage("Draft");
+  assert.equal(await close.inputValue(), "");
 
   await field("Plan").fill("Keep a queue\nMerge by field");
   await field("Plan").blur();

@@ -39,6 +39,8 @@
         type="button"
         [attr.aria-current]="account.screen() === 'preferences' ? 'page' : null"
         class="user-button"
+        title="Settings"
+        i18n-title
         (click)="visit(settingsPath)"
       >
         <svg
@@ -333,8 +335,19 @@
           </p>
         </section>
       } @else if (page === 3 && board) {
+        @if (offBoard(rows); as count) {
+          <p class="off-board">
+            <ng-container i18n>{count, plural,
+              =1 {1 abandoned or canceled ticket is not on the board.}
+              other {{{ count }} abandoned or canceled tickets are not on the board.}
+            }</ng-container>
+            <button type="button" class="soft" (click)="board = false" i18n>
+              Show all in the list
+            </button>
+          </p>
+        }
         <div class="board">
-          @for (status of statuses; track status) {
+          @for (status of columns; track status) {
             @let column = group(rows, status);
             <section
               [class.over]="over() === status"
