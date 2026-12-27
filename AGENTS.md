@@ -101,6 +101,14 @@ Use JS modern features such as:
 - Dependabot updates everything except the gitleaks and OSV-Scanner binaries. Update their `version` and `sums` together in `scripts/scanner.mjs`, using the checksums file of the official release, and prefer releases older than 7 days.
 - `npm ci` turns on `.githooks/pre-commit`, which runs gitleaks on what is staged. Never skip it with `--no-verify`.
 
+## Releases
+
+Every push to `main` with a new version in `CHANGELOG.md` is released by `.github/workflows/release.yml`, with binaries and the section of that version as release notes.
+
+- Run `npm run changelog` before a push that has features or fixes. It collects the commits since the last version and raises it by the table below. Make the text understandable for people who use Literalo, and commit it as `🏷️ release: 0.2.0`.
+- A push with features or fixes that are in no version fails. A push without them, such as documentation, releases nothing.
+- Never change the section of a version that was released.
+
 ## Git Conventions
 
 Commit each completed change separately after verification. Use `{{emoji}} {{conventional-prefix}}({{id}}): {{short-description}}` with the corresponding specification number, for example `✨ feat(003): style forms and mark required fields`. Stage only the files for that change. Use gitmoji.

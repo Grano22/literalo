@@ -22,12 +22,7 @@ tasks:
       - sh: test -x node_modules/.bin/bun
         msg: Run npm ci to install the local build tools.
     cmds:
-      - npm run build
-      - >-
-        node_modules/.bin/bun build server.ts --compile
-        --asset=dist/browser
-        --no-compile-autoload-dotenv --no-compile-autoload-bunfig
-        --outfile=bin/literalo
+      - npm run compile
 
   test:binary:
     desc: Build and exercise an isolated copy of the executable in Chrome
