@@ -1,0 +1,60 @@
+name: Build
+
+# Pull requests build every executable, so a release does not fail because of one.
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  build:
+    name: Executable for ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-24.04, archive: tar.gz }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, archive: tar.gz }
+          - { name: macos-arm64, os: macos-15, archive: tar.gz }
+          - { name: windows-x64, os: windows-2025, archive: zip }
+          - { name: windows-arm64, os: windows-11-arm, archive: zip }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      FILE: literalo-${{ inputs.version || 'preview' }}-${{ matrix.name }}.${{ matrix.archive }}
+      PROGRAM: ${{ matrix.archive == 'zip' && 'literalo.exe' || 'literalo' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run compile
+      - run: node tests/specs.mjs "bin/$PROGRAM"
+      - run: node tests/crash.mjs "bin/$PROGRAM"
+      - run: node scripts/licenses.mjs > bin/THIRD_PARTY_LICENSES.txt
+      - run: cp LICENSE NOTICE bin/
+      - if: matrix.archive == 'tar.gz'
+        run: tar -czf "$FILE" -C bin "$PROGRAM" LICENSE NOTICE THIRD_PARTY_LICENSES.txt
+      # The tar of Windows writes ZIP files, the one of Git does not.
+      - if: matrix.archive == 'zip'
+        run: /c/Windows/System32/tar.exe -a -cf "$FILE" -C bin "$PROGRAM" LICENSE NOTICE THIRD_PARTY_LICENSES.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ env.FILE }}
+          if-no-files-found: error
+          retention-days: 1

@@ -51,6 +51,8 @@ export function guarded(plan: () => Plan) {
         stdin: "pipe",
         stdout: "ignore",
         stderr: "inherit",
+        // Windows ends other children together with a process that crashed.
+        detached: process.platform === "win32",
       },
     );
     child.unref();

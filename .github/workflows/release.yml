@@ -39,41 +39,13 @@ jobs:
         run: node scripts/changelog.mjs release
 
   build:
-    name: Executable for ${{ matrix.name }}
     needs: version
     if: needs.version.outputs.version
-    strategy:
-      matrix:
-        include:
-          - { name: linux-x64, os: ubuntu-24.04 }
-          - { name: linux-arm64, os: ubuntu-24.04-arm }
-          - { name: macos-arm64, os: macos-15 }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    uses: $/.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
     permissions:
       contents: read
-    env:
-      FILE: literalo-${{ needs.version.outputs.version }}-${{ matrix.name }}.tar.gz
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-          package-manager-cache: false
-      - run: npm ci
-      - run: npm run compile
-      - run: node tests/specs.mjs bin/literalo
-      - run: node scripts/licenses.mjs > bin/THIRD_PARTY_LICENSES.txt
-      - run: cp LICENSE NOTICE bin/
-      - run: tar -czf "$FILE" -C bin literalo LICENSE NOTICE THIRD_PARTY_LICENSES.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ matrix.name }}
-          path: ${{ env.FILE }}
-          if-no-files-found: error
-          retention-days: 1
 
   publish:
     name: Publish
@@ -95,7 +67,7 @@ jobs:
       - run: docker compose -f .github/security/compose.yaml run --rm clamav
         env:
           SCAN_PATH: ${{ github.workspace }}/release
-      - run: cd release && sha256sum -- *.tar.gz > SHA256SUMS
+      - run: cd release && sha256sum -- *.tar.gz *.zip > SHA256SUMS
       - run: node scripts/changelog.mjs notes > notes.md
       - run: gh release create "v$VERSION" release/* --target "$GITHUB_SHA" --title "Literalo $VERSION" --notes-file notes.md
         env:

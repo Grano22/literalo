@@ -94,8 +94,9 @@ function copy(directory: string, partial: string, source: Source) {
     db.close();
   }
 }
-function sync(path: string) {
-  const handle = openSync(path, "r");
+/** Windows syncs only what is open for writing, and no folders. */
+function sync(path: string, flags: "r+" | "r") {
+  const handle = openSync(path, flags);
   fsyncSync(handle);
   closeSync(handle);
 }
@@ -150,9 +151,9 @@ export function writeRecovery(plan: Plan) {
       Number(plan.sources.every((source) => source.full)),
     );
     db.close();
-    sync(partial);
+    sync(partial, "r+");
     renameSync(partial, path);
-    sync(directory);
+    if (process.platform !== "win32") sync(directory, "r");
     if (!skipped.length) replaceEarlier(directory, name);
     return name;
   } catch (error) {

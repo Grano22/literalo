@@ -20,7 +20,8 @@ import {
 import { addMember, end, endAll, project, start } from "./server.mjs";
 
 const home = mkdtempSync(join(tmpdir(), "lit-specs-"));
-const root = realpathSync(mkdtempSync(join(tmpdir(), "lit-repo-")));
+// Windows has short names for long folders, which only this one resolves.
+const root = realpathSync.native(mkdtempSync(join(tmpdir(), "lit-repo-")));
 const password = randomUUID();
 const git = (...args) =>
   spawnSync("git", [
@@ -264,5 +265,5 @@ try {
 } finally {
   await endAll();
   for (const path of [home, root])
-    rmSync(path, { recursive: true, force: true });
+    rmSync(path, { recursive: true, force: true, maxRetries: 10 });
 }

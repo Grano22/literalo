@@ -29,7 +29,7 @@ Agents write code quickly. What gets lost is **why** it was written, **what was 
 | --- | --- |
 | 💡 **Idea** | Discussions with a type: proposals, issues, research, migrations |
 | 📐 **Spec** | Features with their acceptance criteria and a history of every change |
-| 🎫 **Tickets** | A board with nine stages, from Draft to Released |
+| 🎫 **Tickets** | A board with nine stages, from Draft to Released, also on your phone |
 | 🔎 **Review** | Evidence in the comments, by people and by agents |
 | 🚀 **Shipped** | The portfolio of the product: releases, architecture, decisions and assets |
 
@@ -44,6 +44,8 @@ tar -xzf literalo-*.tar.gz
 ./literalo
 ```
 
+On Windows, unpack the ZIP file and run `.\literalo.exe` in a terminal in that folder.
+
 Open the private setup link that it prints, and choose a password. That is all: no database, no container, no account elsewhere.
 
 | System | File |
@@ -51,12 +53,14 @@ Open the private setup link that it prints, and choose a password. That is all: 
 | macOS with Apple silicon | `literalo-<version>-macos-arm64.tar.gz` |
 | Linux on x64 | `literalo-<version>-linux-x64.tar.gz` |
 | Linux on ARM | `literalo-<version>-linux-arm64.tar.gz` |
+| Windows on x64 | `literalo-<version>-windows-x64.zip` |
+| Windows on ARM | `literalo-<version>-windows-arm64.zip` |
 
 > [!TIP]
 > Compare the file with `SHA256SUMS` of the release: `shasum -a 256 literalo-*.tar.gz`
 
 > [!NOTE]
-> The program is not notarized by Apple yet. If macOS refuses a file that you downloaded with a browser, run `xattr -d com.apple.quarantine literalo` once.
+> Apple and Microsoft do not know the programs yet. If macOS refuses a file that you downloaded with a browser, run `xattr -d com.apple.quarantine literalo` once. If Windows shows a blue warning, choose **More info → Run anyway**.
 
 ### Build it yourself
 
