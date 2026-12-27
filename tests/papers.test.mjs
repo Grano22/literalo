@@ -2,7 +2,10 @@
 import { expect, test } from "bun:test";
 import { objectsOf, rowsOf } from "../features/mcp/server/board.ts";
 import { Editor } from "../features/workspace/web/drawing/editor.ts";
-import { imagesIn } from "../features/workspace/web/drawing/images.ts";
+import {
+  densityOf,
+  imagesIn,
+} from "../features/workspace/web/drawing/images.ts";
 import { board, geometryOf } from "../features/workspace/web/drawing/pieces.ts";
 import { fromSvg, toSvg } from "../features/workspace/web/drawing/svg.ts";
 
@@ -99,4 +102,12 @@ test("agents see the document, its page and how many there are", () => {
   expect(objectsOf(pieces, { types: ["pdf"] })[0]).toMatchObject({
     ...{ type: "pdf", kind: "document", asset, page: 1, pages: 10 },
   });
+});
+test("many pages share the pixels of a file, few get all of them", () => {
+  const page = { width: 720, height: 405 };
+  expect(densityOf([])).toBe(2);
+  expect(densityOf(Array(5).fill(page))).toBe(2);
+  const many = densityOf(Array(108).fill(page));
+  expect(many).toBeGreaterThan(0.5);
+  expect(many ** 2 * 108 * 720 * 405).toBeLessThanOrEqual(12_000_001);
 });

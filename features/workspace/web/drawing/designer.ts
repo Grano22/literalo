@@ -59,7 +59,14 @@ import { formatOf, formats } from "./formats";
 import { IconPanel, partType } from "./icon-panel";
 import { loadIcon } from "./icons";
 import { ImagePanel, imageType } from "./image-panel";
-import { imagesIn, loadImage, prepare, shrunk, sizeOf } from "./images";
+import {
+  densityOf,
+  imagesIn,
+  loadImage,
+  prepare,
+  shrunk,
+  sizeOf,
+} from "./images";
 import { LabelFields } from "./label-fields";
 import { LetterFields } from "./letters";
 import { MindCreate } from "./mind/create";
@@ -2220,7 +2227,8 @@ export class Designer implements OnInit, OnDestroy {
         ? this.papers.paint(page.asset, page.page, most)
         : undefined;
     };
-    const embed = await prepare(sizes, this.pictureOf, paint).catch(
+    const finest = densityOf(sizes.values());
+    const embed = await prepare(sizes, this.pictureOf, paint, finest).catch(
       () => undefined,
     );
     if (!embed) {
@@ -2249,21 +2257,33 @@ export class Designer implements OnInit, OnDestroy {
     // The words of components come with their styles.
     const own = pieces.some((x) => x.type === "ui" || x.type === "card");
     const styles = own ? await uiStyles() : "";
-    const write = (density: number) =>
-      new TextEncoder().encode(
+    const write = async (density: number) => {
+      const pictures = await embed(density);
+      return new TextEncoder().encode(
         toSvg(
           { pieces, format, region },
           title,
           (id) => scene.geometry(id),
           rules + styles,
-          embed(density),
+          pictures,
         ),
       );
-    let bytes = write(2);
-    // Many pictures share the space by getting fewer pixels.
-    for (const density of [1.2, 0.7, 0.4])
-      if (sizes.size && bytes.length > maxAssetSize) bytes = write(density);
-    this.busy.set(false);
+    };
+    let bytes: Uint8Array<ArrayBuffer>;
+    try {
+      bytes = await write(finest);
+      // Many pictures share the space by getting fewer pixels.
+      for (const part of [0.6, 0.35, 0.2])
+        if (sizes.size && bytes.length > maxAssetSize)
+          bytes = await write(finest * part);
+    } catch {
+      this.problem.set(
+        $localize`Some pictures could not be loaded. Remove them or try again.`,
+      );
+      return;
+    } finally {
+      this.busy.set(false);
+    }
     if (bytes.length > maxAssetSize) {
       this.problem.set(
         $localize`This illustration is larger than 2 MiB. Remove some pictures or free drawings.`,

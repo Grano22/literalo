@@ -2,6 +2,14 @@
 const largest = 2400;
 /** Vector and embedded pictures below this size stay as they are. */
 const small = 100_000;
+/** About as many pixels fit into a file, so that nothing is tried in vain. */
+const affordable = 12_000_000;
+/** How many pixels each unit of the board gets when many pictures share. */
+export function densityOf(sizes: Iterable<{ width: number; height: number }>) {
+  let area = 0;
+  for (const { width, height } of sizes) area += width * height;
+  return Math.min(2, Math.sqrt(affordable / Math.max(area, 1)));
+}
 /** A picture and how large it is shown on the board. */
 export type Embedded = Map<
   string,
@@ -32,21 +40,23 @@ function smaller(image: Drawn, most: number) {
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
+const dataOf = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+/** The browser compresses it beside everything else, so nothing stops. */
+const packed = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob | null>((done) => canvas.toBlob(done, "image/webp", 0.86));
 /** Makes a photo that is too large smaller. Other files stay. */
 export async function shrunk(file: File, limit: number): Promise<File> {
   if (file.size <= limit || !/^image\/(?!svg)/.test(file.type)) return file;
-  const reader = new FileReader();
-  const address = await new Promise<string>((resolve, reject) => {
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-  const image = await loadImage(address).catch(() => undefined);
+  const image = await loadImage(await dataOf(file)).catch(() => undefined);
   if (!image) return file;
   const canvas = smaller(image, largest);
-  const blob = await new Promise<Blob | null>((done) =>
-    canvas.toBlob(done, "image/webp", 0.86),
-  );
+  const blob = await packed(canvas);
   return blob && blob.size < file.size
     ? new File([blob], file.name, { type: blob.type })
     : file;
@@ -61,11 +71,13 @@ export async function prepare(
   addressOf: (asset: string) => { address: string; type: string } | undefined,
   /** Draws what is no picture by itself, such as the page of a document. */
   paint: (key: string, most: number) => Promise<Drawn | undefined>,
-): Promise<(density: number) => Embedded> {
+  /** The most pixels for each unit of the board that will be asked for. */
+  finest = 2,
+): Promise<(density: number) => Promise<Embedded>> {
   const all = await Promise.all(
     [...wanted].map(async ([asset, size]) => {
       const longer = Math.max(size.width, size.height);
-      const drawn = await paint(asset, Math.min(largest, longer * 2));
+      const drawn = await paint(asset, Math.min(largest, longer * finest));
       if (drawn) return { asset, size, image: drawn };
       const found = addressOf(asset);
       if (!found) throw Error(asset);
@@ -87,15 +99,23 @@ export async function prepare(
         : { asset, size, image };
     }),
   );
-  return (density) =>
-    new Map(
-      all.map(({ asset, size, image, href }) => {
-        const most = Math.max(size.width, size.height) * density;
-        const picture = () =>
-          smaller(image, Math.min(largest, most)).toDataURL("image/webp", 0.86);
-        return [asset, { ...size, href: href ?? picture() }];
-      }),
-    );
+  return async (density) => {
+    const made: Embedded = new Map();
+    // A few at a time, so that the screen stays alive and memory small.
+    for (let i = 0; i < all.length; i += 4)
+      await Promise.all(
+        all.slice(i, i + 4).map(async ({ asset, size, image, href }) => {
+          // Keeps the order, whichever is done first.
+          made.set(asset, { ...size, href: href ?? "" });
+          if (href) return;
+          const most = Math.max(size.width, size.height) * density;
+          const blob = await packed(smaller(image, Math.min(largest, most)));
+          if (!blob) throw Error(asset);
+          made.set(asset, { ...size, href: await dataOf(blob) });
+        }),
+      );
+    return made;
+  };
 }
 const embedded =
   /<image id="picture-([0-9a-f-]{36}(?:-\d+)?)"[^>]*? href="(data:(image\/(?:webp|png|jpeg|svg\+xml))[;,][^"<]*)"/g;

@@ -34,6 +34,7 @@ People who work with slides and papers on a board: they put a document beside th
 
 - `bun test ./tests/papers.test.mjs`: placing, turning, undoing, locking, laying out pages, the saved file and what agents read.
 - `node tests/board-documents.mjs`: all of it in Chrome, with the pixels of the board, a document that is locked by a password, the saved SVG, and the board after the asset was deleted.
+- `node tests/many-pages.mjs`: a document with 108 pages, all laid on the board, is saved in about a second and the page never stands still for long.
 - `node smoke.mjs` and `node tests/speed.mjs`: pictures and the speed of the board are as before.
 
 Gaps: a document with a password cannot be placed. Many extracted pages get fewer pixels in the saved picture, so that it stays below 2 MiB. In the designer they stay sharp.
@@ -41,3 +42,4 @@ Gaps: a document with a password cannot be placed. Many extracted pages get fewe
 ## Learned
 
 - An outlet on an element puts its content behind the element, not into it. The landmark of the table of contents was empty, and only a test that looks for roles noticed.
+- Compressing pictures with `toDataURL` stops the page. `toBlob` does the same beside it. Asking for as many pixels as fit from the start spared most of the time.
