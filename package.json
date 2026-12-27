@@ -59,7 +59,7 @@
     "better-auth": "^1.7.32",
     "bun": "^1.5.0",
     "bunqueue": "^2.10.2",
-    "kysely": "^0.28.21",
+    "kysely": "^0.29.10",
     "kysely-bun-sqlite": "^0.4.0",
     "lowlight": "^3.3.0",
     "markdown-it": "^15.2.2",
