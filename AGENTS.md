@@ -82,12 +82,66 @@ Use JS modern features such as:
 
 ### Angular
 
+* Signal Forms
+
 ## Spec-driven development
 
 - For each requested feature or behavior change, read design.md and related specs first. Record the request in specs/ before changing application code. Update the existing feature spec or create a numbered Markdown file using specs/template.md and link it in specs/README.md.
 - Capture the user's intent, observable acceptance criteria, constraints and open decisions. Keep assumptions distinct from requested behavior. Keep design.md aligned when product scope changes.
 - If the user asks only to note an idea, keep it proposed. For implementation requests, continue through code and tests in the same turn. Add or update tests for acceptance criteria and run relevant checks.
 - Update the spec and index with actual status, verification commands and outstanding gaps. Record implicit contracts in to_decide.md.
-- Commit each completed change separately after verification. Use `feat(id): short description` with the corresponding specification number, for example `feat(003): style forms and mark required fields`. Stage only the files for that change.
-
 - Keep server and browser code in `features/<feature>/{server,web}`. Compose features through public entry points and run `npm run check` to enforce import boundaries.
+
+## Security CI
+
+`.github/workflows/security.yml` runs on every push, on pull requests and weekly. It scans for secrets (gitleaks), malware (ClamAV), known vulnerabilities (OSV-Scanner), hidden Unicode and unsafe JavaScript and TypeScript (`scripts/content.mjs`), and insecure workflow configuration (zizmor).
+
+- Every ```` ```js ```` and ```` ```ts ```` block must parse on its own, because unparseable snippets cannot be scanned and fail the build.
+- Use only official sources, pinned immutably: actions by commit SHA, binaries by SHA-256, npm packages by the integrity hashes of `package-lock.json`, images by digest.
+- Dependabot updates everything except the gitleaks and OSV-Scanner binaries. Update their `version` and `sums` together in `scripts/scanner.mjs`, using the checksums file of the official release, and prefer releases older than 7 days.
+- `npm ci` turns on `.githooks/pre-commit`, which runs gitleaks on what is staged. Never skip it with `--no-verify`.
+
+## Git Conventions
+
+Commit each completed change separately after verification. Use `{{emoji}} {{conventional-prefix}}({{id}}): {{short-description}}` with the corresponding specification number, for example `✨ feat(003): style forms and mark required fields`. Stage only the files for that change. Use gitmoji.
+
+### Standard types
+
+| Prefix | Role | Emoji | SemVer bump |
+|---|---|---|---|
+| `feat` | New feature | ✨ | MINOR |
+| `fix` | Bug fix | 🐛 | PATCH |
+| `docs` | Documentation-only changes | 📚 / 📝 | none |
+| `style` | Formatting, whitespace, semicolons, with no logic change | 🎨 | none |
+| `refactor` | Restructuring without a new feature or a bug fix | ♻️ | none |
+| `perf` | Performance improvements | ⚡ | none |
+| `test` | Adding or correcting tests | ✅ | none |
+| `build` | Build system, dependencies, tooling | 🏗️ | none |
+| `ci` | CI/CD configuration and scripts | 👷 | none |
+| `chore` | Maintenance that doesn't touch src or tests, such as `.gitignore` | 🧹 | none |
+| `revert` | Reverts a previous commit | ⏪ | none |
+
+### Extended types
+
+| Prefix | Role | Emoji |
+|---|---|---|
+| `ops` | Infrastructure, IaC, deployment, monitoring, backups | 🚀 |
+| `security` | Security fixes | 🔒 |
+| `deps` | Dependency updates | ⬆️ |
+| `config` | Configuration changes | 🔧 |
+| `release` | Version and release changes | 🏷️ |
+| `hotfix` | Critical production fix | 🚑 |
+| `ui` | UI/UX improvements | 💄 |
+| `i18n` | Internationalization | 🌐 |
+| `a11y` | Accessibility | ♿ |
+| `snapshot` | Snapshot updates | 📸 |
+| `experiment` | Experimental changes | 🧪 |
+
+### Special markers
+
+| Marker | Role | Emoji |
+|---|---|---|
+| `!` after type or scope | Breaking change, for example `feat(api)!: remove endpoint` | 💥 |
+| `BREAKING CHANGE:` footer | Breaking change described in the footer | 💥 |
+| `chore: init` | Initial commit | 🎉 |
+| `(scope)` | Optional area of the codebase, for example `fix(parser):` | none |

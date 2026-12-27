@@ -239,7 +239,9 @@ test("wrong input is refused and tells what to do", () => {
     expect(err).toContain("literalo help");
     expect(err).not.toContain("secret");
   }
-  expect(readdirSync(home).filter((x) => x.startsWith("."))).toEqual([]);
+  // Bun may keep a folder of its own there.
+  const made = readdirSync(home).filter((x) => /^\.(?!bun$)/.test(x));
+  expect(made).toEqual([]);
   expect(run("help").out).toContain("literalo skills install");
   expect(run("--help").code).toBe(0);
 });

@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    # A version that was taken over is mostly found within days. Security
+    # updates do not wait.
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 10
+    commit-message: { prefix: "⬆️ deps" }
+    groups:
+      angular: { patterns: ["@angular/*"] }
+      auth: { patterns: ["better-auth", "@better-auth/*"] }
+      editor: { patterns: ["@tiptap/*", "lowlight"] }
+      three: { patterns: ["three", "@types/three"] }
+      assets: { patterns: ["@fontsource/*", "@iconify-json/*"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "⬆️ deps" }
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy/shared, /.github/security]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "⬆️ deps" }

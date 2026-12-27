@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stops a commit that would put a secret into the history.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+exec node scripts/scanner.mjs gitleaks git --pre-commit --staged --redact --verbose --no-banner

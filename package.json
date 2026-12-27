@@ -6,9 +6,12 @@
   "scripts": {
     "build": "bun scripts/library.mjs && ng build && bun scripts/integrity.mjs",
     "start": "npm run build && bun server.ts",
+    "prepare": "git config core.hooksPath .githooks || true",
     "check": "tsc --noEmit && node tests/architecture.mjs && node tests/i18n.mjs && bun test ./tests/speed.test.mjs",
     "i18n:extract": "ng extract-i18n",
     "test": "npm run build && bun test ./tests/history.test.mjs && node smoke.mjs && node tests/speed.mjs",
+    "test:unit": "bun test ./tests packages features",
+    "test:server": "node tests/mcp.mjs && node tests/plugins.mjs && node tests/specs.mjs && node tests/skill-import.mjs",
     "test:accounts": "npm run build && bun test features/accounts/server/mail.test.ts && node tests/accounts.mjs",
     "test:architecture": "node tests/architecture.mjs",
     "test:models": "bun test ./tests/models.test.mjs && node tests/models.mjs",

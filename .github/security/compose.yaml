@@ -1,0 +1,20 @@
+# Scanners that come as images. Dependabot updates the versions and digests.
+services:
+  clamav:
+    image: clamav/clamav:1.5.5-debian@sha256:9234a767ae79dcafedd3027e434316a1aba9c57465127b2c65692402efde740a
+    entrypoint: [sh, -c]
+    # A file that is too large to be scanned counts as a finding.
+    command:
+      - >-
+        freshclam --stdout &&
+        clamscan --recursive --infected --alert-exceeds-max=yes
+        --max-filesize=1000M --max-scansize=2000M --max-files=100000
+        --max-scantime=600000 /scan
+    volumes:
+      - ${SCAN_PATH:-../..}:/scan:ro
+  zizmor:
+    image: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+    command: [--offline, --no-progress, /repository]
+    network_mode: none
+    volumes:
+      - ../..:/repository:ro

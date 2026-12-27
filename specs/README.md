@@ -65,3 +65,4 @@
 | [059 Present boards](059-present-boards.md) | Implemented |
 | [060 Locked documents](060-locked-documents.md) | Implemented |
 | [061 License](061-license.md) | Implemented |
+| [062 Security checks](062-security-checks.md) | Implemented |

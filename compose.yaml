@@ -1,6 +1,6 @@
 services:
   mailpit:
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
     restart: unless-stopped
     ports:
       - "127.0.0.1:1125:1025"
@@ -11,7 +11,7 @@ services:
     volumes:
       - mailpit:/data
   sync-db:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     profiles: [sync]
     environment:
       POSTGRES_DB: literalo
