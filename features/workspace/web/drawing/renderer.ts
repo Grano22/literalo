@@ -93,10 +93,17 @@ export class Renderer {
   topic: () => number | undefined = () => undefined;
   /** The same for the cell of a table. */
   cell: () => Place | undefined = () => undefined;
-  /** While a map is presented, only these topics are clear. */
-  light?: ReadonlySet<number>;
-  /** The map that is presented. Nothing else is shown meanwhile. */
-  alone?: number;
+  /** What is seen of the board while it is presented. */
+  show?: {
+    /** Only these objects are there. */
+    shows?: ReadonlySet<number>;
+    /** These are clear, and the others fade. */
+    clear?: ReadonlySet<number>;
+    /** The same for the topics of a map. */
+    light?: ReadonlySet<number>;
+    /** Nothing outside of it is seen. */
+    clip?: Box;
+  };
   private box: Box = { x: 0, y: 0, width: 0, height: 0 };
   sheets: Sheets;
   uis: UiPainter;
@@ -174,6 +181,12 @@ export class Renderer {
       this.paint();
     });
   };
+  /** Paints everything once more. */
+  again() {
+    const { width, height } = this.lower.canvas;
+    this.mark({ left: 0, top: 0, right: width, bottom: height });
+    this.refresh();
+  }
   private invalidate({ x, y, width, height }: Box) {
     const { k, px, py } = this.shown;
     // Whole pixels, because half painted edges would add up.
@@ -300,9 +313,26 @@ export class Renderer {
         height: height / k,
       };
       this.box = box;
-      for (const piece of this.scene.within(box))
-        if (piece.id === (this.alone ?? piece.id))
-          this.draw(context, piece, this.scene.geometry(piece.id));
+      const { shows, clear, clip } = this.show ?? {};
+      if (clip) {
+        const { x, y, width, height } = clip;
+        context.beginPath();
+        context.rect(x * k - px, y * k - py, width * k, height * k);
+        context.clip();
+      }
+      const draw = (piece: Piece) =>
+        this.draw(context, piece, this.scene.geometry(piece.id));
+      const seen = this.scene
+        .within(box)
+        .filter(({ id }) => !shows || shows.has(id));
+      if (!clear) seen.forEach(draw);
+      else {
+        seen.filter(({ id }) => !clear.has(id)).forEach(draw);
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.fillStyle = "rgb(255 255 255 / 86%)";
+        context.fillRect(left, top, width, height);
+        seen.filter(({ id }) => clear.has(id)).forEach(draw);
+      }
       context.restore();
     }
   }
@@ -427,7 +457,7 @@ export class Renderer {
         height: box.height / scale,
       },
       hidden: piece.id === this.editing ? this.topic() : undefined,
-      light: this.light,
+      light: this.show?.light,
       picture: (mark, k) => {
         const icon = mark.type === "icon";
         const source = async () => {

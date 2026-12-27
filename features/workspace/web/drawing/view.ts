@@ -47,9 +47,9 @@ export class View {
     this.y = y - this.height / this.scale / 2;
     this.changed();
   }
-  fit(box: Box, most = 1) {
+  fit(box: Box, most = 1, edge = 64) {
     const wide = this.width - this.covered;
-    const room = Math.min(64, wide / 10, this.height / 10) * 2;
+    const room = Math.min(edge, wide / 10, this.height / 10) * 2;
     const scale = Math.min(
       most,
       (wide - room) / Math.max(box.width, 1),

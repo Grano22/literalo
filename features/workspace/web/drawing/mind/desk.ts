@@ -41,9 +41,6 @@ const mostPictures = 50;
 export class MindDesk {
   problem = signal("");
   busy = signal(false);
-  /** The topics that are shown one after another, and which one is on. */
-  steps = signal<{ all: number[]; at: number } | null>(null);
-  private motion = 0;
   constructor(
     private editor: Editor,
     private page: Page,
@@ -293,104 +290,6 @@ export class MindDesk {
       all.set(image.asset, { name: image.asset + "." + ending, bytes });
     }
     return all;
-  }
-
-  // Showing it to others
-  /** Goes through every topic with children, one after another. */
-  present() {
-    const { piece } = this.editor.mind;
-    if (!piece) return;
-    const tree = treeOf(piece.topics);
-    const { nodes } = layoutOf(piece);
-    const all = [...nodes.keys()].filter((id, i) => {
-      const { folded } = tree.get(id)!;
-      return !i || (!folded && tree.kids(id).length);
-    });
-    // Everything first, and once more at the end.
-    this.steps.set({ all: [0, ...all, 0], at: 0 });
-    this.editor.renderer.alone = piece.id;
-    this.repaint();
-    this.look();
-  }
-  step(by: number) {
-    const steps = this.steps();
-    if (!steps) return;
-    const at = steps.at + by;
-    if (at >= steps.all.length) return this.finish();
-    this.steps.set({ ...steps, at: Math.max(0, at) });
-    this.look();
-  }
-  finish() {
-    this.steps.set(null);
-    const { renderer } = this.editor;
-    renderer.light = renderer.alone = undefined;
-    this.repaint();
-    this.editor.fit(true);
-  }
-  private repaint() {
-    const { scene } = this.editor;
-    for (const { id } of scene.all()) scene.repaint(id);
-  }
-  look() {
-    const { mind, renderer, scene } = this.editor;
-    const { piece } = mind;
-    const steps = this.steps();
-    if (!piece || !steps) return;
-    const id = steps.all[steps.at];
-    const { nodes } = layoutOf(piece);
-    const tree = treeOf(piece.topics);
-    const ids = [
-      id,
-      ...[...tree.kids(id), ...tree.sums(id)].map((x) => x.id),
-    ].filter((x) => nodes.has(x));
-    mind.pick([]);
-    renderer.light = id ? new Set(ids) : undefined;
-    const box = id
-      ? boundsOf(ids.flatMap((x) => cornersOf(nodes.get(x)!)))
-      : { x: 0, y: 0, width: piece.width, height: piece.height };
-    const { scale = 1 } = piece;
-    this.glide(
-      id
-        ? mind.toWorld(piece, box)
-        : {
-            ...box,
-            x: piece.x,
-            y: piece.y,
-            width: box.width,
-            height: box.height,
-          },
-      scale,
-    );
-    scene.repaint(piece.id);
-  }
-  /** Moves the view smoothly, or at once for people who want no motion. */
-  private glide(box: Parameters<typeof cornersOf>[0], scale: number) {
-    const { view } = this.editor;
-    const from = { x: view.x, y: view.y, scale: view.scale };
-    view.fit(box, 2.2 / scale);
-    const to = { x: view.x, y: view.y, scale: view.scale };
-    cancelAnimationFrame(this.motion);
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const start = performance.now();
-    const middle = (at: typeof from) => ({
-      x: at.x + view.width / at.scale / 2,
-      y: at.y + view.height / at.scale / 2,
-    });
-    const [a, b] = [middle(from), middle(to)];
-    const move = () => {
-      const t = Math.min(1, (performance.now() - start) / 420);
-      const part = t * t * (3 - 2 * t);
-      view.scale = from.scale * (to.scale / from.scale) ** part;
-      view.center({
-        x: a.x + (b.x - a.x) * part,
-        y: a.y + (b.y - a.y) * part,
-      });
-      if (t < 1 && this.steps()) this.motion = requestAnimationFrame(move);
-    };
-    move();
-  }
-  stop() {
-    cancelAnimationFrame(this.motion);
   }
 }
 /** What a topic takes from its ticket or feature. */

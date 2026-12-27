@@ -1,7 +1,10 @@
 @let state = ui();
 <div
   class="board-editor"
-  [class.presenting]="desk.steps()"
+  [class.presenting]="showing() || presenter.steps()"
+  [class.idle]="presenter.idle()"
+  [class.framed]="shownStep()?.slide"
+  (pointermove)="presenter.steps() && presenter.awake()"
   (click)="back($event)"
 >
   <form class="board-bar" (submit)="save($event)">
@@ -94,6 +97,34 @@
     </button>
     <span class="board-gap"></span>
     <p class="board-problem" role="alert">{{ problem() }}</p>
+    <div class="board-menu">
+      <button
+        type="button"
+        class="present-button"
+        [disabled]="!state.size"
+        [attr.aria-expanded]="menu() === 'present'"
+        (click)="openPresent()"
+      >
+        <lit-icon name="present" />
+        <ng-container i18n>Present</ng-container>
+      </button>
+      @if (menu() === "present") {
+        <div class="board-pop wide at-end">
+          <lit-present-panel
+            [slides]="slides()"
+            [selected]="state.boxes"
+            [frame]="
+              state.one?.type === 'frame' ? nameOf(state.one!) : undefined
+            "
+            [(mode)]="presentMode"
+            [(build)]="building"
+            (start)="present()"
+            (order)="orderSlides($event)"
+            (skip)="skipSlide($event)"
+          />
+        </div>
+      }
+    </div>
     @if (!asset()) {
       <div class="board-menu">
         <button
@@ -400,7 +431,7 @@
                 [busy]="desk.busy()"
                 (tabbed)="mindTab.set($event)"
                 (export)="desk.export($event)"
-                (present)="present()"
+                (present)="present('map')"
                 (picture)="desk.picture($event)"
                 (connect)="desk.connect($event)"
                 (ticket)="desk.ticket()"
@@ -527,7 +558,7 @@
       }
     }
 
-    @if (!desk.steps() && state.toolbar; as place) {
+    @if (!presenter.steps() && state.toolbar; as place) {
       <div
         #context
         class="board-context"
@@ -553,6 +584,12 @@
             (read)="read(piece)"
             (present)="showPaper(piece)"
           />
+        }
+        @if (state.one?.type === "frame") {
+          <button type="button" (click)="present('frames')">
+            <lit-icon name="present" />
+            <ng-container i18n>Present</ng-container>
+          </button>
         }
         @if (state.locked) {
           <button type="button" (click)="run('unlock')">
@@ -674,7 +711,9 @@
               <button type="button" (click)="openMind('outline')" i18n>
                 Outline
               </button>
-              <button type="button" (click)="present()" i18n>Present</button>
+              <button type="button" (click)="present('map')" i18n>
+                Present
+              </button>
             }
             @if (mind.piece.focus) {
               <button type="button" (click)="onMind((x) => x.focus())" i18n>
@@ -1471,7 +1510,7 @@
         />
       }
     }
-    @if (showing(); as shown) {
+    @if (playing(); as shown) {
       <lit-pdf-slides
         [pdf]="shown.pdf"
         [(page)]="shownPage"
@@ -1486,7 +1525,7 @@
         (closed)="card.set(null)"
       />
     }
-    @if (desk.steps(); as steps) {
+    @if (presenter.steps(); as steps) {
       <div
         class="board-context docked"
         role="group"
@@ -1496,20 +1535,52 @@
         <button
           type="button"
           [disabled]="!steps.at"
-          (click)="desk.step(-1)"
+          (click)="presenter.step(-1)"
           i18n
         >
           Back
         </button>
-        <span role="status">{{ steps.at + 1 }} / {{ steps.all.length }}</span>
-        <button type="button" class="primary" (click)="desk.step(1)">
+        <p class="step-now" role="status">
+          <span>{{ steps.at + 1 }} / {{ steps.all.length }}</span>
+          <span class="step-name">{{ stepName(steps.all[steps.at]) }}</span>
+        </p>
+        <button type="button" class="primary" (click)="presenter.step(1)">
           @if (steps.at + 1 < steps.all.length) {
             <ng-container i18n>Next</ng-container>
           } @else {
             <ng-container i18n>Finish</ng-container>
           }
         </button>
-        <button type="button" (click)="desk.finish()" i18n>Close</button>
+        <div class="board-menu">
+          <button
+            type="button"
+            [attr.aria-expanded]="menu() === 'steps'"
+            (click)="open('steps')"
+            i18n
+          >
+            Steps
+          </button>
+          @if (menu() === "steps") {
+            <ol
+              class="board-pop wide board-list step-list"
+              aria-label="Steps"
+              i18n-aria-label
+            >
+              @for (x of steps.all; track $index) {
+                <li>
+                  <button
+                    type="button"
+                    [attr.aria-current]="$index === steps.at ? 'step' : null"
+                    (click)="presenter.go($index)"
+                  >
+                    {{ $index + 1 }}. {{ stepName(x) }}
+                  </button>
+                </li>
+              }
+            </ol>
+          }
+        </div>
+        <button type="button" (click)="presenter.finish()" i18n>Close</button>
       </div>
     }
     <p class="board-note" role="status" [class.beside]="library() && panel()">

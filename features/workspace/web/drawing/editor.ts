@@ -390,7 +390,7 @@ export class Editor {
   }
   private overlay(): Overlay {
     const { pieces, selection } = this;
-    if (this.renderer.alone) return { outlines: [], handles: [], guides: [] };
+    if (this.renderer.show) return { outlines: [], handles: [], guides: [] };
     const { mind } = this;
     const table = this.table.overlay();
     const frame = this.writing || mind.within ? undefined : this.frame();
@@ -1446,6 +1446,23 @@ export class Editor {
   }
   get frames() {
     return this.scene.all().filter((x) => x.type === "frame");
+  }
+  /** Gives the frames of a presentation their places. */
+  orderSlides(ids: number[]) {
+    const put = ids.flatMap((id, slide) => {
+      const frame = this.scene.get(id);
+      return frame?.type === "frame" && frame.slide !== slide
+        ? { ...frame, slide }
+        : [];
+    });
+    if (put.length) this.scene.commit(put);
+  }
+  /** Leaves a frame out of presentations, or takes it in again. */
+  skipSlide(id: number, skip: boolean) {
+    const frame = this.scene.get(id);
+    if (frame?.type !== "frame") return;
+    const { skip: _, ...rest } = frame;
+    this.scene.commit([skip ? { ...rest, skip } : rest]);
   }
   frameName(id: number) {
     const known = this.scene.get(id);

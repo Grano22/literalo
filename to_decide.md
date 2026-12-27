@@ -83,3 +83,5 @@
 - The browser keeps the page that was read last for a limited number of PDF files in `literalo-pdf`. Everybody who uses the same browser shares it.
 - Boards can hold objects of the type `pdf` with `asset`, `page` and `pages`. Versions before 058 do not open such boards. `pages` is stored and not read again when the file of the asset changes.
 - A saved board names the picture of a page `picture-<asset>-<page>`. It is what is left when the asset is deleted.
+- Frames keep their place in a presentation as `slide`, and `skip` when they are left out. Versions before 059 do not open boards that have them. Agents do not see either.
+- Agents and presentations read a board in the same order, from `packages/shared/order.ts`. A change there moves both.

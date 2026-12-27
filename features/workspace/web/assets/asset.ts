@@ -46,7 +46,8 @@ export class AssetPage {
   asset = input.required<Item>();
   project = input.required<Item>();
   deleted = output<string>();
-  drawing = signal(false);
+  /** The board is open, to change it or only to show it. */
+  drawing = signal<boolean | "show">(false);
   /** The beginning of a text file, such as the source of a diagram. */
   text = signal("");
   isMarkdown = computed(() => /\.md$/i.test(this.asset().file?.name ?? ""));

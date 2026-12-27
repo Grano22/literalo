@@ -93,7 +93,18 @@ import type { MergeProblem } from "./table/change";
 import { TablePanel } from "./table/panel";
 import { PaperTools, type PaperMenu } from "./paper-tools";
 import { keyOf } from "./papers";
+import { PresentPanel, type Showing } from "./present-panel";
+import { Presenter } from "./presenter";
 import { Reader } from "./reader";
+import {
+  frameSteps,
+  inside,
+  mapSteps,
+  objectSteps,
+  slidesOf,
+  usualOf,
+  type Step,
+} from "./steps";
 import type { TableSession } from "./table/session";
 import { TableTools, type TableMenu } from "./table/tools";
 import {
@@ -143,6 +154,8 @@ type Menu =
   | "caption"
   | TableMenu
   | PaperMenu
+  | "present"
+  | "steps"
   | "grid"
   | "details"
   | "help";
@@ -167,6 +180,7 @@ type Menu =
     MindCreate,
     MindPanel,
     PaperTools,
+    PresentPanel,
     Reader,
     Slides,
     Swatches,
@@ -183,6 +197,7 @@ type Menu =
     "(document:copy)": "copy($event)",
     "(document:cut)": "copy($event, true)",
     "(document:paste)": "paste($event)",
+    "(document:fullscreenchange)": "screenChanged()",
     "(window:pagehide)": "keep()",
   },
 })
@@ -510,6 +525,7 @@ export class Designer implements OnInit, OnDestroy {
       pictureOf: this.pictureOf,
       say: (message) => this.message.set(message),
     });
+    this.presenter = new Presenter(editor, () => this.presented());
     editor.mind.names = {
       topic: $localize`New topic`,
       sum: $localize`Summary`,
@@ -600,7 +616,8 @@ export class Designer implements OnInit, OnDestroy {
       editor.use("select");
     }
     try {
-      const kept = sessionStorage.getItem(this.draft);
+      // Others see what was saved, not what somebody still works on.
+      const kept = !this.showing() && sessionStorage.getItem(this.draft);
       if (kept) {
         const board = read(JSON.parse(kept));
         this.unfold(board);
@@ -616,6 +633,11 @@ export class Designer implements OnInit, OnDestroy {
     await new Promise(requestAnimationFrame);
     this.fit();
     editor.fit();
+    if (this.showing()) {
+      this.present(usualOf(editor.scene.all()));
+      if (!this.presenter.steps()) this.closed.emit();
+      return;
+    }
     this.ready = true;
   }
   private unfold({ pieces, format, region }: Board) {
@@ -631,7 +653,8 @@ export class Designer implements OnInit, OnDestroy {
     this.keep();
     this.resized.disconnect();
     this.input.stop();
-    this.desk.stop();
+    this.presenter.stop();
+    this.shrink();
     this.minimap.stop();
     this.editor.stop();
   }
@@ -641,7 +664,7 @@ export class Designer implements OnInit, OnDestroy {
     const ratio = Math.min(devicePixelRatio, 2);
     this.editor.renderer.resize(clientWidth, clientHeight, ratio);
     // The board fills the window while it is presented.
-    if (this.desk?.steps()) this.desk.look();
+    this.presenter?.look(false);
   }
   /** The grid is a background that follows the view. */
   private follow() {
@@ -1051,6 +1074,13 @@ export class Designer implements OnInit, OnDestroy {
   /** Keeps the keys working on the board after a click beside it. */
   back(event: MouseEvent) {
     const target = event.target as Element;
+    if (this.presenter.steps()) {
+      // The click that began it does not go on as well.
+      if (!event.detail || target.closest("button, .board-context")) return;
+      if (this.menu()) return this.menu.set(null);
+      this.focus();
+      return this.presenter.step(event.clientX < innerWidth / 3 ? -1 : 1);
+    }
     const busy = this.menu() || this.editor.writing;
     if (event.detail && !busy && !target.closest("input, select, form"))
       this.focus();
@@ -1146,11 +1176,103 @@ export class Designer implements OnInit, OnDestroy {
   get mindSession() {
     return this.editor.mind;
   }
-  present() {
+
+  // Presenting
+  /** Opens only to present, and closes afterwards. */
+  showing = input(false);
+  presenter!: Presenter;
+  presentMode = signal<Showing>("objects");
+  /** What is in a frame appears one by one. */
+  building = signal(false);
+  private filled = false;
+  openPresent() {
+    const { one, count } = this.ui();
+    const usual = usualOf(this.editor.scene.all());
+    if (count > 1) this.presentMode.set("selection");
+    else if (one?.type === "frame" || usual === "frames")
+      this.presentMode.set("frames");
+    else this.presentMode.set("objects");
+    this.open("present");
+  }
+  slides = computed(() => {
+    this.revision();
+    return slidesOf(this.editor.scene.all()).map((x) => ({
+      ...{ id: x.id, name: this.nameOf(x), skip: !!x.skip },
+    }));
+  });
+  orderSlides(ids: number[]) {
+    this.editor.orderSlides(ids);
+  }
+  skipSlide({ id, skip }: { id: number; skip: boolean }) {
+    this.editor.skipSlide(id, skip);
+  }
+  present(mode: Showing = this.presentMode()) {
+    const { scene, mind, pieces } = this.editor;
+    const all = scene.all();
+    const [one] = pieces;
+    const frame = one?.type === "frame" ? one : undefined;
+    const bounds = (x: Piece[]) => scene.whole(x);
+    const map =
+      mind.piece ??
+      all.find((x): x is Of<"mind"> => mode === "map" && x.type === "mind");
+    const from = pieces.length === 1 ? frame?.id : undefined;
+    const steps = {
+      frames: () => frameSteps(all, { build: this.building(), from }),
+      objects: () => objectSteps(all, bounds),
+      selection: () => objectSteps(all, bounds, pieces),
+      frame: () =>
+        frame ? objectSteps(all, bounds, [frame, ...inside(all, frame)]) : [],
+      map: () => {
+        if (!map) return [];
+        const steps = mapSteps(map, new Set([map.id]));
+        return [...steps, steps[0]];
+      },
+    }[mode]();
+    const at = steps.findIndex((x) => mode === "frames" && x.about === from);
     this.menu.set(null);
     this.panel.set(false);
-    this.desk.present();
+    this.message.set("");
+    if (!this.presenter.start(steps, Math.max(0, at)))
+      return this.message.set($localize`There is nothing to present yet.`);
     this.focus();
+    // Without the right to do so, it fills the window.
+    this.host.nativeElement.requestFullscreen?.().then(
+      () => {
+        this.filled = true;
+        if (!this.presenter.steps()) this.shrink();
+      },
+      () => {},
+    );
+  }
+  private shrink() {
+    this.filled = false;
+    if (document.fullscreenElement === this.host.nativeElement)
+      void document.exitFullscreen();
+  }
+  /** Escape is taken by the browser while the screen is filled. */
+  screenChanged() {
+    if (this.filled && !document.fullscreenElement) this.presenter.finish();
+  }
+  private presented() {
+    this.shrink();
+    this.menu.set(null);
+    if (this.showing()) return this.closed.emit();
+    this.focus();
+  }
+  shownStep = computed(() => {
+    const steps = this.presenter.steps();
+    return steps?.all[steps.at];
+  });
+  stepName({ about, topic, count }: Step) {
+    if (about === undefined) return $localize`Everything`;
+    if (count) return $localize`${count}:count: objects`;
+    const piece = this.editor.scene.get(about);
+    if (!piece) return "";
+    const found =
+      piece.type === "mind" && piece.topics.find((x) => x.id === topic);
+    return found
+      ? found.text.replace(/\s+/g, " ").slice(0, 60)
+      : this.nameOf(piece);
   }
 
   // Cards and links
@@ -1414,7 +1536,7 @@ export class Designer implements OnInit, OnDestroy {
     if (this.fileOf(piece.asset)) this.reading.set(piece);
   }
   /** The document that fills the screen. */
-  showing = signal<{ pdf: PDFDocumentProxy } | undefined>(undefined);
+  playing = signal<{ pdf: PDFDocumentProxy } | undefined>(undefined);
   shownPage = signal(1);
   async showPaper({ asset, page }: Of<"pdf">) {
     this.menu.set(null);
@@ -1422,14 +1544,14 @@ export class Designer implements OnInit, OnDestroy {
     try {
       const pdf = await this.papers.open(asset);
       this.shownPage.set(page);
-      this.showing.set({ pdf });
+      this.playing.set({ pdf });
     } catch {
       this.message.set($localize`This page could not be shown.`);
     }
   }
   closePaper() {
     this.reading.set(undefined);
-    this.showing.set(undefined);
+    this.playing.set(undefined);
     this.papers.held = undefined;
     this.focus();
   }
@@ -1782,7 +1904,7 @@ export class Designer implements OnInit, OnDestroy {
     const { editor } = this;
     const mod = event.metaKey || event.ctrlKey;
     const key = event.key.toLowerCase();
-    if (this.desk.steps()) return this.presentKey(event, key);
+    if (this.presenter.steps()) return this.presentKey(event, key);
     const board = event.target === this.top().nativeElement;
     // Letters that come before the field is there belong to it as well.
     const { session } = editor;
@@ -1835,12 +1957,15 @@ export class Designer implements OnInit, OnDestroy {
     }[key];
     // Buttons answer these keys by themselves.
     const button = (event.target as Element).matches("button");
-    if (key === "escape") this.desk.finish();
+    const { presenter } = this;
+    if (key === "escape" && this.menu()) this.menu.set(null);
+    else if (key === "escape") presenter.finish();
+    else if (key === "home") presenter.go(0);
+    else if (key === "end") presenter.go(presenter.steps()!.all.length - 1);
     else if (by && !(button && (key === " " || key === "enter")))
-      this.desk.step(by);
+      presenter.step(by);
     else return;
     event.preventDefault();
-    if (!this.desk.steps()) this.focus();
   }
   private withMod({ shiftKey }: KeyboardEvent, key: string) {
     const { editor } = this;
@@ -1918,7 +2043,8 @@ export class Designer implements OnInit, OnDestroy {
     const active = document.activeElement;
     return (
       !!this.reading() ||
-      !!this.showing() ||
+      !!this.playing() ||
+      !!this.presenter.steps() ||
       !event.clipboardData ||
       this.typing(active) ||
       !this.host.nativeElement.contains(active)

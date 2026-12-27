@@ -3,6 +3,7 @@
   <lit-designer
     [project]="project()"
     [asset]="item"
+    [showing]="drawing() === 'show'"
     (saved)="drawing.set(false)"
     (closed)="drawing.set(false)"
   />
@@ -89,6 +90,9 @@
           @if (item.data["Origin"] === "Illustration Designer") {
             <button type="button" (click)="drawing.set(true)" i18n>
               Edit drawing
+            </button>
+            <button type="button" (click)="drawing.set('show')" i18n>
+              Present
             </button>
           }
           <button

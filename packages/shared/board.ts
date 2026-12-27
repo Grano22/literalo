@@ -234,6 +234,10 @@ const piece = z.discriminatedUnion("type", [
     text: words.optional(),
     /** Drawn around a cluster, so the next clustering replaces it. */
     cluster: z.literal(true).optional(),
+    /** Its place in a presentation. Without it the place on the board counts. */
+    slide: z.number().int().min(0).max(1e6).optional(),
+    /** Presentations leave it out. */
+    skip: z.literal(true).optional(),
   }),
   z.strictObject({
     ...base,

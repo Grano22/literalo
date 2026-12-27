@@ -62,3 +62,4 @@
 | [056 Decision records, documents and filters](056-documents-and-filters.md) | Implemented |
 | [057 PDF reader](057-pdf-reader.md) | Implemented |
 | [058 Documents on the board](058-documents-on-the-board.md) | Implemented |
+| [059 Present boards](059-present-boards.md) | Implemented |
