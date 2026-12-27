@@ -2,6 +2,21 @@
 
 Each version has its own section, and its release shows the same text. The versions follow [Semantic Versioning](https://semver.org). The numbers in brackets are the [specifications](specs/README.md).
 
+## [0.2.0] - 2026-12-27
+
+Update all installations that sync with each other. Version 0.1.0 does not know the new ticket statuses.
+
+### Added
+
+- Literalo for Windows, on x64 and ARM (063)
+- Tickets can be abandoned or canceled. They leave the board, stay in the list, and do not count in the progress of a feature (065)
+- Every file of a release is signed with GPG. The README says how to check it (067)
+
+### Changed
+
+- Every page fits phones and tablets, also on their side. The header takes one line instead of three, and the board has more room and reachable tools (066)
+- The skills for agents know the new statuses. Run `literalo skills install` again
+
 ## [0.1.0] - 2026-12-27
 
 The first release.
