@@ -104,6 +104,16 @@ const icons = {
   size: "M4 18 9 6l5 12 M6 14h6 M15 18l3-7 3 7 M16 16h4",
   fit: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5",
   help: "M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2 M12 18v.01",
+  sidebar: "M3 5h18v14H3z M9 5v14 M5.500 9h1 M5.500 12h1",
+  search:
+    "M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0z M15.500 15.500 21 21",
+  present: "M3 5h18v12H3z M10 8.500v5l4.500-2.500z M8 21l4-4 4 4",
+  print: "M7 9V3h10v6 M7 17H4V9h16v8h-3 M7 14h10v7H7z",
+  download: "M12 4v11 M7 10.500l5 5 5-5 M4 20h16",
+  bookmark: "M6 3h12v18l-6-5-6 5z",
+  extract: "M3 9h10v11H3z M7 9V6h10v11h-4 M11 6V3h10v11h-4",
+  read: "M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2z M12 6v14",
+  document: "M6 3h8l5 5v13H6z M14 3v5h5 M9 13h7 M9 17h5",
   settings: "M4 7h10 M18 7h2 M16 5v4 M4 17h2 M10 17h10 M8 15v4",
 };
 export type IconName = keyof typeof icons;

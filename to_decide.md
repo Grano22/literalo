@@ -79,4 +79,5 @@
 - Criteria and tasks that were deleted on one side are not deleted on the other, and not mentioned.
 - A decision record is an asset with the `Diagram type` "Decision record", although it is no diagram. Agents and filters rely on the value.
 - A text file counts as Markdown by the ending `.md` of its name. Its HTML is shown as text, and pictures and relative links in it lead nowhere.
-- PDF.js runs without its tables for East Asian encodings, its fonts and its decoders for JPEG 2000. PDF files that need them and do not bring them along can miss letters or pictures.
+- `public/library/pdf` holds the tables, fonts and decoders of PDF.js. They must have the version of `pdfjs-dist`, and add about 3 MB to the binary.
+- The browser keeps the page that was read last for a limited number of PDF files in `literalo-pdf`. Everybody who uses the same browser shares it.

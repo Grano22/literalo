@@ -1,0 +1,418 @@
+<div #viewer class="viewer pdf-viewer" [class.with-panel]="panel()">
+  @if (pdf(); as doc) {
+    <div
+      class="viewer-bar pdf-tools"
+      role="toolbar"
+      aria-label="PDF"
+      i18n-aria-label
+    >
+      <button
+        type="button"
+        class="icon-button"
+        title="Panel"
+        i18n-title
+        aria-label="Panel"
+        i18n-aria-label
+        [attr.aria-expanded]="!!panel()"
+        (click)="panel.set(panel() ? null : 'pages')"
+      >
+        <lit-icon name="sidebar" />
+      </button>
+      <button
+        type="button"
+        class="icon-button"
+        [disabled]="page() === 1"
+        (click)="step(-1)"
+        title="Previous page"
+        i18n-title
+        aria-label="Previous page"
+        i18n-aria-label
+      >
+        ‹
+      </button>
+      <label
+        ><span class="sr-only" i18n>Page</span>
+        <input
+          #number
+          class="form-input"
+          maxlength="20"
+          autocomplete="off"
+          [value]="labelOf(page())"
+          (change)="typed(number)"
+        />
+      </label>
+      <span>
+        @if (labelOf(page()) === "" + page()) {
+          <ng-container i18n>of {{ count() }}</ng-container>
+        } @else {
+          <ng-container i18n>{{ page() }} of {{ count() }}</ng-container>
+        }
+      </span>
+      <button
+        type="button"
+        class="icon-button"
+        [disabled]="page() === count()"
+        (click)="step(1)"
+        title="Next page"
+        i18n-title
+        aria-label="Next page"
+        i18n-aria-label
+      >
+        ›
+      </button>
+      @if (trail().length) {
+        <button type="button" (click)="back()" i18n>Go back</button>
+      }
+      <button
+        type="button"
+        class="icon-button"
+        (click)="zoom(-1)"
+        [disabled]="scale() <= steps[0]"
+        title="Zoom out"
+        i18n-title
+        aria-label="Zoom out"
+        i18n-aria-label
+      >
+        −
+      </button>
+      <select
+        #sizes
+        class="form-select"
+        aria-label="Zoom"
+        i18n-aria-label
+        (change)="sized(sizes.value)"
+      >
+        <option value="wide" [selected]="fit() === 'wide'">
+          {{ fitName("wide") }}
+        </option>
+        <option value="whole" [selected]="fit() === 'whole'">
+          {{ fitName("whole") }}
+        </option>
+        @if (!fit() && !steps.includes(scale())) {
+          <option value="" selected>{{ percent(scale()) }}</option>
+        }
+        @for (x of steps; track x) {
+          <option [value]="x" [selected]="!fit() && x === scale()">
+            {{ percent(x) }}
+          </option>
+        }
+      </select>
+      <button
+        type="button"
+        class="icon-button"
+        (click)="zoom(1)"
+        [disabled]="scale() >= steps[steps.length - 1]"
+        title="Zoom in"
+        i18n-title
+        aria-label="Zoom in"
+        i18n-aria-label
+      >
+        +
+      </button>
+      <select
+        #ways
+        class="form-select"
+        aria-label="Pages beside each other"
+        i18n-aria-label
+        (change)="arrange($any(ways.value))"
+      >
+        <option value="one" [selected]="layout() === 'one'" i18n>
+          One page
+        </option>
+        <option value="two" [selected]="layout() === 'two'" i18n>
+          Two pages
+        </option>
+        <option value="cover" [selected]="layout() === 'cover'" i18n>
+          Two pages after the cover
+        </option>
+      </select>
+      <button
+        type="button"
+        class="icon-button"
+        title="Turn the pages"
+        i18n-title
+        aria-label="Turn the pages"
+        i18n-aria-label
+        (click)="rotate($event.shiftKey ? -90 : 90)"
+      >
+        <lit-icon name="redo" />
+      </button>
+      <button
+        type="button"
+        class="icon-button"
+        title="Move by hand"
+        i18n-title
+        aria-label="Move by hand"
+        i18n-aria-label
+        [attr.aria-pressed]="hand()"
+        (click)="hand.set(!hand())"
+      >
+        <lit-icon name="hand" />
+      </button>
+      <span class="viewer-gap"></span>
+      <button
+        type="button"
+        class="icon-button"
+        title="Search"
+        i18n-title
+        aria-label="Search"
+        i18n-aria-label
+        [attr.aria-expanded]="searching()"
+        (click)="search(!searching())"
+      >
+        <lit-icon name="search" />
+      </button>
+      <button
+        type="button"
+        class="icon-button"
+        title="Present"
+        i18n-title
+        aria-label="Present"
+        i18n-aria-label
+        (click)="presenting.set(true)"
+      >
+        <lit-icon name="present" />
+      </button>
+      <button
+        type="button"
+        class="icon-button"
+        title="Print"
+        i18n-title
+        aria-label="Print"
+        i18n-aria-label
+        [disabled]="!!printing()"
+        (click)="print()"
+      >
+        <lit-icon name="print" />
+      </button>
+      <a
+        class="icon-button"
+        title="Download the PDF"
+        i18n-title
+        aria-label="Download the PDF"
+        i18n-aria-label
+        [href]="address()"
+        [download]="name()"
+      >
+        <lit-icon name="download" />
+      </a>
+      <button
+        type="button"
+        class="icon-button"
+        title="Full screen"
+        i18n-title
+        aria-label="Full screen"
+        i18n-aria-label
+        [attr.aria-pressed]="full()"
+        (click)="fill()"
+      >
+        <lit-icon name="fit" />
+      </button>
+    </div>
+    @if (searching()) {
+      <form
+        class="viewer-bar pdf-search"
+        role="search"
+        (submit)="$event.preventDefault(); next(1)"
+      >
+        <input
+          #query
+          type="search"
+          class="form-input"
+          maxlength="200"
+          autocomplete="off"
+          aria-label="Search in the document"
+          i18n-aria-label
+          placeholder="Search…"
+          i18n-placeholder
+          [value]="wanted().text"
+          (input)="look({ text: query.value })"
+          (keydown.shift.enter)="$event.preventDefault(); next(-1)"
+        />
+        <button
+          type="button"
+          class="icon-button"
+          title="Previous result"
+          i18n-title
+          aria-label="Previous result"
+          i18n-aria-label
+          [disabled]="!total()"
+          (click)="next(-1)"
+        >
+          ↑
+        </button>
+        <button
+          class="icon-button"
+          title="Next result"
+          i18n-title
+          aria-label="Next result"
+          i18n-aria-label
+          [disabled]="!total()"
+        >
+          ↓
+        </button>
+        <span role="status">{{ sayResults() }}</span>
+        <span class="viewer-gap"></span>
+        <label class="viewer-check">
+          <input
+            type="checkbox"
+            class="form-checkbox"
+            [checked]="wanted().case"
+            (change)="look({ case: $any($event.target).checked })"
+          />
+          <ng-container i18n>Same case</ng-container>
+        </label>
+        <label class="viewer-check">
+          <input
+            type="checkbox"
+            class="form-checkbox"
+            [checked]="wanted().words"
+            (change)="look({ words: $any($event.target).checked })"
+          />
+          <ng-container i18n>Whole words</ng-container>
+        </label>
+        <label class="viewer-check">
+          <input
+            type="checkbox"
+            class="form-checkbox"
+            [checked]="wanted().accents"
+            (change)="look({ accents: $any($event.target).checked })"
+          />
+          <ng-container i18n>Same accents</ng-container>
+        </label>
+      </form>
+    }
+    @if (printing(); as n) {
+      <div class="viewer-bar">
+        <span role="status" i18n
+          >Preparing page {{ n }} of {{ count() }} to print…</span
+        >
+        <button type="button" (click)="printing.set(0)" i18n>Stop</button>
+      </div>
+    }
+    @if (failed()) {
+      <p class="pdf-failed" role="alert">{{ failed() }}</p>
+    }
+  }
+  <div class="viewer-body" [hidden]="!!problem() || !!locked()">
+    @if (panel() && pdf(); as doc) {
+      <aside class="pdf-panel" aria-label="Document" i18n-aria-label>
+        <div class="viewer-chips" role="tablist">
+          @for (x of tabs(); track x.id) {
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="panel() === x.id"
+              [attr.aria-pressed]="panel() === x.id"
+              (click)="panel.set(x.id)"
+            >
+              {{ x.name }}
+            </button>
+          }
+        </div>
+        <div class="pdf-panel-body" role="tabpanel">
+          @switch (panel()) {
+            @case ("pages") {
+              <lit-pdf-thumbs
+                [pdf]="doc"
+                [page]="page()"
+                [turn]="turn()"
+                [labels]="labels()"
+                (pick)="jump({ page: $event })"
+              />
+            }
+            @case ("contents") {
+              <lit-pdf-contents
+                [entries]="contents()"
+                (pick)="follow($event)"
+              />
+            }
+            @case ("layers") {
+              @for (x of layers(); track x.id) {
+                <label class="viewer-check">
+                  <input
+                    type="checkbox"
+                    class="form-checkbox"
+                    [checked]="x.visible"
+                    (change)="setLayer(x.id, $any($event.target).checked)"
+                  />
+                  {{ x.name }}
+                </label>
+              }
+            }
+            @case ("files") {
+              <ul class="pdf-files">
+                @for (x of files(); track x.id) {
+                  <li>
+                    <button type="button" (click)="take(x)">
+                      <lit-icon name="download" />
+                      {{ x.name }}
+                    </button>
+                    @if (x.about) {
+                      <small>{{ x.about }}</small>
+                    }
+                  </li>
+                }
+              </ul>
+              <p class="hint" i18n>
+                Files from others can do harm. Open only what you expect.
+              </p>
+            }
+            @case ("facts") {
+              <dl class="viewer-facts pdf-facts">
+                @for (x of facts(); track x.name) {
+                  <dt>{{ x.name }}</dt>
+                  <dd>{{ x.value }}</dd>
+                }
+              </dl>
+            }
+          }
+        </div>
+      </aside>
+    }
+    <div
+      #place
+      class="pdf-pages"
+      tabindex="0"
+      role="document"
+      [class.by-hand]="hand()"
+      [attr.aria-label]="name()"
+      [attr.aria-busy]="!pdf() && !problem()"
+      (scroll)="scrolled()"
+      (pointerdown)="pressed($event)"
+      (pointermove)="moved($event)"
+      (pointerup)="released($event)"
+      (pointercancel)="released($event)"
+    ></div>
+  </div>
+  @if (locked(); as reason) {
+    <form class="pdf-lock" (submit)="unlock($event, secret)">
+      <label>
+        <span i18n>This PDF is locked. Enter its password.</span>
+        <input
+          #secret
+          class="form-input"
+          type="password"
+          autocomplete="off"
+          aria-describedby="pdf-lock-problem"
+        />
+      </label>
+      <p id="pdf-lock-problem" role="alert">
+        @if (reason === "wrong") {
+          <ng-container i18n>This password does not open it.</ng-container>
+        }
+      </p>
+      <button class="primary" i18n>Open</button>
+    </form>
+  }
+  <p role="alert" class="pdf-problem">{{ problem() }}</p>
+</div>
+@if (presenting() && pdf(); as doc) {
+  <lit-pdf-slides
+    [pdf]="doc"
+    [turn]="turn()"
+    [page]="page()"
+    (pageChange)="reached = $event"
+    (closed)="presented()"
+  />
+}

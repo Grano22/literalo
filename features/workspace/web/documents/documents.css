@@ -20,13 +20,167 @@
   text-decoration: underline;
 }
 .pdf-tools .form-input {
-  width: 4.5em;
+  width: 4em;
+  min-height: 0;
   padding: 5px;
   text-align: center;
 }
-.pdf-tools output {
-  min-width: 4em;
-  text-align: center;
+.pdf-tools .form-select {
+  width: auto;
+  min-height: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  padding-block: 5px;
+}
+.pdf-viewer .icon-button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px;
+}
+.pdf-search .form-input {
+  flex: 0 1 280px;
+  min-width: 0;
+  min-height: 0;
+  padding: 5px 10px;
+}
+.pdf-search .viewer-check {
+  margin: 0;
+  font-size: 13px;
+}
+.pdf-failed {
+  margin: 8px 14px;
+}
+.pdf-problem:empty {
+  display: none;
+}
+.pdf-lock {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 24px;
+}
+.pdf-lock label {
+  display: grid;
+  gap: 8px;
+}
+.pdf-lock p {
+  margin: 0;
+}
+.pdf-panel {
+  display: flex;
+  flex-direction: column;
+  width: 230px;
+  min-height: 0;
+  border-right: 1px solid #d5e0db;
+}
+.pdf-panel .viewer-chips {
+  border-bottom: 1px solid #d5e0db;
+  padding: 8px;
+}
+.pdf-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font-size: 13px;
+  padding: 8px;
+}
+.pdf-thumbs {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pdf-thumbs button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  border-color: transparent;
+  background: none;
+}
+.pdf-thumbs button[aria-current] {
+  border-color: #086658;
+  background: #dfefe6;
+}
+.pdf-thumb {
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+}
+.pdf-thumb canvas {
+  max-width: 100%;
+  max-height: 100%;
+  background: white;
+  box-shadow: 0 1px 4px #152d2344;
+}
+.pdf-contents ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pdf-contents ul ul {
+  padding-left: 14px;
+}
+.pdf-contents li {
+  position: relative;
+  padding-left: 22px;
+}
+.pdf-contents button {
+  border: 0;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+}
+.pdf-contents :is(.pdf-entry, a) {
+  display: block;
+  width: 100%;
+  padding: 5px 6px;
+  overflow-wrap: anywhere;
+}
+.pdf-contents .pdf-entry:hover {
+  background: #edf4f0;
+}
+.pdf-contents .strong {
+  font-weight: 700;
+}
+.pdf-contents .pdf-fold {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 3px;
+}
+.pdf-files {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pdf-files button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.pdf-facts {
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+.pdf-facts dt {
+  color: #506460;
+}
+.pdf-facts dd {
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 .pdf-pages {
   position: relative;
@@ -35,10 +189,32 @@
   overflow: auto;
   background: #e8edea;
   padding: 12px;
+  touch-action: pan-x pan-y;
+  /* PDF.js places the words with these. */
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+.pdf-pages.by-hand {
+  cursor: grab;
+}
+.pdf-pages.by-hand :is(.pdf-text, .pdf-text *) {
+  cursor: inherit;
+  user-select: none;
+}
+.pdf-row {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+  width: max-content;
+  min-width: 100%;
+  margin-bottom: 12px;
 }
 .pdf-page {
   position: relative;
-  margin: 0 auto 12px;
+  isolation: isolate;
+  flex: none;
+  overflow: hidden;
   background: white;
   box-shadow: 0 1px 5px #152d2333;
 }
@@ -47,11 +223,24 @@
   width: 100%;
   height: 100%;
 }
+.pdf-page .pdf-detail {
+  position: absolute;
+}
+.pdf-link {
+  position: absolute;
+  z-index: 1;
+}
+.pdf-link:hover {
+  background: #0f968b26;
+}
 /* Words lie invisibly above the picture of the page, where they are drawn. */
 .pdf-text {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   overflow: clip;
+  /* Marks color the paper, and leave the letters dark. */
+  mix-blend-mode: multiply;
   color-scheme: only light;
   line-height: 1;
   text-align: initial;
@@ -80,6 +269,37 @@
 }
 .pdf-text .markedContent {
   display: contents;
+}
+.pdf-text[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.pdf-text[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.pdf-text[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+/* Without it a selection jumps to the end when the pointer is between words. */
+.pdf-text .pdf-end {
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+.selecting .pdf-text .pdf-end {
+  top: 0;
+  /* Otherwise a selection cannot pass it once it lies between two words. */
+  user-select: text;
+}
+.selecting .pdf-text :is(span, br) {
+  z-index: 1;
+}
+::highlight(pdf-found) {
+  background: #ffe27a;
+}
+::highlight(pdf-now) {
+  background: #ffab5c;
 }
 .pdf-text ::selection {
   background: #0f968b55;
@@ -151,7 +371,73 @@
 lit-pdf .viewer:has(.pdf-pages) {
   height: min(82vh, 1000px);
 }
-lit-pdf .viewer:has(.pdf-pages[hidden]) {
+lit-pdf .viewer:has(.viewer-body[hidden]) {
   height: auto;
   padding: 0 14px;
+}
+.viewer.pdf-viewer:fullscreen {
+  height: 100%;
+}
+.pdf-present {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  background: #10201b;
+}
+.pdf-slides {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+}
+.pdf-slides canvas {
+  display: block;
+}
+.pdf-slides-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 14px;
+  background: white;
+  opacity: 0;
+  padding: 8px 12px;
+  transform: translateX(-50%);
+}
+.pdf-present:is(:hover, :focus-within) .pdf-slides-bar {
+  opacity: 0.94;
+}
+.pdf-print {
+  display: none;
+}
+@media print {
+  body:has(> .pdf-print) > :not(.pdf-print) {
+    display: none;
+  }
+  .pdf-print {
+    display: block;
+  }
+  .pdf-print img {
+    display: block;
+    margin: 0;
+    max-width: none;
+    max-height: none;
+    break-after: page;
+  }
+  .pdf-print img:last-child {
+    break-after: auto;
+  }
+}
+@media (max-width: 700px) {
+  .pdf-panel {
+    width: auto;
+    min-height: 220px;
+    max-height: 45%;
+    border-right: 0;
+    border-bottom: 1px solid #d5e0db;
+  }
 }

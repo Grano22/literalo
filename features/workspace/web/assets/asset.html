@@ -33,7 +33,11 @@
           }
         } @else if (item.file?.type === "application/pdf") {
           @defer {
-            <lit-pdf [name]="item.file!.name" [address]="fileAddress(item)" />
+            <lit-pdf
+              [name]="item.file!.name"
+              [address]="fileAddress(item)"
+              [remember]="item.id"
+            />
           } @error {
             <p role="alert" i18n>
               The PDF view could not be loaded. Reload the page to try again.

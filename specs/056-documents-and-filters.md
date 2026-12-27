@@ -10,7 +10,7 @@ Status — Implemented
 
 People and agents who want to know why a product is built the way it is, next to the diagrams that show how. They read documents without downloading them first.
 
-Out of scope: writing decision records in Literalo, comments in documents, forms and scripts in PDF files, search in a PDF.
+Out of scope: writing decision records in Literalo, comments in documents, forms and scripts in PDF files. Search in a PDF followed in [057](057-pdf-reader.md).
 
 ## Acceptance criteria
 
@@ -35,7 +35,7 @@ Out of scope: writing decision records in Literalo, comments in documents, forms
 - `node tests/documents.mjs`: adding decision records in four forms, one above 2 MiB, chips in both places, reading Markdown and its source, a PDF of 40 pages with a script that must not run, page numbers, zoom, words where the page shows them, a locked and a broken file, a narrow screen, and no request to other places.
 - `node smoke.mjs`: diagrams work as before.
 
-Gaps: a PDF has no search and no thumbnails, and the cards do not show its first page.
+Gaps: the cards do not show its first page.
 
 ## Learned
 

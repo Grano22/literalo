@@ -4,6 +4,7 @@ import { withoutEval } from "./basis.mjs";
 import {
   copyFileSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -146,6 +147,38 @@ copyFileSync(
   target + "decoders/basis.wasm",
 );
 notice("three");
+
+// What PDF.js needs for East Asian text, for fonts that are missing in a file, and
+// for some kinds of pictures.
+const pdf = "node_modules/pdfjs-dist/";
+for (const [folder, to, wanted] of [
+  ["cmaps", "cmaps", /\.bcmap$/],
+  ["standard_fonts", "fonts", /\.(ttf|pfb)$/],
+  ["wasm", "wasm", /^(openjpeg|jbig2|qcms_bg)\.wasm$/],
+  ["iccs", "wasm", /\.icc$/],
+]) {
+  mkdirSync(target + "pdf/" + to, { recursive: true });
+  const files = readdirSync(pdf + folder);
+  if (!files.some((x) => wanted.test(x)))
+    throw Error("PDF.js has no files in " + folder);
+  for (const file of files) {
+    if (wanted.test(file))
+      copyFileSync(
+        pdf + folder + "/" + file,
+        target + "pdf/" + to + "/" + file,
+      );
+    if (/^LICENSE(?!.*QUICKJS)/.test(file))
+      notices.push(
+        "PDF.js " +
+          folder +
+          " " +
+          file +
+          "\n\n" +
+          readFileSync(pdf + folder + "/" + file, "utf8").trim(),
+      );
+  }
+}
+notice("pdfjs-dist");
 // TypeScript has the same license and brings its text.
 const apache = readFileSync("node_modules/typescript/LICENSE.txt", "utf8");
 for (const [name, address] of [
