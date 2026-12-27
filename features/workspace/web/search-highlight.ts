@@ -4,15 +4,9 @@ type Part = { text: string; color: number };
 
 @Component({
   selector: "lit-search-highlight",
-  template: `
-    @for (part of parts(); track $index) {
-      @if (part.color < 0) {
-        {{ part.text }}
-      } @else {
-        <mark [class]="'search-hit-' + part.color">{{ part.text }}</mark>
-      }
-    }
-  `,
+  // In one line, because spaces between the parts would show in the text.
+  template:
+    "@for (part of parts(); track $index) {@if (part.color < 0) {<span>{{ part.text }}</span>} @else {<mark [class]=\"'search-hit-' + part.color\">{{ part.text }}</mark>}}",
 })
 export class SearchHighlight {
   text = input.required<string>();

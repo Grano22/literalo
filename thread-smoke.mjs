@@ -24,6 +24,15 @@ export async function checkThreads(p, shot) {
   await shot("thread-types");
   await save();
   const market = entry("Who else does this?");
+  // A match in the middle of a word adds no spaces.
+  const search = p.getByPlaceholder("Search…");
+  await search.fill("ls");
+  await market.locator("mark").first().waitFor();
+  assert.equal(
+    await market.getByRole("heading").first().innerText(),
+    "Who else does this?",
+  );
+  await search.fill("");
   await market.getByText("Market analysis").waitFor();
 
   await filter.getByRole("button", { name: "Market analysis 1" }).click();
