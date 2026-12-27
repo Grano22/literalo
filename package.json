@@ -8,6 +8,7 @@
     "start": "npm run build && bun server.ts",
     "compile": "npm run build && bun build server.ts --compile --asset=dist/browser --no-compile-autoload-dotenv --no-compile-autoload-bunfig --outfile=bin/literalo",
     "prepare": "git config core.hooksPath .githooks || true",
+    "screenshots": "npm run build && node scripts/screenshots.mjs",
     "changelog": "node scripts/changelog.mjs add",
     "check": "tsc --noEmit && node tests/architecture.mjs && node tests/i18n.mjs && bun test ./tests/speed.test.mjs",
     "i18n:extract": "ng extract-i18n",
