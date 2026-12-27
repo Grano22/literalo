@@ -64,3 +64,4 @@
 | [058 Documents on the board](058-documents-on-the-board.md) | Implemented |
 | [059 Present boards](059-present-boards.md) | Implemented |
 | [060 Locked documents](060-locked-documents.md) | Implemented |
+| [061 License](061-license.md) | Implemented |

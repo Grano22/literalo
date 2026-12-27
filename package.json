@@ -1,6 +1,7 @@
 {
   "name": "literalo",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "build": "bun scripts/library.mjs && ng build && bun scripts/integrity.mjs",
