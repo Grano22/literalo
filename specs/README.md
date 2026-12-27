@@ -56,3 +56,4 @@
 | [050 3D models](050-3d-models.md) | Implemented |
 | [051 Photo viewer](051-photo-viewer.md) | Implemented |
 | [052 Skills for agents](052-agent-skills.md) | Implemented |
+| [053 Discussion Markdown](053-discussion-markdown.md) | Implemented |

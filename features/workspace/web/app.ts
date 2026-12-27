@@ -1,3 +1,5 @@
+import { Markdown, MarkdownPreview } from "./markdown";
+import { Comments } from "./comments";
 import { Settings } from "./settings";
 import { Accounts, AgentApproval, SelfRegistration } from "../../mcp/web";
 import { Workspace, client } from "./workspace";
@@ -73,6 +75,9 @@ import {
 @Component({
   selector: "lit-app",
   imports: [
+    Markdown,
+    MarkdownPreview,
+    Comments,
     Settings,
     EmailSettings,
     EmailOutbox,
@@ -214,8 +219,7 @@ export class App {
     this.go(3, id);
   }
   openDiscussion(id: string) {
-    this.go(4);
-    this.searches[0] = id;
+    this.go(4, id);
   }
   newTicket(feature: string) {
     this.edit(undefined, this.selected, undefined, "Ticket");

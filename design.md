@@ -178,6 +178,8 @@ A track of all stages with the next step as a button, the texts of the ticket, i
 
 Accessible from the top menu. Looks like a forum, where LLM or user can create **threads**, then comment them and upload even materials and create from it ticket. A thread is a general one, a feature proposal, an issue, a migration consideration, a market analysis or technology research. Each type has its own icon and color.
 
+Open a thread to read it and reply inline. Thread bodies and replies support Markdown with a preview while composing.
+
 ### Accounts
 
 The local administrator owns the original workspace. Registered members have private workspaces. Support email verification, password recovery, passkeys, Google sign-in and configured OpenID Connect SSO. See [account spec](specs/007-accounts.md).

@@ -261,6 +261,16 @@
           (openFeature)="openFeature($event)"
           (openDiscussion)="openDiscussion($event)"
         />
+      } @else if (open?.kind === "Discussion") {
+        <section class="discussion-feed">
+          <button type="button" class="soft" (click)="go(4)" i18n>
+            Back to discussions
+          </button>
+          <ng-container
+            [ngTemplateOutlet]="card"
+            [ngTemplateOutletContext]="{ $implicit: open }"
+          />
+        </section>
       } @else if (open?.kind === "Asset") {
         <lit-asset
           [asset]="open"
@@ -384,10 +394,20 @@
         <button class="edit" (click)="edit(x)" i18n>Edit</button>
       }
       @if (page === 4) {
-        <lit-thread-type
-          [value]="x.data['Thread type']"
-          [terms]="searchTerms"
-        />
+        <div class="discussion-byline">
+          <span class="comment-face" aria-hidden="true">{{
+            (x.createdBy?.name ?? "?").slice(0, 1)
+          }}</span>
+          <div>
+            @if (x.createdBy) {
+              <b>{{ x.createdBy.name }}</b>
+            }
+            <lit-thread-type
+              [value]="x.data['Thread type']"
+              [terms]="searchTerms"
+            />
+          </div>
+        </div>
       }
       @if (page === 0) {
         <h2>
@@ -401,6 +421,12 @@
       } @else if (page === 3) {
         <h2>
           <button type="button" class="link" (click)="openTicket(x.id)">
+            <lit-search-highlight [text]="x.title" [terms]="searchTerms" />
+          </button>
+        </h2>
+      } @else if (page === 4 && opened !== x.id) {
+        <h2>
+          <button class="link" (click)="openDiscussion(x.id)">
             <lit-search-highlight [text]="x.title" [terms]="searchTerms" />
           </button>
         </h2>
@@ -461,7 +487,9 @@
           f !== "Thread type" &&
           (page !== 0 || f === "Description" || f === "Tags")
         ) {
-          @if (page === 3) {
+          @if (page === 4 && f === "Description" && !searchTerms.length) {
+            <lit-markdown [text]="x.data[f]" />
+          } @else if (page === 3) {
             <div class="copy-field">
               <small>{{ label(f) }}</small>
               <p class="copy-text">
@@ -502,7 +530,7 @@
           />
         }
       }
-      @if (x.createdBy) {
+      @if (x.createdBy && page !== 4) {
         <small i18n>Created by {{ x.createdBy.name }}</small>
       }
       @if (x.changedBy && x.changedBy.id !== x.createdBy?.id) {
@@ -524,25 +552,43 @@
       }
       @if (page === 4) {
         <small i18n>Thread · {{ x.id.slice(0, 8) }}</small>
-        @for (c of comments(x.id); track c.id) {
-          <blockquote>
-            <lit-search-highlight [text]="c.title" [terms]="searchTerms" />
-            @if (c.createdBy) {
-              <small i18n>By {{ c.createdBy.name }}</small>
-            }
-            @if (c.file) {
-              <button (click)="store.download(c.file, c.id)">
-                <ng-container i18n>Download {{ c.file.name }}</ng-container>
-                @if (c.storage || c.file.blob) {
-                  <span class="storage-label">{{ fileStorage(c.file) }}</span>
+        @if (opened === x.id) {
+          <lit-comments [parent]="x.id" [discussion]="true" />
+        } @else {
+          @for (c of comments(x.id); track c.id) {
+            <blockquote class="discussion-reply">
+              <span class="comment-face" aria-hidden="true">{{
+                (c.createdBy?.name ?? "?").slice(0, 1)
+              }}</span>
+              <div>
+                @if (c.createdBy) {
+                  <b>{{ c.createdBy.name }}</b>
                 }
-              </button>
-            }
-          </blockquote>
+                @if (searchTerms.length) {
+                  <lit-search-highlight
+                    [text]="c.title"
+                    [terms]="searchTerms"
+                  />
+                } @else {
+                  <lit-markdown [text]="c.title" />
+                }
+                @if (c.file) {
+                  <button (click)="store.download(c.file, c.id)">
+                    <ng-container i18n>Download {{ c.file.name }}</ng-container>
+                    @if (c.storage || c.file.blob) {
+                      <span class="storage-label">{{
+                        fileStorage(c.file)
+                      }}</span>
+                    }
+                  </button>
+                }
+              </div>
+            </blockquote>
+          }
+          <button (click)="edit(undefined, x.id, undefined, 'Comment')" i18n>
+            Reply
+          </button>
         }
-        <button (click)="edit(undefined, x.id, undefined, 'Comment')" i18n>
-          Reply
-        </button>
         <button (click)="edit(undefined, selected, x, 'Ticket')" i18n>
           Create ticket
         </button>
@@ -616,6 +662,9 @@
               }
             </span>
           </label>
+          @if (draft.kind === "Comment") {
+            <lit-markdown-preview class="col-span-full" [text]="draft.title" />
+          }
           @for (f of fields[draft.kind]; track f) {
             @if (f === "Style guide") {
               <lit-style-guide-fields
@@ -643,6 +692,21 @@
                   ></textarea>
                 </label>
               }
+            } @else if (draft.kind === "Discussion" && f === "Description") {
+              <div class="col-span-full">
+                <label
+                  ><ng-container i18n>Thread body (Markdown)</ng-container>
+                  <textarea
+                    class="form-textarea"
+                    name="Description"
+                    rows="6"
+                    maxlength="12000"
+                    [placeholder]="topicHint"
+                    [(ngModel)]="draft.data[f]"
+                  ></textarea>
+                </label>
+                <lit-markdown-preview [text]="draft.data[f] || ''" />
+              </div>
             } @else if (f === "Tags") {
               <lit-tags class="col-span-full" [(value)]="draft.data[f]" />
             } @else if (f === "Owner" && draft.kind === "Project") {

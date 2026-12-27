@@ -1,3 +1,4 @@
+import { Markdown, MarkdownPreview } from "./markdown";
 import { Component, computed, inject, input, signal } from "@angular/core";
 import { formats, maxFileSize } from "../../../packages/shared";
 import { nameHints } from "./labels";
@@ -7,7 +8,49 @@ import { Workspace } from "./workspace";
 /** The comments of a record, with a place to write the next one. */
 @Component({
   selector: "lit-comments",
+  imports: [Markdown, MarkdownPreview],
   template: `
+    <form class="comment-form" (submit)="send($event, text, upload)">
+      <label>
+        @if (discussion()) {
+          <ng-container i18n>Write a reply</ng-container>
+        } @else {
+          <ng-container i18n>Add a comment</ng-container>
+        }
+        <textarea
+          #text
+          class="form-textarea"
+          name="comment"
+          rows="2"
+          required
+          (input)="body.set(text.value)"
+          maxlength="2000"
+          [placeholder]="hint"
+        ></textarea>
+      </label>
+      <lit-markdown-preview [text]="body()" />
+      <div class="comment-tools">
+        <input
+          #upload
+          type="file"
+          aria-label="Attachment, up to 512 KiB"
+          i18n-aria-label
+          [accept]="accept"
+        />
+        <button
+          type="submit"
+          class="primary"
+          [disabled]="busy() || !body().trim()"
+        >
+          @if (discussion()) {
+            <ng-container i18n>Post reply</ng-container>
+          } @else {
+            <ng-container i18n>Comment</ng-container>
+          }
+        </button>
+      </div>
+      <p role="alert">{{ problem() }}</p>
+    </form>
     <ol class="comments">
       @for (comment of comments(); track comment.id) {
         <li>
@@ -18,7 +61,7 @@ import { Workspace } from "./workspace";
             @if (comment.createdBy) {
               <b>{{ comment.createdBy.name }}</b>
             }
-            <p>{{ comment.title }}</p>
+            <lit-markdown [text]="comment.title" />
             @if (comment.file; as file) {
               <button
                 type="button"
@@ -34,38 +77,13 @@ import { Workspace } from "./workspace";
         <li class="hint" i18n>No comments yet.</li>
       }
     </ol>
-    <form class="comment-form" (submit)="send($event, text, upload)">
-      <label
-        ><ng-container i18n>Add a comment</ng-container>
-        <textarea
-          #text
-          class="form-textarea"
-          name="comment"
-          rows="2"
-          required
-          maxlength="2000"
-          [placeholder]="hint"
-        ></textarea>
-      </label>
-      <div class="comment-tools">
-        <input
-          #upload
-          type="file"
-          aria-label="Attachment, up to 512 KiB"
-          i18n-aria-label
-          [accept]="accept"
-        />
-        <button type="submit" class="primary" [disabled]="busy()" i18n>
-          Comment
-        </button>
-      </div>
-      <p role="alert">{{ problem() }}</p>
-    </form>
   `,
 })
 export class Comments {
   store = inject(Workspace);
   parent = input.required<string>();
+  discussion = input(false);
+  body = signal("");
   hint = nameHints.Comment;
   accept = formats.join(",");
   busy = signal(false);
@@ -83,6 +101,7 @@ export class Comments {
   ) {
     event.preventDefault();
     const title = text.value.trim();
+    const parent = this.parent();
     const file = upload.files?.[0];
     if (this.busy() || !title) return;
     if (
@@ -98,13 +117,16 @@ export class Comments {
     try {
       const problem = await this.store.create({
         kind: "Comment",
-        parent: this.parent(),
+        parent,
         title,
         data: {},
         file: file && (await readAttachment(file)),
       });
       this.problem.set(problem);
-      if (!problem) text.value = upload.value = "";
+      if (!problem) {
+        text.value = upload.value = "";
+        this.body.set("");
+      }
     } catch {
       this.problem.set($localize`Unable to read the file.`);
     } finally {

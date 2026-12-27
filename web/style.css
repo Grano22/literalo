@@ -1086,3 +1086,21 @@ footer .primary {
 h1:focus {
   outline: none;
 }
+
+.discussion-feed { max-width: 46rem; margin-inline: auto; }
+.discussion-feed > button { margin-bottom: 0.75rem; }
+.discussion-card { padding: clamp(1rem, 3vw, 1.65rem); }
+.discussion-card h2 { margin: 0.75rem 0; font-size: clamp(1.3rem, 3vw, 1.8rem); }
+.discussion-card .comment-form { border-block: 1px solid #dce8e4; padding-block: 1rem; margin-block: 1rem; }
+.discussion-reply { display: flex; gap: .75rem; margin: 0; border: 0; border-top: 1px solid #e0ebe7; padding: 1rem 0; }
+.discussion-reply > div { min-width: 0; flex: 1; }
+.discussion-markdown { overflow-wrap: anywhere; min-width: 0; }
+.discussion-markdown :is(p,ul,ol,pre,blockquote) { margin: .55rem 0; }
+.discussion-markdown :is(ul,ol) { padding-inline-start: 1.4rem; }
+.discussion-markdown ul { list-style: disc; }
+.discussion-markdown ol { list-style: decimal; }
+.discussion-markdown pre { overflow: auto; padding: .8rem; border-radius: .65rem; background: #eaf3f0; }
+.discussion-markdown a { color: #075b50; text-decoration: underline; }
+.markdown-preview { margin-top: .5rem; border: 1px solid #bfd4cf; border-radius: .75rem; padding: .85rem; }
+.discussion-byline { display: flex; align-items: center; gap: .75rem; }
+.discussion-byline b { display: block; margin-bottom: .15rem; }

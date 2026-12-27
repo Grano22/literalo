@@ -39,3 +39,49 @@ export async function checkThreads(p, shot) {
   await filter.getByRole("button", { name: "General 1" }).click();
   await market.waitFor({ state: "detached" });
 }
+
+export async function checkDiscussionMarkdown(p) {
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const dialog = p.locator("dialog");
+  const save = async () => {
+    await button("Save").click();
+    await dialog.waitFor({ state: "hidden" });
+  };
+  await button("+ New Project").click();
+  await dialog.locator("[name=title]").fill("Markdown workspace");
+  await save();
+  await button("Discussions").click();
+  await button("+ New Discussion").click();
+  await dialog.locator("[name=title]").fill("Markdown conversation");
+  await dialog
+    .getByLabel("Thread body (Markdown)")
+    .fill(
+      "**Thread details**\n\n- One\n- Two\n\n[Reference](https://example.com/)\n\n<svg onload=alert(1)>\n\n[Unsafe](javascript:alert(1))\n\n![Tracking pixel](https://example.com/pixel.png)",
+    );
+  await dialog.getByRole("button", { name: "Preview Markdown" }).click();
+  const preview = dialog.getByRole("region", { name: "Markdown preview" });
+  await preview.locator("strong").getByText("Thread details").waitFor();
+  assert.equal(await preview.locator("li").count(), 2);
+  assert.equal(
+    await preview.locator("svg, img, a[href^='javascript:']").count(),
+    0,
+  );
+  assert.equal(
+    await preview.getByRole("link", { name: "Reference" }).getAttribute("href"),
+    "https://example.com/",
+  );
+  await save();
+  await button("Markdown conversation").click();
+  const threadUrl = p.url();
+  assert.match(threadUrl, /\/discussions\/[a-f0-9-]+$/);
+  const composer = p.locator(".comment-form");
+  await composer.getByLabel("Write a reply").fill("**A reply** with `code`.");
+  await composer.getByRole("button", { name: "Preview Markdown" }).click();
+  await composer.locator("code").getByText("code", { exact: true }).waitFor();
+  await button("Post reply").click();
+  const reply = p.locator(".comments").getByText("A reply", { exact: true });
+  await reply.waitFor();
+  await p.reload();
+  await reply.waitFor();
+  assert.equal(p.url(), threadUrl);
+}

@@ -16,7 +16,7 @@ import {
 import { checkAssets } from "./asset-smoke.mjs";
 import { checkModels } from "./model-smoke.mjs";
 import { checkPhotos } from "./photo-smoke.mjs";
-import { checkThreads } from "./thread-smoke.mjs";
+import { checkThreads, checkDiscussionMarkdown } from "./thread-smoke.mjs";
 import { checkFeature } from "./feature-smoke.mjs";
 import { checkPortfolio } from "./portfolio-smoke.mjs";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -133,7 +133,7 @@ try {
     await click("Save");
     await p.locator("dialog").waitFor({ state: "hidden" });
   }
-  try {
+  async function fullSmoke() {
     await click("Account settings for Administrator");
     await p.getByRole("heading", { name: "Passkeys" }).waitFor();
     const picture = p.getByLabel("Profile picture", { exact: true });
@@ -468,6 +468,12 @@ try {
     await p.getByRole("heading", { name: "Passkeys" }).waitFor();
     await shot("user");
     console.log("passed");
+  }
+  try {
+    if (process.env.SMOKE_DISCUSSIONS_ONLY) {
+      await checkDiscussionMarkdown(p);
+      console.log("Discussion Markdown smoke passed");
+    } else await fullSmoke();
   } catch (e) {
     console.log((await p.locator("body").innerText()).slice(-500));
     throw e;
