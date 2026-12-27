@@ -34,7 +34,7 @@ Out of scope: changing a PDF, which means filling in forms, signing, comments an
 - PDF.js draws and reads, and the page around it is our own. Its ready-made viewer brings its own styles, scripts and form code, which the content security policy would have to allow.
 - Results are marked with the highlight interface of the browser. The page is not changed, so marking thousands of words stays fast.
 - The browser prints pictures of the pages, because it may not open the file in a frame.
-- Assumption: the password is asked each time and never stored.
+- The password is never stored. Since 060 it is kept until the page is loaded again.
 - Standard fonts that a file does not bring along come with Literalo and not from the computer, so a page looks the same everywhere.
 
 ## Verification

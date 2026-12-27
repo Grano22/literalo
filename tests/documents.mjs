@@ -251,6 +251,11 @@ try {
   await secret.press("Enter");
   await sheet(1).getByText("Secret words").waitFor();
   await back();
+  // It is asked for once, until the page is loaded again.
+  await open("0009 Locked");
+  await sheet(1).getByText("Secret words").waitFor();
+  assert.equal(await secret.count(), 0);
+  await back();
   await checkReader();
 
   async function checkReader() {

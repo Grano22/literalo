@@ -1032,6 +1032,22 @@ lit-ui-preview {
   margin: auto;
   padding: 20px;
 }
+.unlock-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+}
+.unlock-dialog h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.unlock-dialog .pdf-lock {
+  justify-items: stretch;
+  padding: 16px 0;
+}
 .board-dialog::backdrop {
   background: rgb(23 48 42 / 35%);
 }

@@ -99,10 +99,11 @@ import { TableText } from "./table/text-fields";
 import type { MergeProblem } from "./table/change";
 import { TablePanel } from "./table/panel";
 import { PaperTools, type PaperMenu } from "./paper-tools";
-import { keyOf } from "./papers";
+import { keyOf, lockedPage } from "./papers";
 import { PresentPanel, type Showing } from "./present-panel";
 import { Presenter } from "./presenter";
 import { Reader } from "./reader";
+import { Unlock } from "./unlock";
 import {
   frameSteps,
   inside,
@@ -167,6 +168,8 @@ type Menu =
   | "details"
   | "help";
 
+type Paper = { asset: string; width: number; height: number; pages: number };
+
 @Component({
   selector: "lit-designer",
   imports: [
@@ -189,6 +192,7 @@ type Menu =
     PaperTools,
     PresentPanel,
     Reader,
+    Unlock,
     Slides,
     Swatches,
     TableCreate,
@@ -558,7 +562,14 @@ export class Designer implements OnInit, OnDestroy {
     editor.renderer.live = this.live;
     editor.react = (id, emoji) => this.reactions.toggle([id], emoji);
     editor.opened = ({ id }) => this.card.set(id);
-    editor.renderer.papers.addressOf = this.fileOf;
+    const { papers } = editor.renderer;
+    papers.addressOf = this.fileOf;
+    papers.sealing = (asset) => {
+      this.sealed.set(new Set(papers.sealed));
+      // There is no toolbar to ask for it in a presentation.
+      if (papers.sealed.has(asset) && this.presenter.steps())
+        void this.unlock(asset);
+    };
     editor.reads = (piece) => this.read(piece);
     editor.follow = ({ id }) => {
       const piece = scene.get(id);
@@ -1431,14 +1442,15 @@ export class Designer implements OnInit, OnDestroy {
       ? fileAddress(item)
       : undefined;
   };
-  private async documentOf(asset: string) {
+  private async documentOf(asset: string): Promise<never[] | Paper> {
     const { papers } = this.editor.renderer;
     try {
       const { numPages: pages } = await papers.open(asset);
       const [{ width, height }] = await papers.sizesOf(asset, [1]);
       return { asset, width, height, pages };
     } catch {
-      return [];
+      const open = papers.sealed.has(asset) && (await this.unlock(asset));
+      return open ? this.documentOf(asset) : [];
     }
   }
   async addImages(assets: string[], point?: { x: number; y: number }) {
@@ -1455,7 +1467,9 @@ export class Designer implements OnInit, OnDestroy {
       this.imageProblems.update((all) => [
         ...all,
         assets.some((x) => this.fileOf(x))
-          ? $localize`A document could not be shown. PDF files with a password only open in the assets.`
+          ? assets.some((x) => this.papers.sealed.has(x))
+            ? $localize`A locked PDF was not added, because its password is missing.`
+            : $localize`A document could not be shown.`
           : $localize`A picture could not be shown.`,
       ]);
     this.editor.addImages(images, point);
@@ -1511,6 +1525,52 @@ export class Designer implements OnInit, OnDestroy {
   get papers() {
     return this.editor.renderer.papers;
   }
+  /** Documents that need a password first. */
+  sealed = signal<ReadonlySet<string>>(new Set());
+  /** The document whose password is asked for. */
+  asking = signal<
+    { asset: string; name: string; done: (open: boolean) => void } | undefined
+  >(undefined);
+  wrong = signal(false);
+  unlocking = signal(false);
+  private asked: Promise<unknown> = Promise.resolve();
+  /** Asks for one password after another. Tells whether the file is open. */
+  unlock(asset: string) {
+    const next = this.asked.then(() => {
+      if (!this.papers.sealed.has(asset)) return true;
+      const item = this.store.items().find(({ id }) => id === asset);
+      const name = item?.title ?? $localize`Document`;
+      this.wrong.set(false);
+      return new Promise<boolean>((done) =>
+        this.asking.set({ asset, name, done }),
+      );
+    });
+    this.asked = next;
+    return next;
+  }
+  async tryPassword(password: string) {
+    const asking = this.asking();
+    if (!asking || this.unlocking()) return;
+    this.unlocking.set(true);
+    this.wrong.set(false);
+    try {
+      const open = await this.papers.unlock(asking.asset, password);
+      if (open) this.answer(true);
+      else this.wrong.set(true);
+    } catch {
+      this.answer(false);
+      this.message.set($localize`This page could not be shown.`);
+    } finally {
+      this.unlocking.set(false);
+    }
+  }
+  /** Closes the dialog. */
+  answer(open: boolean) {
+    const asking = this.asking();
+    this.asking.set(undefined);
+    this.focus();
+    asking?.done(open);
+  }
   private turns = 0;
   async turnPage(id: number, page: number) {
     const turn = ++this.turns;
@@ -1540,7 +1600,8 @@ export class Designer implements OnInit, OnDestroy {
   reading = signal<Of<"pdf"> | undefined>(undefined);
   read(piece: Of<"pdf">) {
     this.menu.set(null);
-    if (this.fileOf(piece.asset)) this.reading.set(piece);
+    if (this.sealed().has(piece.asset)) void this.unlock(piece.asset);
+    else if (this.fileOf(piece.asset)) this.reading.set(piece);
   }
   /** The document that fills the screen. */
   playing = signal<{ pdf: PDFDocumentProxy } | undefined>(undefined);
@@ -2223,9 +2284,10 @@ export class Designer implements OnInit, OnDestroy {
     // A document that is gone keeps the picture that it was saved with.
     const paint = async (key: string, most: number) => {
       const page = pages.get(key);
-      return page && this.fileOf(page.asset)
-        ? this.papers.paint(page.asset, page.page, most)
-        : undefined;
+      if (!page || !this.fileOf(page.asset)) return undefined;
+      // The file goes to people who do not know the password.
+      if (await this.papers.isProtected(page.asset)) return lockedPage(page);
+      return this.papers.paint(page.asset, page.page, most);
     };
     const finest = densityOf(sizes.values());
     const embed = await prepare(sizes, this.pictureOf, paint, finest).catch(

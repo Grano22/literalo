@@ -21,7 +21,7 @@ import {
   type Piece,
 } from "./pieces";
 import { paintMind } from "./mind/painter";
-import { keyOf, paperEdge, Papers } from "./papers";
+import { keyOf, paintLock, paperEdge, Papers } from "./papers";
 import { Pictures } from "./pictures";
 import type { Scene } from "./scene";
 import type { Grips } from "./table/grips";
@@ -122,7 +122,7 @@ export class Renderer {
   });
   papers = new Papers((asset, page) => {
     for (const x of this.scene.all())
-      if (x.type === "pdf" && x.asset === asset && x.page === page)
+      if (x.type === "pdf" && x.asset === asset && x.page === (page ?? x.page))
         this.scene.repaint(x.id);
   });
   /** Where the picture of an asset is. The page knows it. */
@@ -552,6 +552,7 @@ export class Renderer {
     const size = Math.max(width, height) * this.shown.k;
     const sheet = this.papers.get(asset, page, size);
     if (sheet) context.drawImage(sheet, 0, 0, width, height);
+    else if (this.papers.sealed.has(asset)) paintLock(context, piece);
     else if (this.papers.failed(asset, page)) {
       const key = keyOf(piece);
       this.picture(context, piece, key, async () => this.addressOf(key));

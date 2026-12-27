@@ -20,6 +20,32 @@ export const keyOf = (piece: Of<"image"> | Of<"pdf">) =>
   piece.type === "pdf" ? pageKey(piece.asset, piece.page) : piece.asset;
 /** The line around a page, which would be lost on a white board. */
 export const paperEdge = "#bccdc7";
+/** A lock in place of a page that needs a password. */
+export function paintLock(
+  context: CanvasRenderingContext2D,
+  { width, height }: { width: number; height: number },
+) {
+  const by = Math.min(width, height) / 4 / 24;
+  context.save();
+  context.fillStyle = "#eef3f1";
+  context.fillRect(0, 0, width, height);
+  context.translate(width / 2 - 12 * by, height / 2 - 12 * by);
+  context.scale(by, by);
+  context.strokeStyle = "#5c7169";
+  context.lineWidth = 1.8;
+  context.lineJoin = "round";
+  context.stroke(new Path2D("M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4"));
+  context.restore();
+}
+/** The same as a picture for a saved file. */
+export function lockedPage({ width, height }: Of<"pdf">) {
+  const canvas = document.createElement("canvas");
+  const by = 400 / Math.max(width, height);
+  canvas.width = Math.max(1, Math.round(width * by));
+  canvas.height = Math.max(1, Math.round(height * by));
+  paintLock(canvas.getContext("2d")!, canvas);
+  return canvas;
+}
 
 /**
  * Pages of PDF files for the canvas, about as large as they are needed. While
@@ -35,9 +61,14 @@ export class Papers {
   private stopped = false;
   /** This document stays open, because somebody reads it. */
   held?: string;
+  /** These need a password that nobody entered yet. */
+  readonly sealed = new Set<string>();
+  /** A document turned out to be locked, or was unlocked. */
+  sealing: (asset: string) => void = () => {};
   /** Where the file of an asset is, if it is still there. */
   addressOf: (asset: string) => string | undefined = () => undefined;
-  constructor(private arrived: (asset: string, page: number) => void) {}
+  /** Without a page, all pages of the document changed. */
+  constructor(private arrived: (asset: string, page?: number) => void) {}
   stop() {
     this.stopped = true;
     this.waiting.clear();
@@ -53,7 +84,12 @@ export class Papers {
     if (!doc) {
       const address = this.addressOf(asset);
       const opened = address
-        ? import("../documents/open").then(({ loadPdf }) => loadPdf(address))
+        ? import("../documents/open").then(({ loadPdf, isLocked }) =>
+            loadPdf(address).catch((error) => {
+              if (isLocked(error)) this.seal(asset);
+              throw error;
+            }),
+          )
         : Promise.reject(Error("The PDF is gone"));
       doc = { opened, busy: 0 };
       // The next one who asks tries it again.
@@ -69,6 +105,41 @@ export class Papers {
       opened.then(({ close }) => close()).catch(() => {});
     }
     return doc;
+  }
+  private seal(asset: string) {
+    if (this.stopped || this.sealed.has(asset)) return;
+    this.sealed.add(asset);
+    this.sealing(asset);
+  }
+  /** Returns false when the password is wrong. */
+  async unlock(asset: string, password: string) {
+    const address = this.addressOf(asset);
+    if (!address) throw Error("The PDF is gone");
+    const { loadPdf, isLocked } = await import("../documents/open");
+    try {
+      const opened = await loadPdf(address, { password });
+      if (this.stopped) return opened.close();
+      this.docs.set(asset, { opened: Promise.resolve(opened), busy: 0 });
+    } catch (error) {
+      if (isLocked(error)) return false;
+      throw error;
+    }
+    this.sealed.delete(asset);
+    // What was tried before failed for want of the password.
+    for (const [key, { failed }] of this.sheets)
+      if (failed && key.startsWith(asset + "-")) this.sheets.delete(key);
+    this.sealing(asset);
+    this.arrived(asset);
+    return true;
+  }
+  /** Nobody may see its pages without the password, also in a saved file. */
+  async isProtected(asset: string) {
+    try {
+      return (await this.use(asset).opened).password !== undefined;
+    } catch (error) {
+      if (this.sealed.has(asset)) return true;
+      throw error;
+    }
   }
   async open(asset: string): Promise<PDFDocumentProxy> {
     return (await this.use(asset).opened).pdf;

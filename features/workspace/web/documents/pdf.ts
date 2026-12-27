@@ -15,6 +15,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Icon } from "../drawing/parts";
 import { Contents, type Entry } from "./contents";
 import { find, type Match, type Part, type Wanted } from "./find";
+import { Lock } from "./lock";
 import { loadPdf } from "./open";
 import { least, most, Pages, textOf, type Layout } from "./pages";
 import { printPdf } from "./paint";
@@ -40,7 +41,7 @@ function lastPages(): [string, number][] {
 /** Reads a PDF on the page. It is drawn here, and nothing in it can run. */
 @Component({
   selector: "lit-pdf",
-  imports: [Contents, Icon, Slides, Thumbs],
+  imports: [Contents, Icon, Lock, Slides, Thumbs],
   templateUrl: "./pdf.html",
   host: {
     "(keydown)": "key($event)",
@@ -102,7 +103,9 @@ export class Pdf {
       untracked(() => this.reset());
       void (async () => {
         try {
-          const opened = await loadPdf(address, (wrong) => this.ask(wrong));
+          const opened = await loadPdf(address, {
+            ask: (wrong) => this.ask(wrong),
+          });
           close = opened.close;
           if (stopped) return close();
           const { pdf } = opened;
@@ -435,15 +438,10 @@ export class Pdf {
 
   // Password
   locked = signal<"asked" | "wrong" | null>(null);
-  private unlocked?: (password: string) => void;
+  unlocked?: (password: string) => void;
   private ask(wrong: boolean) {
     this.locked.set(wrong ? "wrong" : "asked");
     return new Promise<string>((ready) => (this.unlocked = ready));
-  }
-  unlock(event: Event, field: HTMLInputElement) {
-    event.preventDefault();
-    this.unlocked?.(field.value);
-    field.value = "";
   }
 
   // The panel

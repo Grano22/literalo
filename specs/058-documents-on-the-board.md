@@ -37,7 +37,7 @@ People who work with slides and papers on a board: they put a document beside th
 - `node tests/many-pages.mjs`: a document with 108 pages, all laid on the board, is saved in about a second and the page never stands still for long.
 - `node smoke.mjs` and `node tests/speed.mjs`: pictures and the speed of the board are as before.
 
-Gaps: a document with a password cannot be placed. Many extracted pages get fewer pixels in the saved picture, so that it stays below 2 MiB. In the designer they stay sharp.
+Gaps: many extracted pages get fewer pixels in the saved picture, so that it stays below 2 MiB. In the designer they stay sharp.
 
 ## Learned
 

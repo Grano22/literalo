@@ -127,13 +127,37 @@ await onBoard(4373, async ({ page, designer, canvas, ...board }) => {
   await button("Close", reader).click();
   await button("Unlock", bar).click();
 
-  // What cannot be shown is told.
+  // A locked one asks for its password. Without it nothing is placed.
   await button("Images and PDF", tools).click();
-  await files([["Locked.pdf", pdf(["Secret"], { password: "open me" })]]);
+  const locked = pdf(["Secret", "Second"], { password: "open me" });
+  await files([["Locked.pdf", locked]]);
+  const ask = page.getByRole("dialog", { name: "Locked" });
+  const secret = ask.getByLabel("This PDF is locked. Enter its password.");
+  await secret.waitFor();
+  assert.ok(await secret.evaluate((x) => x === document.activeElement));
+  await shot("board-pdf-password");
+  await button("Cancel", ask).click();
   await designer
     .locator(".board-options")
-    .getByText("PDF files with a password only open in the assets")
+    .getByText("its password is missing")
     .waitFor();
+  assert.equal((await until("kept", (x) => x.length)).length, 4);
+  await button("Locked", list).click();
+  await secret.fill("wrong");
+  await secret.press("Enter");
+  await ask.getByText("This password does not open it.").waitFor();
+  await secret.fill("open me");
+  await secret.press("Enter");
+  await ask.waitFor({ state: "detached" });
+  const five = await until("unlocked", (x) => x.length === 5);
+  const own = five.find((x) => x.asset !== doc.asset);
+  assert.equal(own.pages, 2);
+  await bar.getByText("Locked", { exact: true }).waitFor();
+  await button("Page after", bar).click();
+  await until("turned", (all) =>
+    all.some((x) => x.id === own.id && x.page === 2),
+  );
+  assert.equal(await button("Enter password", bar).count(), 0);
 
   await designer.getByLabel("Name", { exact: true }).fill("Talk");
   await button("Save illustration").click();
@@ -146,8 +170,29 @@ await onBoard(4373, async ({ page, designer, canvas, ...board }) => {
       await img.decode();
       return (await fetch(img.src)).text();
     });
-  assert.equal(svg.match(/<image id="picture-[0-9a-f-]{36}-\d+"/g).length, 4);
-  assert.equal(svg.match(/<use /g).length, 4);
+  assert.equal(svg.match(/<image id="picture-[0-9a-f-]{36}-\d+"/g).length, 5);
+  // The protected page is not in the file, only a lock: grey and nothing dark.
+  const dark = await page.evaluate(
+    async ([svg, key]) => {
+      const [, href] = svg.match(
+        RegExp(`id="picture-${key}"[^>]*? href="([^"]+)"`),
+      );
+      const image = new Image();
+      image.src = href;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      return data.filter((x, i) => i % 4 === 0 && x < 60).length;
+    },
+    [svg, own.asset + "-2"],
+  );
+  assert.equal(dark, 0);
+  assert.doesNotMatch(svg, /open me/);
+  assert.equal(svg.match(/<use /g).length, 5);
   assert.doesNotMatch(svg, /href="(?!#|data:)/);
 
   // Without its asset, the saved pictures of the pages are shown.
@@ -166,6 +211,38 @@ await onBoard(4373, async ({ page, designer, canvas, ...board }) => {
   await shot("board-pdf-gone");
   await page.keyboard.press("ArrowUp");
   await button("Save illustration").click();
+  await button("Edit drawing").waitFor();
+
+  // After a reload the password is gone, and a lock takes the place of the page.
+  await page.reload();
+  await button("Edit drawing").click();
+  await canvas.waitFor();
+  const enter = button("Enter password", bar);
+  for (let i = 0; i < 6 && !(await enter.count()); i++) {
+    await canvas.focus();
+    await page.keyboard.press("PageDown");
+    await page.waitForTimeout(300);
+  }
+  await bar.getByText("Page 2 of 2").waitFor();
+  assert.equal(await button("Read", bar).count(), 0);
+  await shot("board-pdf-locked");
+  await enter.click();
+  await secret.fill("open me");
+  await secret.press("Enter");
+  await button("Read", bar).waitFor();
+  assert.equal(await field.inputValue(), "2");
+  await page.waitForTimeout(500);
+  await shot("board-pdf-unlocked");
+
+  // A presentation asks for it as well.
+  await page.reload();
+  await button("Present").click();
+  await secret.fill("open me");
+  await secret.press("Enter");
+  await ask.waitFor({ state: "detached" });
+  const show = designer.getByRole("group", { name: "Presentation" });
+  await show.getByText(/^1 \//).waitFor();
+  await button("Close", show).click();
   await button("Edit drawing").waitFor();
 });
 console.log("Documents on the board passed");

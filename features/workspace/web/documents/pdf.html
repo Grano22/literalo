@@ -386,24 +386,7 @@
     ></div>
   </div>
   @if (locked(); as reason) {
-    <form class="pdf-lock" (submit)="unlock($event, secret)">
-      <label>
-        <span i18n>This PDF is locked. Enter its password.</span>
-        <input
-          #secret
-          class="form-input"
-          type="password"
-          autocomplete="off"
-          aria-describedby="pdf-lock-problem"
-        />
-      </label>
-      <p id="pdf-lock-problem" role="alert">
-        @if (reason === "wrong") {
-          <ng-container i18n>This password does not open it.</ng-container>
-        }
-      </p>
-      <button class="primary" i18n>Open</button>
-    </form>
+    <lit-pdf-lock [wrong]="reason === 'wrong'" (entered)="unlocked?.($event)" />
   }
   <p role="alert" class="pdf-problem">{{ problem() }}</p>
 </div>

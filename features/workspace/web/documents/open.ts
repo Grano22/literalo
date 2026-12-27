@@ -1,5 +1,6 @@
 import {
   getDocument,
+  PasswordException,
   PasswordResponses,
   PDFWorker,
   type PDFDocumentProxy,
@@ -7,7 +8,24 @@ import {
 
 /** The size that a PDF calls 100 % has 72 points for each inch. */
 export const unit = 96 / 72;
-export type Opened = { pdf: PDFDocumentProxy; close(): void };
+export type Opened = {
+  pdf: PDFDocumentProxy;
+  /** What opened it, if it was locked. */
+  password?: string;
+  close(): void;
+};
+type Key = {
+  password?: string;
+  /** Asks for the password. Without it a locked file is refused. */
+  ask?: (wrong: boolean) => Promise<string>;
+};
+/**
+ * What opened the files at these addresses. It is only kept in memory, so it
+ * is gone when the page is loaded again, such as after signing out.
+ */
+const passwords = new Map<string, string>();
+/** The file is fine, but its password is missing or wrong. */
+export const isLocked = (error: unknown) => error instanceof PasswordException;
 
 /**
  * Reads a PDF in a worker of its own. Nothing in it runs, and it loads nothing
@@ -15,8 +33,7 @@ export type Opened = { pdf: PDFDocumentProxy; close(): void };
  */
 export async function openPdf(
   data: ArrayBuffer,
-  /** Asks for the password. Without it a locked file is refused. */
-  ask?: (wrong: boolean) => Promise<string>,
+  { password, ask }: Key = {},
 ): Promise<Opened> {
   const port = new Worker(new URL("./pdf.worker", import.meta.url), {
     type: "module",
@@ -24,7 +41,7 @@ export async function openPdf(
   const worker = PDFWorker.create({ port });
   const library = new URL("/library/pdf/", location.origin).href;
   const task = getDocument({
-    ...{ data, worker },
+    ...{ data, worker, password },
     ...{ enableXfa: false, useWorkerFetch: true, cMapPacked: true },
     // The same letters on every computer, read by the worker.
     useSystemFonts: false,
@@ -35,25 +52,29 @@ export async function openPdf(
   });
   if (ask)
     task.onPassword = (update: (password: string) => void, reason: number) =>
-      void ask(reason === PasswordResponses.INCORRECT_PASSWORD).then(update);
+      void ask(reason === PasswordResponses.INCORRECT_PASSWORD).then(
+        (entered) => update((password = entered)),
+      );
   const close = () => {
     void task.destroy().catch(() => {});
     worker.destroy();
     port.terminate();
   };
   try {
-    return { pdf: await task.promise, close };
+    const pdf = await task.promise;
+    return { pdf, password, close };
   } catch (error) {
     close();
     throw error;
   }
 }
-export async function loadPdf(
-  address: string,
-  ask?: (wrong: boolean) => Promise<string>,
-) {
+export async function loadPdf(address: string, key: Key = {}) {
   const response = await fetch(address);
   if (!response.ok) throw Error(String(response.status));
   const data = await response.arrayBuffer();
-  return { size: data.byteLength, ...(await openPdf(data, ask)) };
+  const size = data.byteLength;
+  const password = key.password ?? passwords.get(address);
+  const opened = await openPdf(data, { ...key, password });
+  if (opened.password !== undefined) passwords.set(address, opened.password);
+  return { size, ...opened };
 }

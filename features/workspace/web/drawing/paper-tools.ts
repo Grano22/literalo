@@ -26,7 +26,7 @@ const mostLaid = 300;
   imports: [Contents, Icon],
   template: `
     <strong class="paper-name" [title]="name()">{{ name() }}</strong>
-    @if (piece().locked) {
+    @if (piece().locked || sealed()) {
       <span class="paper-count" i18n
         >Page {{ piece().page }} of {{ piece().pages }}</span
       >
@@ -71,7 +71,12 @@ const mostLaid = 300;
       </button>
     }
     @if (address(); as address) {
-      @if (!piece().locked) {
+      @if (sealed()) {
+        <button type="button" (click)="unlock.emit()">
+          <lit-icon name="lock" />
+          <ng-container i18n>Enter password</ng-container>
+        </button>
+      } @else if (!piece().locked) {
         <div class="board-menu">
           <button
             type="button"
@@ -140,28 +145,30 @@ const mostLaid = 300;
           }
         </div>
       }
-      <button
-        type="button"
-        class="icon-button"
-        title="Read"
-        i18n-title
-        aria-label="Read"
-        i18n-aria-label
-        (click)="read.emit()"
-      >
-        <lit-icon name="read" />
-      </button>
-      <button
-        type="button"
-        class="icon-button"
-        title="Present the document"
-        i18n-title
-        aria-label="Present the document"
-        i18n-aria-label
-        (click)="present.emit()"
-      >
-        <lit-icon name="present" />
-      </button>
+      @if (!sealed()) {
+        <button
+          type="button"
+          class="icon-button"
+          title="Read"
+          i18n-title
+          aria-label="Read"
+          i18n-aria-label
+          (click)="read.emit()"
+        >
+          <lit-icon name="read" />
+        </button>
+        <button
+          type="button"
+          class="icon-button"
+          title="Present the document"
+          i18n-title
+          aria-label="Present the document"
+          i18n-aria-label
+          (click)="present.emit()"
+        >
+          <lit-icon name="present" />
+        </button>
+      }
       <a
         class="icon-button"
         title="Download"
@@ -187,6 +194,9 @@ export class PaperTools {
   address = input<string>();
   file = input("");
   papers = input.required<Papers>();
+  /** Its password is missing. */
+  sealed = input(false);
+  unlock = output();
   open = input<string | null>(null);
   toggle = output<PaperMenu>();
   turned = output<number>();

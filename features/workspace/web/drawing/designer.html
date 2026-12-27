@@ -577,6 +577,8 @@
             [address]="paper.address"
             [file]="paper.file ?? ''"
             [papers]="papers"
+            [sealed]="sealed().has(piece.asset)"
+            (unlock)="unlock(piece.asset)"
             [open]="menu()"
             (toggle)="open($event)"
             (turned)="turnPage(piece.id, $event)"
@@ -1509,6 +1511,15 @@
           (closed)="closePaper()"
         />
       }
+    }
+    @if (asking(); as document) {
+      <lit-unlock
+        [name]="document.name"
+        [wrong]="wrong()"
+        [busy]="unlocking()"
+        (entered)="tryPassword($event)"
+        (closed)="answer(false)"
+      />
     }
     @if (playing(); as shown) {
       <lit-pdf-slides
