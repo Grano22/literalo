@@ -21,6 +21,7 @@ import {
   type Piece,
 } from "./pieces";
 import { paintMind } from "./mind/painter";
+import { keyOf, paperEdge, Papers } from "./papers";
 import { Pictures } from "./pictures";
 import type { Scene } from "./scene";
 import type { Grips } from "./table/grips";
@@ -103,13 +104,19 @@ export class Renderer {
     for (const piece of this.scene.all())
       if (
         (piece.type === "icon" && keys.has(iconKey(piece))) ||
-        (piece.type === "image" && keys.has(piece.asset)) ||
+        ((piece.type === "image" || piece.type === "pdf") &&
+          keys.has(keyOf(piece))) ||
         (piece.type === "mind" &&
           piece.topics.some(
             ({ image, icon }) => icon || (image && keys.has(image.asset)),
           ))
       )
         this.scene.repaint(piece.id);
+  });
+  papers = new Papers((asset, page) => {
+    for (const x of this.scene.all())
+      if (x.type === "pdf" && x.asset === asset && x.page === page)
+        this.scene.repaint(x.id);
   });
   /** Where the picture of an asset is. The page knows it. */
   addressOf: (asset: string) => string | undefined = () => undefined;
@@ -158,6 +165,7 @@ export class Renderer {
   stop() {
     cancelAnimationFrame(this.frame);
     this.pictures.stop();
+    this.papers.stop();
     this.uis.stop();
   }
   refresh = () => {
@@ -372,6 +380,10 @@ export class Renderer {
       this.picture(context, piece, piece.asset, source);
       this.ribbon(context, piece, geometry);
       if (words) this.words(context, piece, geometry);
+    } else if (piece.type === "pdf") {
+      this.paper(context, piece);
+      this.ribbon(context, piece, geometry);
+      if (words) this.words(context, piece, geometry);
     } else if (piece.type === "ui" || piece.type === "card") {
       const ui = piece.type === "ui" ? piece : cardUi(this.live(piece));
       const picture = this.uis.get(piece.id, ui, this.shown.k);
@@ -503,6 +515,20 @@ export class Renderer {
     context.moveTo(width * 0.7, height * 0.3);
     context.lineTo(width * 0.3, height * 0.7);
     context.stroke();
+  }
+  /** The page of a document, or the picture of it that was saved. */
+  private paper(context: CanvasRenderingContext2D, piece: Of<"pdf">) {
+    const { asset, page, width, height } = piece;
+    const size = Math.max(width, height) * this.shown.k;
+    const sheet = this.papers.get(asset, page, size);
+    if (sheet) context.drawImage(sheet, 0, 0, width, height);
+    else if (this.papers.failed(asset, page)) {
+      const key = keyOf(piece);
+      this.picture(context, piece, key, async () => this.addressOf(key));
+    } else this.gap(context, piece);
+    context.strokeStyle = paperEdge;
+    context.lineWidth = 1;
+    context.strokeRect(0, 0, width, height);
   }
   /** A stack of notes. While its top one is lifted, the next one shows. */
   private stack(

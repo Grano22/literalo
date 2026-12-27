@@ -2,7 +2,7 @@ import type { Box } from "./path";
 import type { Geometry, Of } from "./pieces";
 import { lineHeight, textWidth } from "./text";
 
-export type Picture = Of<"icon"> | Of<"image">;
+export type Picture = Of<"icon"> | Of<"image"> | Of<"pdf">;
 /** What is chosen for the caption of a picture. */
 export type Caption = Pick<Picture, "ribbon" | "above" | "bare">;
 /** The room around the words of a ribbon. */

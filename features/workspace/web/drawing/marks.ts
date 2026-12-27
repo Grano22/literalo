@@ -2,7 +2,7 @@ import type { CardColor, Label } from "../../../../packages/shared/board";
 import { captionOf } from "./caption";
 import { left } from "./pads";
 import type { Box } from "./path";
-import type { Boxed, Geometry } from "./pieces";
+import { isPicture, type Boxed, type Geometry } from "./pieces";
 import type { Chosen } from "./reactions";
 import { textWidth, type Face } from "./text";
 
@@ -153,7 +153,7 @@ export function marksOf(
   const width = Math.max(piece.width, 140 * unit);
   let top = piece.height + 6 * unit;
   if (piece.type === "pad") top += Math.min(4, left(piece)) * 3;
-  if ((piece.type === "icon" || piece.type === "image") && !piece.above) {
+  if (isPicture(piece) && !piece.above) {
     const caption = captionOf(piece, geometry);
     if (caption) top += caption.height + 4;
   }

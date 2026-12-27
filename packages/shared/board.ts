@@ -176,6 +176,15 @@ const piece = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     ...box,
+    type: z.literal("pdf"),
+    /** The asset that holds the document, and the page that is shown. */
+    asset: z.uuid(),
+    page: z.number().int().min(1),
+    pages: z.number().int().min(1),
+    ...caption,
+  }),
+  z.strictObject({
+    ...box,
     type: z.literal("ui"),
     /** A component of the library. */
     component: z.string().max(40),

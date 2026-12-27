@@ -19,7 +19,7 @@ import {
   type Box,
   type Point,
 } from "./path";
-import { captionOf, captionSpace } from "./caption";
+import { captionOf, captionSpace, type Picture } from "./caption";
 import { loadFont } from "./fonts";
 import { inkColor, readable } from "./colors";
 import { footOf, type Mark } from "./marks";
@@ -58,8 +58,8 @@ const room: Record<string, number> = {
   Cloud: 0.66,
 };
 /** Pictures have their text beside them and keep their proportions. */
-export const isPicture = (piece: Piece): piece is Of<"icon"> | Of<"image"> =>
-  piece.type === "icon" || piece.type === "image";
+export const isPicture = (piece: Piece): piece is Picture =>
+  piece.type === "icon" || piece.type === "image" || piece.type === "pdf";
 /** These stay level, so their words can always be read. */
 export const isLevel = (piece: Piece): piece is Of<"mind"> | Of<"table"> =>
   piece.type === "mind" || piece.type === "table";

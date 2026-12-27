@@ -6,6 +6,7 @@ import {
 } from "pdfjs-dist";
 import type { Match, Part } from "./find";
 import { unit } from "./open";
+import { targetOf, type Target } from "./target";
 
 type Size = { width: number; height: number };
 type Page = {
@@ -20,8 +21,6 @@ type Page = {
 };
 /** One page after another, two beside each other, or the first one alone. */
 export type Layout = "one" | "two" | "cover";
-/** Where a link or an entry of the contents leads. */
-export type Target = { page: number; x?: number; y?: number };
 type Names = {
   page: (page: number) => string;
   leads: (page: number) => string;
@@ -247,26 +246,6 @@ export class Pages {
     if (box.offsetWidth > this.place.clientWidth)
       this.place.scrollLeft = box.offsetLeft + left - gap;
   }
-  /** What a destination in the document stands for. */
-  async targetOf(dest: unknown): Promise<Target | undefined> {
-    try {
-      const known =
-        typeof dest === "string" ? await this.pdf.getDestination(dest) : dest;
-      if (!Array.isArray(known)) return;
-      const [ref, kind, ...at] = known;
-      const page =
-        typeof ref === "number" ? ref : await this.pdf.getPageIndex(ref);
-      if (!(page >= 0 && page < this.pages.length)) return;
-      const number = (x: unknown) => (typeof x === "number" ? x : undefined);
-      const [x, y] =
-        { XYZ: [at[0], at[1]], FitR: [at[0], at[3]] }[kind?.name as string] ??
-        (/^FitB?H$/.test(kind?.name) ? [undefined, at[0]] : []);
-      return { page: page + 1, x: number(x), y: number(y) };
-    } catch {
-      return;
-    }
-  }
-
   // Search
   mark(found: Match[][], now?: { page: number; match: Match }) {
     this.found = found;
@@ -428,7 +407,7 @@ export class Pages {
         link.target = "_blank";
         link.rel = "noopener noreferrer";
       } else if (dest) {
-        const target = await this.targetOf(dest);
+        const target = await targetOf(this.pdf, dest);
         if (!target) continue;
         link.href = "#";
         link.title = link.ariaLabel = this.names.leads(target.page);

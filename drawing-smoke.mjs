@@ -1255,7 +1255,7 @@ export async function checkImages(p, shot) {
     }),
   );
   const tools = designer.getByRole("toolbar", { name: "Tools" });
-  await tools.getByRole("button", { name: "Images", exact: true }).click();
+  await tools.getByRole("button", { name: "Images and PDF", exact: true }).click();
   await panel
     .getByLabel("Address of the picture")
     .fill("https://example.com/Team.png");

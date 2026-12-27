@@ -81,3 +81,5 @@
 - A text file counts as Markdown by the ending `.md` of its name. Its HTML is shown as text, and pictures and relative links in it lead nowhere.
 - `public/library/pdf` holds the tables, fonts and decoders of PDF.js. They must have the version of `pdfjs-dist`, and add about 3 MB to the binary.
 - The browser keeps the page that was read last for a limited number of PDF files in `literalo-pdf`. Everybody who uses the same browser shares it.
+- Boards can hold objects of the type `pdf` with `asset`, `page` and `pages`. Versions before 058 do not open such boards. `pages` is stored and not read again when the file of the asset changes.
+- A saved board names the picture of a page `picture-<asset>-<page>`. It is what is left when the asset is deleted.

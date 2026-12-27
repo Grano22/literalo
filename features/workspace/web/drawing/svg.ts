@@ -9,6 +9,7 @@ import {
 import { boundsOf, cornersOf, flatten } from "./path";
 import { iconMarkup, iconOf } from "./icons";
 import type { Embedded } from "./images";
+import { keyOf, paperEdge } from "./papers";
 import { captionOf, roundness } from "./caption";
 import { cardUi } from "./cards";
 import { mindMarkup } from "./mind/markup";
@@ -78,10 +79,13 @@ function draw(piece: Piece, geometry: Geometry, images: Embedded) {
     const data = iconOf(piece.icon);
     if (data) body = iconMarkup(data, piece, round(width), round(height));
   }
-  if (piece.type === "image") {
-    const by = width / (images.get(piece.asset)?.width ?? 1);
-    if (images.has(piece.asset))
-      body = `<use href="#picture-${piece.asset}" transform="scale(${Math.round(by * 1e4) / 1e4})"/>`;
+  if (piece.type === "image" || piece.type === "pdf") {
+    const key = keyOf(piece);
+    const by = width / (images.get(key)?.width ?? 1);
+    if (images.has(key))
+      body = `<use href="#picture-${key}" transform="scale(${Math.round(by * 1e4) / 1e4})"/>`;
+    if (piece.type === "pdf")
+      body += `<rect width="${round(width)}" height="${round(height)}" fill="none" stroke="${paperEdge}"/>`;
   }
   const ribbon = isPicture(piece) && piece.ribbon;
   const box = ribbon && captionOf(piece, geometry);

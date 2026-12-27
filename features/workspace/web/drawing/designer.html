@@ -456,7 +456,7 @@
           </section>
         }
         @case ("image") {
-          <section class="board-options" aria-label="Images" i18n-aria-label>
+          <section class="board-options" aria-label="Images and PDF" i18n-aria-label>
             <lit-image-panel
               [images]="images()"
               [busy]="bringing()"
@@ -538,6 +538,22 @@
         [style.left.px]="place.x ?? null"
         [style.top.px]="place.docked ? null : place.y"
       >
+        @if (state.paper; as piece) {
+          @let paper = paperOf(piece);
+          <lit-paper-tools
+            [piece]="piece"
+            [name]="paper.name"
+            [address]="paper.address"
+            [file]="paper.file ?? ''"
+            [papers]="papers"
+            [open]="menu()"
+            (toggle)="open($event)"
+            (turned)="turnPage(piece.id, $event)"
+            (laid)="layPages(piece, $event)"
+            (read)="read(piece)"
+            (present)="showPaper(piece)"
+          />
+        }
         @if (state.locked) {
           <button type="button" (click)="run('unlock')">
             <lit-icon name="unlock" />
@@ -1440,6 +1456,26 @@
         [given]="bulk()!"
         (add)="addNotes($event)"
         (closed)="bulk.set(null)"
+      />
+    }
+    @if (reading(); as piece) {
+      @let paper = paperOf(piece);
+      @defer (on immediate) {
+        <lit-reader
+          [name]="paper.name"
+          [address]="paper.address ?? ''"
+          [start]="piece.page"
+          [locked]="!!piece.locked"
+          (shown)="turnPage(piece.id, $event)"
+          (closed)="closePaper()"
+        />
+      }
+    }
+    @if (showing(); as shown) {
+      <lit-pdf-slides
+        [pdf]="shown.pdf"
+        [(page)]="shownPage"
+        (closed)="closePaper()"
       />
     }
     @if (openCard(); as open) {

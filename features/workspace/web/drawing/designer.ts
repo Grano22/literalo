@@ -21,12 +21,14 @@ import { DiagramFields } from "../assets/diagram";
 import { License } from "../assets/license";
 import { fileAddress } from "../assets/preview";
 import { Staging, toBase64 } from "../assets/staging";
+import { Slides } from "../documents/slides";
 import { label } from "../labels";
 import { toPath } from "../route";
 import { Workspace } from "../workspace";
 import { addressOf } from "./address";
 import { sharedWords, type By } from "./arrange";
 import { BulkNotes, type Bulk } from "./bulk";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import { captionOf, type Caption } from "./caption";
 import { CaptionFields } from "./caption-fields";
 import { CardForm } from "./card-form";
@@ -71,7 +73,14 @@ import { fieldFace } from "./mind/session";
 import { Minimap } from "./minimap";
 import { Figures, Icon, Swatches, type IconName } from "./parts";
 import { boundsOf, cornersOf } from "./path";
-import { isPicture, lettersAt, spaceOf, toWorld, type Piece } from "./pieces";
+import {
+  isPicture,
+  lettersAt,
+  spaceOf,
+  toWorld,
+  type Of,
+  type Piece,
+} from "./pieces";
 import { listen } from "./pointer";
 import { Reactions, type Chosen } from "./reactions";
 import type { Found } from "./recognize";
@@ -82,6 +91,9 @@ import { fontsOf, settled, tableText } from "./table/layout";
 import { TableText } from "./table/text-fields";
 import type { MergeProblem } from "./table/change";
 import { TablePanel } from "./table/panel";
+import { PaperTools, type PaperMenu } from "./paper-tools";
+import { keyOf } from "./papers";
+import { Reader } from "./reader";
 import type { TableSession } from "./table/session";
 import { TableTools, type TableMenu } from "./table/tools";
 import {
@@ -130,6 +142,7 @@ type Menu =
   | "react"
   | "caption"
   | TableMenu
+  | PaperMenu
   | "grid"
   | "details"
   | "help";
@@ -153,6 +166,9 @@ type Menu =
     License,
     MindCreate,
     MindPanel,
+    PaperTools,
+    Reader,
+    Slides,
     Swatches,
     TableCreate,
     TablePanel,
@@ -202,7 +218,7 @@ export class Designer implements OnInit, OnDestroy {
       icon: "icon",
       key: "I",
     },
-    { id: "image", name: $localize`Images`, icon: "image", key: "M" },
+    { id: "image", name: $localize`Images and PDF`, icon: "image", key: "M" },
     {
       id: "ui",
       name: $localize`Interface components`,
@@ -519,6 +535,8 @@ export class Designer implements OnInit, OnDestroy {
     editor.renderer.live = this.live;
     editor.react = (id, emoji) => this.reactions.toggle([id], emoji);
     editor.opened = ({ id }) => this.card.set(id);
+    editor.renderer.papers.addressOf = this.fileOf;
+    editor.reads = (piece) => this.read(piece);
     editor.follow = ({ id }) => {
       const piece = scene.get(id);
       const address = piece && "href" in piece && piece.href;
@@ -552,7 +570,7 @@ export class Designer implements OnInit, OnDestroy {
           (same &&
             [
               ...["size", "border", "align", "label", "react", "caption"],
-              ...["row", "column", "cell", "text"],
+              ...["row", "column", "cell", "text", "contents"],
             ].includes(this.menu() ?? ""));
         if (!stays) this.menu.set(null);
       }
@@ -735,6 +753,7 @@ export class Designer implements OnInit, OnDestroy {
         single && one.type === "table"
           ? { piece: one, within: editor.table.within, area: editor.table.area }
           : undefined,
+      paper: single && one.type === "pdf" ? one : undefined,
       linkable:
         single &&
         one.type !== "table" &&
@@ -757,7 +776,10 @@ export class Designer implements OnInit, OnDestroy {
           (x.type === "icon" && !x.icon.startsWith("logos:")),
       ),
       filled: of("shape", "note", "pad", "card"),
-      worded: of("shape", "text", "note", "pad", "icon", "image", "table"),
+      worded: of(
+        ...(["shape", "text", "note", "pad", "icon", "image"] as const),
+        ...(["pdf", "table"] as const),
+      ),
       boxed: pieces.every((x) =>
         ["shape", "note", "pad", "table"].includes(x.type),
       ),
@@ -771,7 +793,7 @@ export class Designer implements OnInit, OnDestroy {
         letterColor: find("letterColor"),
       } as Letters,
       linked: of("link"),
-      caption: of("icon", "image") && {
+      caption: of("icon", "image", "pdf") && {
         shown: pieces.some((x) => isPicture(x) && !!x.text && !x.bare),
         value: { ribbon: find("ribbon"), above: find("above") } as Caption,
       },
@@ -981,10 +1003,12 @@ export class Designer implements OnInit, OnDestroy {
     const words = text?.replace(/\s+/g, " ").slice(0, 40);
     if (piece.type === "text") return words || $localize`Text`;
     if (piece.type === "frame") return words || $localize`Frame`;
-    if (piece.type === "image") {
+    if (piece.type === "image" || piece.type === "pdf") {
       const { asset } = piece;
       const item = this.store.items().find(({ id }) => id === asset);
-      return words || item?.title || $localize`Image`;
+      const plain =
+        piece.type === "pdf" ? $localize`Document` : $localize`Image`;
+      return words || item?.title || plain;
     }
     if (piece.type === "icon")
       return words || piece.icon.split(":")[1].replaceAll("-", " ");
@@ -1259,7 +1283,7 @@ export class Designer implements OnInit, OnDestroy {
           kind === "Asset" &&
           parent === this.project().id &&
           id !== this.asset()?.id &&
-          file?.type.startsWith("image/"),
+          /^image\/|\/pdf$/.test(file?.type ?? ""),
       )
       .reverse(),
   );
@@ -1271,9 +1295,27 @@ export class Designer implements OnInit, OnDestroy {
       ? { address: fileAddress(item), type: item.file.type as string }
       : this.brought.get(asset);
   };
+  /** Where the PDF of an asset is. */
+  private fileOf = (asset: string) => {
+    const item = this.store.items().find(({ id }) => id === asset);
+    return item?.file?.type === "application/pdf"
+      ? fileAddress(item)
+      : undefined;
+  };
+  private async documentOf(asset: string) {
+    const { papers } = this.editor.renderer;
+    try {
+      const { numPages: pages } = await papers.open(asset);
+      const [{ width, height }] = await papers.sizesOf(asset, [1]);
+      return { asset, width, height, pages };
+    } catch {
+      return [];
+    }
+  }
   async addImages(assets: string[], point?: { x: number; y: number }) {
     const found = await Promise.all(
       assets.map(async (asset) => {
+        if (this.fileOf(asset)) return this.documentOf(asset);
         const { address = "" } = this.pictureOf(asset) ?? {};
         const image = await loadImage(address).catch(() => undefined);
         return image ? { asset, ...sizeOf(image) } : [];
@@ -1283,7 +1325,9 @@ export class Designer implements OnInit, OnDestroy {
     if (images.length < assets.length)
       this.imageProblems.update((all) => [
         ...all,
-        $localize`A picture could not be shown.`,
+        assets.some((x) => this.fileOf(x))
+          ? $localize`A document could not be shown. PDF files with a password only open in the assets.`
+          : $localize`A picture could not be shown.`,
       ]);
     this.editor.addImages(images, point);
   }
@@ -1311,7 +1355,7 @@ export class Designer implements OnInit, OnDestroy {
     await run(staging);
     const problems = [...staging.problems()];
     for (const { key, name, type } of staging.files())
-      if (!type.startsWith("image/")) {
+      if (!/^image\/|\/pdf$/.test(type)) {
         staging.drop(key);
         problems.push(name + " · " + $localize`This is not a picture.`);
       }
@@ -1324,6 +1368,72 @@ export class Designer implements OnInit, OnDestroy {
     this.message.set(problems[0] ?? "");
     await this.addImages(saved, point);
   }
+
+  // Documents
+  /** What the toolbar says about a document on the board. */
+  paperOf(piece: Of<"pdf">) {
+    const item = this.store.items().find(({ id }) => id === piece.asset);
+    return {
+      name: item?.title ?? $localize`Document`,
+      address: this.fileOf(piece.asset),
+      file: item?.file?.name,
+    };
+  }
+  get papers() {
+    return this.editor.renderer.papers;
+  }
+  private turns = 0;
+  async turnPage(id: number, page: number) {
+    const turn = ++this.turns;
+    const piece = this.editor.scene.get(id);
+    if (piece?.type !== "pdf") return;
+    try {
+      const [size] = await this.papers.sizesOf(piece.asset, [page]);
+      if (turn !== this.turns) return;
+      this.editor.turnPage(id, size);
+      this.message.set($localize`Page ${page}:page: of ${piece.pages}:count:`);
+    } catch {
+      this.message.set($localize`This page could not be shown.`);
+    }
+  }
+  async layPages(piece: Of<"pdf">, pages: number[]) {
+    this.menu.set(null);
+    try {
+      const sizes = await this.papers.sizesOf(piece.asset, pages);
+      this.editor.layPages(piece.id, sizes);
+      this.message.set($localize`Pages on the board: ${pages.length}:count:`);
+    } catch {
+      this.message.set($localize`This page could not be shown.`);
+    }
+    this.focus();
+  }
+  /** The document that is open over the board. */
+  reading = signal<Of<"pdf"> | undefined>(undefined);
+  read(piece: Of<"pdf">) {
+    this.menu.set(null);
+    if (this.fileOf(piece.asset)) this.reading.set(piece);
+  }
+  /** The document that fills the screen. */
+  showing = signal<{ pdf: PDFDocumentProxy } | undefined>(undefined);
+  shownPage = signal(1);
+  async showPaper({ asset, page }: Of<"pdf">) {
+    this.menu.set(null);
+    this.papers.held = asset;
+    try {
+      const pdf = await this.papers.open(asset);
+      this.shownPage.set(page);
+      this.showing.set({ pdf });
+    } catch {
+      this.message.set($localize`This page could not be shown.`);
+    }
+  }
+  closePaper() {
+    this.reading.set(undefined);
+    this.showing.set(undefined);
+    this.papers.held = undefined;
+    this.focus();
+  }
+
   isShape = computed(() => {
     const { figure } = this.ui().style;
     this.revision();
@@ -1807,6 +1917,8 @@ export class Designer implements OnInit, OnDestroy {
   private outside(event: ClipboardEvent) {
     const active = document.activeElement;
     return (
+      !!this.reading() ||
+      !!this.showing() ||
       !event.clipboardData ||
       this.typing(active) ||
       !this.host.nativeElement.contains(active)
@@ -1955,7 +2067,8 @@ export class Designer implements OnInit, OnDestroy {
     }
     const sizes = new Map<string, { width: number; height: number }>();
     const shown = pieces.flatMap((x) => {
-      if (x.type === "image") return x;
+      if (x.type === "image" || x.type === "pdf")
+        return { asset: keyOf(x), width: x.width, height: x.height };
       if (x.type !== "mind") return [];
       const { scale = 1 } = x;
       return x.topics.flatMap(({ image }) =>
@@ -1971,7 +2084,19 @@ export class Designer implements OnInit, OnDestroy {
     for (const { asset, width, height } of shown)
       if (width > (sizes.get(asset)?.width ?? 0))
         sizes.set(asset, { width, height });
-    const embed = await prepare(sizes, this.pictureOf).catch(() => undefined);
+    const pages = new Map(
+      pieces.flatMap((x) => (x.type === "pdf" ? [[keyOf(x), x]] : [])),
+    );
+    // A document that is gone keeps the picture that it was saved with.
+    const paint = async (key: string, most: number) => {
+      const page = pages.get(key);
+      return page && this.fileOf(page.asset)
+        ? this.papers.paint(page.asset, page.page, most)
+        : undefined;
+    };
+    const embed = await prepare(sizes, this.pictureOf, paint).catch(
+      () => undefined,
+    );
     if (!embed) {
       this.busy.set(false);
       this.problem.set(
@@ -2010,7 +2135,7 @@ export class Designer implements OnInit, OnDestroy {
       );
     let bytes = write(2);
     // Many pictures share the space by getting fewer pixels.
-    for (const density of [1.2, 0.7])
+    for (const density of [1.2, 0.7, 0.4])
       if (sizes.size && bytes.length > maxAssetSize) bytes = write(density);
     this.busy.set(false);
     if (bytes.length > maxAssetSize) {

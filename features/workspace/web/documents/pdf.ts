@@ -16,9 +16,10 @@ import { Icon } from "../drawing/parts";
 import { Contents, type Entry } from "./contents";
 import { find, type Match, type Part, type Wanted } from "./find";
 import { loadPdf } from "./open";
-import { least, most, Pages, textOf, type Layout, type Target } from "./pages";
+import { least, most, Pages, textOf, type Layout } from "./pages";
 import { printPdf } from "./paint";
 import { Slides } from "./slides";
+import { targetOf, type Target } from "./target";
 import { Thumbs } from "./thumbs";
 
 const steps = [0.25, 0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 3, 4, 6, 8];
@@ -543,7 +544,8 @@ export class Pdf {
     this.pages!.shown = this.config!;
   }
   async follow({ dest }: Entry) {
-    const target = await this.pages?.targetOf(dest);
+    const pdf = this.pdf();
+    const target = pdf && (await targetOf(pdf, dest));
     if (target) this.jump(target);
   }
   async take({ id, name }: Attached) {

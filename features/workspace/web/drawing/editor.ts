@@ -35,6 +35,7 @@ import {
   shifted,
   signAt,
   signSize,
+  toLocal,
   toWorld,
   type Boxed,
   type End,
@@ -67,6 +68,13 @@ import {
 } from "./tools";
 import { View } from "./view";
 
+/** A page of a document, and how large it is. */
+export type Sized = { page: number; width: number; height: number };
+/** Whether a point is on an object, not on its caption. */
+function isInside(piece: Boxed, point: Point) {
+  const { x, y } = toLocal(piece, point);
+  return x >= 0 && y >= 0 && x <= piece.width && y <= piece.height;
+}
 export type Letters = {
   font?: string;
   bold?: true;
@@ -120,6 +128,7 @@ const styled = {
   text: ["color", ...letters],
   icon: ["color", "letterColor", ...letters, ...caption],
   image: ["letterColor", ...letters, ...caption],
+  pdf: ["letterColor", ...letters, ...caption],
   ui: ["color", "dark"],
   table: ["color", "stroke", "dash", "letterColor", ...boxed],
   frame: [],
@@ -1277,15 +1286,22 @@ export class Editor {
   }
   /** Places pictures in a row, around a point if there is one. */
   addImages(
-    images: { asset: string; width: number; height: number }[],
+    images: {
+      asset: string;
+      width: number;
+      height: number;
+      /** Only documents have pages. */
+      pages?: number;
+    }[],
     point?: Point,
   ) {
     if (!images.length) return;
     const gap = 24;
-    const sized = images.map(({ asset, width, height }) => {
-      const by = Math.min(1, 480 / Math.max(width, height));
+    const sized = images.map(({ asset, width, height, pages }) => {
+      const most = pages ? 720 : 480;
+      const by = Math.min(1, most / Math.max(width, height));
       const side = (x: number) => Math.max(8, round(x * by, 1));
-      return { asset, width: side(width), height: side(height) };
+      return { asset, pages, width: side(width), height: side(height) };
     });
     const width = sized.reduce((sum, x) => sum + x.width + gap, -gap);
     const height = Math.max(...sized.map((x) => x.height));
@@ -1295,13 +1311,47 @@ export class Editor {
     let id = this.scene.nextId();
     let z = this.scene.above();
     this.put(
-      sized.map((image) => {
-        const piece = { ...image, type: "image" as const, id: id++, z: z++ };
+      sized.map(({ pages, ...image }): Piece => {
+        const own = { ...image, id: id++, z: z++ };
+        const piece = pages
+          ? { ...own, type: "pdf" as const, page: 1, pages }
+          : { ...own, type: "image" as const };
         const at = { x: round(x, 0.5), y: round(y, 0.5) };
         x += image.width + gap;
         return { ...piece, ...at };
       }),
     );
+  }
+  /** Shows another page of a document, which stays as wide as it was. */
+  turnPage(id: number, { page, width, height }: Sized) {
+    const piece = this.scene.get(id);
+    if (piece?.type !== "pdf" || piece.page === page) return;
+    const high = round((piece.width * height) / width, 1);
+    this.update(id, { page, height: Math.max(8, high) });
+  }
+  /** Lays pages of a document beside it, as objects of their own. */
+  layPages(id: number, pages: Sized[]) {
+    const from = this.scene.get(id);
+    if (from?.type !== "pdf" || !pages.length) return;
+    const { asset, width } = from;
+    const gap = 24;
+    const columns = Math.min(10, Math.ceil(Math.sqrt(pages.length * 1.5)));
+    const left = from.x + width + gap * 2;
+    let next = this.scene.nextId();
+    let z = this.scene.above();
+    let y = from.y;
+    const put: Piece[] = [];
+    for (let i = 0; i < pages.length; i += columns) {
+      const row = pages.slice(i, i + columns).map((page, column) => ({
+        ...{ type: "pdf" as const, id: next++, z: z++ },
+        ...{ asset, page: page.page, pages: from.pages },
+        ...{ x: left + column * (width + gap), y, width },
+        height: Math.max(8, round((width * page.height) / page.width, 1)),
+      }));
+      y += Math.max(...row.map((x) => x.height)) + gap;
+      put.push(...row);
+    }
+    this.put(put);
   }
 
   // Text
@@ -1327,8 +1377,12 @@ export class Editor {
   }
   /** Opens the fields of a card, which the page shows. */
   opened = (_card: Card) => {};
+  /** Opens a document to read it. */
+  reads = (_piece: Of<"pdf">) => {};
   write(id: number, point?: Point) {
     const piece = this.scene.get(id);
+    if (piece?.type === "pdf" && point && isInside(piece, point))
+      return this.reads(piece);
     if (!piece || piece.locked) return;
     if (piece.type === "mind") return void this.mind.open(piece, point);
     if (piece.type === "table") return void this.table.open(piece, point);

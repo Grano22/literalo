@@ -821,6 +821,66 @@ lit-ui-panel .form-input {
   margin: 0;
   object-fit: contain;
 }
+.image-list span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+lit-paper-tools {
+  display: contents;
+}
+.paper-name {
+  max-width: 150px;
+  color: inherit;
+  overflow: hidden;
+  font-size: 14px;
+  padding-left: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.paper-count {
+  font-size: 13px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+lit-paper-tools > .form-input {
+  width: 3.4em;
+  min-height: 0;
+  padding: 5px;
+  text-align: center;
+}
+lit-paper-tools > .hint {
+  font-size: 13px;
+  padding: 0 8px;
+}
+.paper-contents {
+  max-height: min(420px, 55dvh);
+  overflow: auto;
+}
+.board-dialog.reader-dialog {
+  width: min(1100px, calc(100vw - 24px));
+  overflow: hidden;
+}
+.reader-dialog header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  margin-bottom: 12px;
+  padding: 0;
+}
+.reader-dialog h2 {
+  flex: 1 1 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reader-dialog lit-pdf .viewer:has(.pdf-pages) {
+  height: calc(100dvh - 150px);
+}
 .ui-list {
   display: grid;
   gap: 6px;

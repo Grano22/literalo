@@ -79,6 +79,8 @@ function kindOf(piece: Piece) {
       return `table ${piece.rows.length}×${piece.columns.length}`;
     case "pad":
       return "stack of notes";
+    case "pdf":
+      return "document";
     default:
       return piece.type;
   }
@@ -273,6 +275,8 @@ function wordsOf(piece: Boxed, reactions?: Map<string, string[]>) {
   }
   if (piece.type !== "card") words.push(...labels);
   if (piece.type === "image") words.push(`[asset ${piece.asset}]`);
+  if (piece.type === "pdf")
+    words.push(`[asset ${piece.asset} page ${piece.page} of ${piece.pages}]`);
   if (piece.href) words.push(`<${piece.href}>`);
   if (piece.group) words.push(`(group ${piece.group})`);
   if (piece.author) words.push(`(by ${line(piece.author)})`);
@@ -427,6 +431,9 @@ export function objectsOf(pieces: Piece[], ask: Question): object[] {
       }),
       ...(piece.type === "pad" && { notes: piece.notes.filter(Boolean) }),
       ...(piece.type === "image" && { asset: piece.asset }),
+      ...(piece.type === "pdf" && {
+        ...{ asset: piece.asset, page: piece.page, pages: piece.pages },
+      }),
       ...(piece.type === "mind" && { topics: piece.topics.length }),
       ...(piece.type === "table" && dataOf(piece, ask, query)),
       ...(ask.places && {

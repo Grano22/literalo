@@ -1,6 +1,7 @@
 import { Component, computed, input, output, signal } from "@angular/core";
 import type { Item } from "../../../../packages/shared";
 import { fileAddress } from "../assets/preview";
+import { Icon } from "./parts";
 
 /** The type of what is dragged from this panel onto the board. */
 export const imageType = "application/x-literalo-image";
@@ -9,6 +10,7 @@ const page = 40;
 /** Pictures of the product, and ways to add more. */
 @Component({
   selector: "lit-image-panel",
+  imports: [Icon],
   template: `
     @if (images().length > 8) {
       <input
@@ -35,13 +37,18 @@ const page = 40;
               (click)="pick.emit(x.id)"
               (dragstart)="drag($event, x.id)"
             >
-              <img
-                alt=""
-                loading="lazy"
-                decoding="async"
-                draggable="false"
-                [src]="address(x)"
-              />
+              @if (x.file?.type === "application/pdf") {
+                <lit-icon name="document" />
+                <span>{{ x.title }}</span>
+              } @else {
+                <img
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  draggable="false"
+                  [src]="address(x)"
+                />
+              }
             </button>
           </li>
         }
@@ -64,7 +71,7 @@ const page = 40;
       #picker
       type="file"
       multiple
-      accept="image/*,.zip"
+      accept="image/*,application/pdf,.zip"
       aria-label="Files"
       i18n-aria-label
       (change)="choose(picker)"
@@ -80,7 +87,7 @@ const page = 40;
     </button>
     <form class="image-address" (submit)="fetch($event, web)">
       <label>
-        <span i18n>Address of the picture</span>
+        <span i18n>Address of the picture or PDF</span>
         <input
           #web
           type="url"
@@ -100,8 +107,8 @@ const page = 40;
       }
     </div>
     <p class="hint" i18n>
-      You can also drop or paste pictures. New ones are kept in the assets,
-      where you can add their license.
+      You can also drop or paste pictures and PDF files. New ones are kept in
+      the assets, where you can add their license.
     </p>
   `,
 })

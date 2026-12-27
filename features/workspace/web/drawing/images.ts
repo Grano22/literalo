@@ -19,9 +19,10 @@ export const sizeOf = ({ naturalWidth, naturalHeight }: HTMLImageElement) =>
   naturalWidth && naturalHeight
     ? { width: naturalWidth, height: naturalHeight }
     : { width: 300, height: 300 };
+type Drawn = HTMLImageElement | HTMLCanvasElement;
 /** Paints a picture so that its longer side has at most this many pixels. */
-function smaller(image: HTMLImageElement, most: number) {
-  const { width, height } = sizeOf(image);
+function smaller(image: Drawn, most: number) {
+  const { width, height } = "naturalWidth" in image ? sizeOf(image) : image;
   const by = Math.min(1, most / Math.max(width, height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(width * by));
@@ -58,9 +59,14 @@ export async function shrunk(file: File, limit: number): Promise<File> {
 export async function prepare(
   wanted: Map<string, { width: number; height: number }>,
   addressOf: (asset: string) => { address: string; type: string } | undefined,
+  /** Draws what is no picture by itself, such as the page of a document. */
+  paint: (key: string, most: number) => Promise<Drawn | undefined>,
 ): Promise<(density: number) => Embedded> {
   const all = await Promise.all(
     [...wanted].map(async ([asset, size]) => {
+      const longer = Math.max(size.width, size.height);
+      const drawn = await paint(asset, Math.min(largest, longer * 2));
+      if (drawn) return { asset, size, image: drawn };
       const found = addressOf(asset);
       if (!found) throw Error(asset);
       const { address, type } = found;
@@ -92,7 +98,7 @@ export async function prepare(
     );
 }
 const embedded =
-  /<image id="picture-([0-9a-f-]{36})"[^>]*? href="(data:(image\/(?:webp|png|jpeg|svg\+xml))[;,][^"<]*)"/g;
+  /<image id="picture-([0-9a-f-]{36}(?:-\d+)?)"[^>]*? href="(data:(image\/(?:webp|png|jpeg|svg\+xml))[;,][^"<]*)"/g;
 /** The pictures that a saved file brings along, for assets that are gone. */
 export const imagesIn = (svg: string) =>
   new Map(
