@@ -39,6 +39,7 @@ import { Designer } from "./drawing/designer";
 import { Breadcrumbs, type Crumb } from "./breadcrumbs";
 import { fromPath, settingsPath, toPath } from "./route";
 import { Copy } from "./copy";
+import { SearchHighlight } from "./search-highlight";
 import { defaultThread, ThreadType, threadType } from "./thread-type";
 import { readAttachment } from "./read-file";
 import { TicketPage } from "./tickets/ticket";
@@ -92,6 +93,7 @@ import {
     Library,
     Breadcrumbs,
     Copy,
+    SearchHighlight,
     ThreadType,
     TicketPage,
     Tags,
@@ -148,7 +150,7 @@ export class App {
   optionIcon = optionIcon;
   availability = availability;
   statuses = statuses;
-  query = "";
+  searches = [""];
   filter = "";
   board = true;
   saving = signal(false);
@@ -213,7 +215,7 @@ export class App {
   }
   openDiscussion(id: string) {
     this.go(4);
-    this.query = id;
+    this.searches[0] = id;
   }
   newTicket(feature: string) {
     this.edit(undefined, this.selected, undefined, "Ticket");
@@ -221,6 +223,24 @@ export class App {
   }
   get kind() {
     return this.kinds[this.page];
+  }
+  get searchTerms() {
+    return this.searches.map((query) => query.trim()).filter(Boolean);
+  }
+  addSearch() {
+    if (this.searches.length < 5) this.searches.push("");
+  }
+  searchLabel(index: number) {
+    return $localize`Search ${index + 1}:number:`;
+  }
+
+  removeSearchLabel(index: number) {
+    return $localize`Remove search ${index + 1}:number:`;
+  }
+
+  removeSearch(index: number) {
+    if (index > 0 && index < this.searches.length)
+      this.searches.splice(index, 1);
   }
   assetKey = assetKey;
   assetKeys = assetKeys;
@@ -248,6 +268,7 @@ export class App {
     ].join(" ");
   }
   get records() {
+    const terms = this.searchTerms.map((term) => term.toLowerCase());
     return this.store
       .items()
       .filter(
@@ -255,9 +276,10 @@ export class App {
           x.kind === this.kind &&
           (this.page === 0 || x.parent === (this.selected || null)) &&
           (!this.thread || threadType(x.data["Thread type"]) === this.thread) &&
-          this.searchText(x)
-            .toLowerCase()
-            .includes(this.query.trim().toLowerCase()),
+          (!terms.length ||
+            terms.some((term) =>
+              this.searchText(x).toLowerCase().includes(term),
+            )),
       );
   }
   /** The thread type the discussions are narrowed to. */
@@ -337,7 +359,8 @@ export class App {
   }
   private show(path: string) {
     this.notice.set("");
-    this.query = this.filter = this.thread = "";
+    this.searches = [""];
+    this.filter = this.thread = "";
     this.diagram = {};
     const settings = path === settingsPath;
     this.account.screen.set(settings ? "preferences" : "login");

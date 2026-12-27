@@ -143,7 +143,7 @@
               </button>
             }
           }
-          @if (page === 0 || page === 2) {
+          @if (page === 0 || page === 2 || page === 3) {
             <select
               class="form-select"
               aria-label="Filter by"
@@ -170,14 +170,39 @@
               }
             </select>
           }
-          <input
-            type="search"
-            class="form-input"
-            aria-label="Search"
-            i18n-aria-label
-            placeholder="Search…"
-            [(ngModel)]="query"
-          />
+          @for (search of searches; track $index; let i = $index) {
+            <div class="search-control">
+              <span
+                class="search-color"
+                [class.search-color-0]="i === 0"
+                [class.search-color-1]="i === 1"
+                [class.search-color-2]="i === 2"
+                [class.search-color-3]="i === 3"
+                [class.search-color-4]="i === 4"
+                aria-hidden="true"
+                >{{ i + 1 }}</span
+              >
+              <input
+                type="search"
+                class="form-input"
+                [attr.aria-label]="searchLabel(i)"
+                placeholder="Search…"
+                [(ngModel)]="searches[i]"
+              />
+              @if (i > 0) {
+                <button
+                  type="button"
+                  [attr.aria-label]="removeSearchLabel(i)"
+                  (click)="removeSearch(i)"
+                >
+                  <span i18n>Remove</span>
+                </button>
+              }
+            </div>
+          }
+          @if (searches.length < 5) {
+            <button type="button" (click)="addSearch()" i18n>Add search</button>
+          }
           @if (page === 3) {
             <button (click)="board = !board">
               @if (board) {
@@ -209,7 +234,8 @@
               [attr.aria-pressed]="thread === x.type"
               (click)="thread = x.type"
             >
-              <lit-thread-type [value]="x.type" /> {{ x.count }}
+              <lit-thread-type [value]="x.type" [terms]="searchTerms" />
+              {{ x.count }}
             </button>
           }
         </div>
@@ -263,14 +289,14 @@
       } @else if (!rows.length) {
         <section class="empty">
           <h2>
-            @if (query || thread) {
+            @if (searchTerms.length || thread) {
               <ng-container i18n>No matches</ng-container>
             } @else {
               {{ emptyPages[page] }}
             }
           </h2>
           <p>
-            @if (query) {
+            @if (searchTerms.length) {
               <ng-container i18n>Try a different search.</ng-container>
             } @else if (page) {
               <ng-container i18n
@@ -293,7 +319,12 @@
               (dragover)="hover($event, status)"
               (drop)="drop($event, status)"
             >
-              <h3>{{ label(status) }} · {{ column.length }}</h3>
+              <h3>
+                <lit-search-highlight
+                  [text]="label(status) + ' · ' + column.length"
+                  [terms]="searchTerms"
+                />
+              </h3>
               @for (x of column; track x.id) {
                 <ng-container
                   [ngTemplateOutlet]="card"
@@ -307,7 +338,11 @@
         <div [class.card-grid]="page === 0 || page === 2">
           @for (x of rows; track x.id) {
             @if (page === 2) {
-              <lit-feature-card [feature]="x" (view)="openFeature(x.id)" />
+              <lit-feature-card
+                [feature]="x"
+                [terms]="searchTerms"
+                (view)="openFeature(x.id)"
+              />
             } @else {
               <ng-container
                 [ngTemplateOutlet]="card"
@@ -349,20 +384,28 @@
         <button class="edit" (click)="edit(x)" i18n>Edit</button>
       }
       @if (page === 4) {
-        <lit-thread-type [value]="x.data['Thread type']" />
+        <lit-thread-type
+          [value]="x.data['Thread type']"
+          [terms]="searchTerms"
+        />
       }
       @if (page === 0) {
         <h2>
-          <button class="link" (click)="select(x.id)">{{ x.title }} →</button>
+          <button class="link" (click)="select(x.id)">
+            <lit-search-highlight
+              [text]="x.title + ' →'"
+              [terms]="searchTerms"
+            />
+          </button>
         </h2>
       } @else if (page === 3) {
         <h2>
           <button type="button" class="link" (click)="openTicket(x.id)">
-            {{ x.title }}
+            <lit-search-highlight [text]="x.title" [terms]="searchTerms" />
           </button>
         </h2>
       } @else {
-        <h2>{{ x.title }}</h2>
+        <h2><lit-search-highlight [text]="x.title" [terms]="searchTerms" /></h2>
       }
       @if (page === 3) {
         <div class="ticket-id">
@@ -400,7 +443,10 @@
             class="feature-link"
             (click)="openFeature(parent.id)"
           >
-            <ng-container i18n>Feature · {{ parent.title }}</ng-container>
+            <lit-search-highlight
+              [text]="'Feature · ' + parent.title"
+              [terms]="searchTerms"
+            />
           </button>
         }
         @if (x.source) {
@@ -418,7 +464,12 @@
           @if (page === 3) {
             <div class="copy-field">
               <small>{{ label(f) }}</small>
-              <p class="copy-text">{{ display(f, x.data[f]) }}</p>
+              <p class="copy-text">
+                <lit-search-highlight
+                  [text]="display(f, x.data[f])"
+                  [terms]="searchTerms"
+                />
+              </p>
               <lit-copy [name]="label(f)" [value]="x.data[f]" />
             </div>
           } @else {
@@ -426,11 +477,18 @@
             @if (f === "Tags") {
               <div class="my-2 flex flex-wrap gap-2">
                 @for (tag of splitTags(x.data[f]); track $index) {
-                  <span class="tag-chip">{{ tag }}</span>
+                  <span class="tag-chip">
+                    <lit-search-highlight [text]="tag" [terms]="searchTerms" />
+                  </span>
                 }
               </div>
             } @else {
-              <p>{{ display(f, x.data[f]) }}</p>
+              <p>
+                <lit-search-highlight
+                  [text]="display(f, x.data[f])"
+                  [terms]="searchTerms"
+                />
+              </p>
             }
           }
         }
@@ -468,7 +526,7 @@
         <small i18n>Thread · {{ x.id.slice(0, 8) }}</small>
         @for (c of comments(x.id); track c.id) {
           <blockquote>
-            {{ c.title }}
+            <lit-search-highlight [text]="c.title" [terms]="searchTerms" />
             @if (c.createdBy) {
               <small i18n>By {{ c.createdBy.name }}</small>
             }

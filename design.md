@@ -14,6 +14,8 @@ Literalo guides an idea to a shipped feature. Each stage has a gate and always s
 
 Every page has its own address and shows its place as breadcrumbs: Projects, the project, the section and the record.
 
+Project, feature, ticket and discussion lists support up to five simultaneous searches. A record matches when any search matches, and each search's matches are highlighted in its own color. Ticket lists can narrow searches to a selected ticket field.
+
 ### Projects
 
 Each project may have an Owner selected from verified workspace accounts. The project stores the account's stable ID, not user-entered text.

@@ -10,6 +10,7 @@ import type { Item } from "../../../../packages/shared";
 import { label, spoken } from "../labels";
 import { splitTags } from "../tags";
 import { Workspace } from "../workspace";
+import { SearchHighlight } from "../search-highlight";
 import { ago } from "./history";
 
 /** Tickets of a feature and how many of them are finished. */
@@ -23,39 +24,58 @@ export function progress(items: Item[], feature: string) {
 
 @Component({
   selector: "lit-feature-card",
+  imports: [SearchHighlight],
   template: `
     @let item = feature();
     <article class="feature-card">
       <div class="feature-badges">
         @if (item.data["Version"]) {
-          <span class="badge mono">{{ item.data["Version"] }}</span>
+          <span class="badge mono">
+            <lit-search-highlight
+              [text]="item.data['Version']"
+              [terms]="terms()"
+            />
+          </span>
         }
         @if (item.data["State"]; as state) {
           <span
             class="badge"
             [class.stable]="state === 'Stable'"
             [class.experimental]="state === 'Experimental'"
-            >{{ label(state) }}</span
           >
+            <lit-search-highlight [text]="label(state)" [terms]="terms()" />
+          </span>
         }
         @if (item.data["Development status"]) {
-          <span class="badge">{{ item.data["Development status"] }}</span>
+          <span class="badge">
+            <lit-search-highlight
+              [text]="item.data['Development status']"
+              [terms]="terms()"
+            />
+          </span>
         }
       </div>
       <h2>
         <button type="button" class="link" (click)="view.emit()">
-          {{ item.title }}
+          <lit-search-highlight [text]="item.title" [terms]="terms()" />
         </button>
       </h2>
       @if (item.data["Description"]) {
-        <p class="feature-lead">{{ item.data["Description"] }}</p>
+        <p class="feature-lead">
+          <lit-search-highlight
+            [text]="item.data['Description']"
+            [terms]="terms()"
+          />
+        </p>
       } @else {
         <p class="feature-lead none" i18n>No description yet</p>
       }
       @if (tags().length) {
         <div class="flex flex-wrap gap-2">
           @for (tag of tags(); track $index) {
-            <span class="tag-chip">{{ tag }}</span>
+            <span class="tag-chip">
+              <lit-search-highlight [text]="tag" [terms]="terms()" />
+            </span>
           }
         </div>
       }
@@ -67,10 +87,15 @@ export function progress(items: Item[], feature: string) {
               <dd>
                 @if (field === "Availability") {
                   @for (part of value.split(", "); track part) {
-                    <span class="fact-part">{{ label(part) }}</span>
+                    <span class="fact-part">
+                      <lit-search-highlight
+                        [text]="label(part)"
+                        [terms]="terms()"
+                      />
+                    </span>
                   }
                 } @else {
-                  {{ value }}
+                  <lit-search-highlight [text]="value" [terms]="terms()" />
                 }
               </dd>
             </div>
@@ -120,6 +145,7 @@ export class FeatureCard {
   locale = inject(LOCALE_ID);
   store = inject(Workspace);
   feature = input.required<Item>();
+  terms = input<string[]>([]);
   view = output();
   facts = ["Category", "Since", "Release planned", "Availability"];
   tags = computed(() => splitTags(this.feature().data["Tags"]));

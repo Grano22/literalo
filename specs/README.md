@@ -33,6 +33,7 @@
 | [027 Thread types](027-thread-types.md) | Implemented |
 | [028 Breadcrumbs and addresses](028-addresses.md) | Implemented |
 | [029 Product assets](029-product-assets.md) | Implemented |
+| [030 Dashboard search](030-dashboard-search.md) | Implemented, browser verification pending |
 | [031 Illustration Designer](031-illustration-designer.md) | Implemented |
 | [032 Architecture diagrams](032-architecture.md) | Implemented |
 | [033 Board editor](033-board-editor.md) | Implemented |

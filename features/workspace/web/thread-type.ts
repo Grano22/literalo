@@ -2,6 +2,7 @@ import { Component, computed, input } from "@angular/core";
 import { threadTypes } from "../../../packages/shared";
 import { optionIcon } from "./editor";
 import { label } from "./labels";
+import { SearchHighlight } from "./search-highlight";
 
 export const defaultThread = threadTypes[0];
 /** Discussions from before types existed are general ones. */
@@ -10,6 +11,7 @@ export const threadType = (value?: string) => value || defaultThread;
 /** The icon and name of a thread type. Its color comes from the class. */
 @Component({
   selector: "lit-thread-type",
+  imports: [SearchHighlight],
   host: { "[class]": "'thread thread-' + index()" },
   template: `
     <svg
@@ -25,13 +27,14 @@ export const threadType = (value?: string) => value || defaultThread;
     >
       <path [attr.d]="optionIcon(type(), 0)" />
     </svg>
-    {{ label(type()) }}
+    <lit-search-highlight [text]="label(type())" [terms]="terms()" />
   `,
 })
 export class ThreadType {
   optionIcon = optionIcon;
   label = label;
   value = input<string>();
+  terms = input<string[]>([]);
   type = computed(() => threadType(this.value()));
   index = computed(() =>
     Math.max(
