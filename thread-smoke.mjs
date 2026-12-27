@@ -80,6 +80,16 @@ export async function checkDiscussionMarkdown(p) {
   );
   const source =
     "**Thread details**\n\n- One\n- Two\n\n[Reference](https://example.com/)\n\n<svg onload=alert(1)>\n\n[Unsafe](javascript:alert(1))\n\n![Tracking pixel](https://example.com/pixel.png)";
+  const richContent = [
+    "## Overview",
+    "See [the second section](#overview-1).",
+    "## Overview",
+    "- Parent\n  - Child\n    1. Grandchild",
+    "| Key | Value |\n| --- | --- |\n| blue | 42 |",
+    "> [!WARNING]\n> Back up your work.",
+    "```rust\nfn main() { let n = 42; }\n```",
+    "```unknown-language\nplain payload\n```",
+  ].join("\n\n");
   await body.fill(source);
   await dialog.getByRole("button", { name: "Visual", exact: true }).click();
   const visual = dialog.getByRole("textbox", {
@@ -98,8 +108,14 @@ export async function checkDiscussionMarkdown(p) {
   );
   await dialog.getByRole("button", { name: "Split", exact: true }).click();
   assert.equal(await body.inputValue(), source);
-  await body.fill("**Thread details**\n\nEditable from both sides.");
+  await body.fill(
+    "**Thread details**\n\nEditable from both sides.\n\n" + richContent,
+  );
   await visual.getByText("Editable from both sides.").waitFor();
+  await visual.locator("pre .hljs-keyword").first().waitFor();
+  await dialog.locator(".md-raw .hljs-keyword").first().waitFor();
+  assert.equal(await visual.locator("table").count(), 1);
+  assert.equal(await visual.locator("ul ul ol").count(), 1);
   await visual.evaluate((element) => {
     const data = new DataTransfer();
     data.setData("text/plain", "**Safe paste**");
@@ -126,6 +142,42 @@ export async function checkDiscussionMarkdown(p) {
   await button("Markdown conversation").click();
   const threadUrl = p.url();
   assert.match(threadUrl, /\/discussions\/[a-f0-9-]+$/);
+  const post = p.locator(".discussion-feed article").first();
+  const toc = post.locator(".md-toc");
+  assert.equal(await toc.getAttribute("open"), null);
+  await toc.getByText("Table of contents", { exact: true }).click();
+  assert.equal(await toc.getByRole("link", { name: "Overview" }).count(), 2);
+  await toc.getByRole("link", { name: "Overview" }).last().click();
+  assert.equal(
+    await p.evaluate(() => document.activeElement?.textContent?.trim()),
+    "Overview",
+  );
+  assert.ok(
+    await p.evaluate(() =>
+      document.activeElement?.classList.contains("md-section-1"),
+    ),
+  );
+  await post.getByRole("link", { name: "the second section" }).click();
+  assert.ok(
+    await p.evaluate(() =>
+      document.activeElement?.classList.contains("md-section-1"),
+    ),
+  );
+  await post
+    .locator(".md-alert-warning")
+    .getByText("Back up your work.")
+    .waitFor();
+  await post.locator("pre .hljs-keyword").first().waitFor();
+  assert.equal(await post.locator("table").count(), 1);
+  assert.equal(await post.locator("ul ul ol").count(), 1);
+  assert.equal(
+    await post
+      .locator("pre")
+      .filter({ hasText: "plain payload" })
+      .locator("span")
+      .count(),
+    0,
+  );
   const composer = p.locator(".comment-form");
   const replyInput = composer.getByLabel("Write a reply");
   await composer.getByRole("button", { name: "Split", exact: true }).click();

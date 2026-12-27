@@ -2001,7 +2001,8 @@
         <note category="location">features/specs/web/index.ts:91,93</note>
         <note category="location">features/workspace/web/app.html:909,912</note>
         <note category="location">features/workspace/web/features/feature.html:171,173</note>
-        <note category="location">features/workspace/web/markdown-editor.ts:106,110</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:125,129</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:143,147</note>
         <note category="location">features/workspace/web/projects/portfolio.html:88,91</note>
       </notes>
       <segment>
@@ -3818,7 +3819,7 @@
         <note category="location">features/workspace/web/drawing/card-form.html:163,166</note>
         <note category="location">features/workspace/web/drawing/designer.html:1122,1124</note>
         <note category="location">features/workspace/web/drawing/designer.html:1124,1125</note>
-        <note category="location">features/workspace/web/markdown-editor.ts:35</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:54</note>
         <note category="location">features/workspace/web/photos/names.ts:96</note>
       </notes>
       <segment>
@@ -4270,6 +4271,7 @@
         <note category="location">features/workspace/web/drawing/designer.ts:1007</note>
         <note category="location">features/workspace/web/drawing/mind/names.ts:27</note>
         <note category="location">features/workspace/web/drawing/ui-panel.ts:47</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:49</note>
       </notes>
       <segment>
         <source>Table</source>
@@ -6127,7 +6129,7 @@
         <note category="location">features/workspace/web/drawing/mind/panel.html:355,357</note>
         <note category="location">features/workspace/web/drawing/mind/panel.html:357,358</note>
         <note category="location">features/workspace/web/drawing/table/text-fields.ts:128</note>
-        <note category="location">features/workspace/web/markdown-editor.ts:23</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:24</note>
       </notes>
       <segment>
         <source>Bold</source>
@@ -6140,7 +6142,7 @@
         <note category="location">features/workspace/web/drawing/mind/panel.html:367,369</note>
         <note category="location">features/workspace/web/drawing/mind/panel.html:369,370</note>
         <note category="location">features/workspace/web/drawing/table/text-fields.ts:129</note>
-        <note category="location">features/workspace/web/markdown-editor.ts:24</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:25</note>
       </notes>
       <segment>
         <source>Italic</source>
@@ -6666,6 +6668,7 @@
     <unit id="6759205696902713848">
       <notes>
         <note category="location">features/workspace/web/drawing/mind/names.ts:87</note>
+        <note category="location">features/workspace/web/markdown.ts:36</note>
       </notes>
       <segment>
         <source>Warning</source>
@@ -7061,6 +7064,7 @@
     <unit id="4388879716045736175">
       <notes>
         <note category="location">features/workspace/web/drawing/mind/panel.html:79,82</note>
+        <note category="location">features/workspace/web/markdown.ts:33</note>
       </notes>
       <segment>
         <source>Note</source>
@@ -7904,7 +7908,7 @@
     <unit id="2434944824726929798">
       <notes>
         <note category="location">features/workspace/web/drawing/table/tools.ts:57,61</note>
-        <note category="location">features/workspace/web/markdown-editor.ts:143</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:180</note>
       </notes>
       <segment>
         <source>Split</source>
@@ -11767,7 +11771,7 @@ Undo</source>
     </unit>
     <unit id="6317126528752584322">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:25</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:26</note>
       </notes>
       <segment>
         <source>Heading</source>
@@ -11775,7 +11779,7 @@ Undo</source>
     </unit>
     <unit id="7906458871395232033">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:28</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:29</note>
       </notes>
       <segment>
         <source>List</source>
@@ -11783,7 +11787,7 @@ Undo</source>
     </unit>
     <unit id="1103299628984958400">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:31</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:32</note>
       </notes>
       <segment>
         <source>Quote</source>
@@ -11791,15 +11795,55 @@ Undo</source>
     </unit>
     <unit id="8186013988289067040">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:32</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:33</note>
       </notes>
       <segment>
         <source>Code</source>
       </segment>
     </unit>
+    <unit id="7847171946828670653">
+      <notes>
+        <note category="location">features/workspace/web/markdown-editor.ts:36</note>
+      </notes>
+      <segment>
+        <source>Numbered list</source>
+      </segment>
+    </unit>
+    <unit id="4469751487875355118">
+      <notes>
+        <note category="location">features/workspace/web/markdown-editor.ts:41</note>
+      </notes>
+      <segment>
+        <source>Indent list item</source>
+      </segment>
+    </unit>
+    <unit id="1352699754901678394">
+      <notes>
+        <note category="location">features/workspace/web/markdown-editor.ts:46</note>
+      </notes>
+      <segment>
+        <source>Outdent list item</source>
+      </segment>
+    </unit>
+    <unit id="4483968208088726337">
+      <notes>
+        <note category="location">features/workspace/web/markdown-editor.ts:50</note>
+      </notes>
+      <segment>
+        <source>Note alert</source>
+      </segment>
+    </unit>
+    <unit id="5953425146193292178">
+      <notes>
+        <note category="location">features/workspace/web/markdown-editor.ts:51</note>
+      </notes>
+      <segment>
+        <source>Code block</source>
+      </segment>
+    </unit>
     <unit id="8278354129048179529">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:50,53</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:68,71</note>
       </notes>
       <segment>
         <source>Markdown formatting</source>
@@ -11807,15 +11851,31 @@ Undo</source>
     </unit>
     <unit id="1313169192265458301">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:78,81</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:96,99</note>
       </notes>
       <segment>
         <source>Markdown editing mode</source>
       </segment>
     </unit>
+    <unit id="4706830505543712420">
+      <notes>
+        <note category="location">features/workspace/web/markdown-editor.ts:113,114</note>
+      </notes>
+      <segment>
+        <source>Code language</source>
+      </segment>
+    </unit>
+    <unit id="7479285491842049508">
+      <notes>
+        <note category="location">features/workspace/web/markdown-editor.ts:122,124</note>
+      </notes>
+      <segment>
+        <source> Insert code block </source>
+      </segment>
+    </unit>
     <unit id="8667563605166888223">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:95,99</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:132,136</note>
       </notes>
       <segment>
         <source>Link URL</source>
@@ -11823,7 +11883,7 @@ Undo</source>
     </unit>
     <unit id="4400522273819317105">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:103,105</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:140,142</note>
       </notes>
       <segment>
         <source> Insert link </source>
@@ -11831,7 +11891,7 @@ Undo</source>
     </unit>
     <unit id="2091295268977103253">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:141</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:178</note>
       </notes>
       <segment>
         <source>Raw</source>
@@ -11839,7 +11899,7 @@ Undo</source>
     </unit>
     <unit id="176866205929748954">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:142</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:179</note>
       </notes>
       <segment>
         <source>Visual</source>
@@ -11847,8 +11907,8 @@ Undo</source>
     </unit>
     <unit id="4139263750387623963">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:209</note>
-        <note category="location">features/workspace/web/markdown-editor.ts:343</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:297</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:513</note>
       </notes>
       <segment>
         <source>The Markdown exceeds the character limit.</source>
@@ -11856,18 +11916,58 @@ Undo</source>
     </unit>
     <unit id="8649977671250708367">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:239</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:328</note>
       </notes>
       <segment>
         <source>The visual editor could not load.</source>
       </segment>
     </unit>
-    <unit id="6731885748124579708">
+    <unit id="3583813434359932791">
       <notes>
-        <note category="location">features/workspace/web/markdown-editor.ts:281</note>
+        <note category="location">features/workspace/web/markdown-editor.ts:423</note>
       </notes>
       <segment>
-        <source>Enter an HTTP or HTTPS link.</source>
+        <source>Enter a code language such as rust, ts or python.</source>
+      </segment>
+    </unit>
+    <unit id="3039093392155852383">
+      <notes>
+        <note category="location">features/workspace/web/markdown-editor.ts:448</note>
+      </notes>
+      <segment>
+        <source>Enter an HTTP or HTTPS link or a heading fragment.</source>
+      </segment>
+    </unit>
+    <unit id="6642490651687261039">
+      <notes>
+        <note category="location">features/workspace/web/markdown.ts:34</note>
+      </notes>
+      <segment>
+        <source>Tip</source>
+      </segment>
+    </unit>
+    <unit id="6914364962936278074">
+      <notes>
+        <note category="location">features/workspace/web/markdown.ts:35</note>
+      </notes>
+      <segment>
+        <source>Important</source>
+      </segment>
+    </unit>
+    <unit id="6861186531718840539">
+      <notes>
+        <note category="location">features/workspace/web/markdown.ts:37</note>
+      </notes>
+      <segment>
+        <source>Caution</source>
+      </segment>
+    </unit>
+    <unit id="3582579452908115906">
+      <notes>
+        <note category="location">features/workspace/web/markdown.ts:113,115</note>
+      </notes>
+      <segment>
+        <source>Table of contents</source>
       </segment>
     </unit>
     <unit id="2509141182388535183">
@@ -14555,7 +14655,7 @@ Undo</source>
     </unit>
     <unit id="6402769295584576036">
       <notes>
-        <note category="location">features/workspace/web/visual-markdown.ts:33</note>
+        <note category="location">features/workspace/web/visual-markdown.ts:45</note>
       </notes>
       <segment>
         <source>Visual Markdown editor</source>

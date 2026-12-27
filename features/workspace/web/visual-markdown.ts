@@ -1,3 +1,6 @@
+import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import { codeLanguages } from "./code-highlighting";
+import { safeMarkdownLink } from "./markdown";
 import { Editor } from "@tiptap/core";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
@@ -20,11 +23,20 @@ export function createVisualEditor(
           openOnClick: false,
           autolink: false,
           linkOnPaste: false,
-          isAllowedUri: (url) => /^https?:\/\//i.test(url),
+          isAllowedUri: safeMarkdownLink,
         },
         underline: false,
+        codeBlock: false,
       }),
       Markdown,
+      CodeBlockLowlight.configure({
+        lowlight: {
+          ...codeLanguages,
+          highlightAuto: (source: string) =>
+            codeLanguages.highlight("plaintext", source),
+        },
+        defaultLanguage: "plaintext",
+      }),
       TableKit.configure({ table: { resizable: false } }),
     ],
     editorProps: {

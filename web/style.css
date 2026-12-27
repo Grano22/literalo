@@ -1169,3 +1169,29 @@ lit-markdown-editor { display: block; min-width: 0; }
   .md-raw pre { display:none; }
   .md-raw > label > textarea,.md-raw textarea::selection { color:CanvasText; caret-color:auto; }
 }
+
+.md-toc { margin: .75rem 0; padding: .55rem .75rem; border: 1px solid #d5e5df; border-radius: .65rem; background: #f7fbf9; }
+.md-toc summary { cursor: pointer; font-weight: 650; color: #174f44; }
+.md-toc ol { margin: .5rem 0 0; padding: 0; list-style: none; }
+.md-toc a { display: inline-block; padding-block: .2rem; color: #075b50; text-decoration: underline; }
+.md-toc-level-2 { padding-inline-start: .65rem; }
+.md-toc-level-3 { padding-inline-start: 1.3rem; }
+.md-toc-level-4 { padding-inline-start: 1.95rem; }
+.md-toc-level-5,.md-toc-level-6 { padding-inline-start: 2.6rem; }
+.discussion-markdown :is(h1,h2,h3,h4,h5,h6) { scroll-margin-block-start: 1.5rem; }
+.discussion-markdown :is(h1,h2,h3,h4,h5,h6):focus-visible { outline: 2px solid #28756a; outline-offset: .2rem; }
+.discussion-markdown table { display: block; max-width: 100%; overflow-x: auto; margin-block: .8rem; border-collapse: collapse; }
+.discussion-markdown :is(th,td) { border: 1px solid #c5d8d1; padding: .4rem .7rem; }
+.discussion-markdown th { background: #eef7f3; }
+.discussion-markdown ul ul { list-style-type: circle; }
+.discussion-markdown ul ul ul { list-style-type: square; }
+.discussion-markdown .md-alert { padding: .45rem .8rem; border-inline-start: .25rem solid #3475bb; background: #eef6ff; border-radius: 0 .45rem .45rem 0; }
+.discussion-markdown .md-alert-tip { border-color: #318465; background: #eef8f1; }
+.discussion-markdown .md-alert-important { border-color: #7543a9; background: #f6f0fc; }
+.discussion-markdown .md-alert-warning { border-color: #a76e20; background: #fff7e8; }
+.discussion-markdown .md-alert-caution { border-color: #b7464f; background: #fff0ef; }
+:is(.discussion-markdown,.md-raw) :is(.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-section) { color: #7336a1; font-weight: 650; }
+:is(.discussion-markdown,.md-raw) :is(.hljs-string,.hljs-regexp,.hljs-symbol,.hljs-bullet) { color: #216749; }
+:is(.discussion-markdown,.md-raw) :is(.hljs-number,.hljs-attr,.hljs-attribute,.hljs-variable) { color: #a04124; }
+:is(.discussion-markdown,.md-raw) :is(.hljs-comment,.hljs-quote) { color: #537069; font-style: italic; }
+:is(.discussion-markdown,.md-raw) :is(.hljs-title,.hljs-built_in,.hljs-type,.hljs-function) { color: #185f9b; }

@@ -19,3 +19,9 @@ Verified in Chrome that toolbar formatting preserves the selection, Raw Markdown
 Use one icon toolbar, with Raw, Visual and Split modes. Raw uses parser-based highlighting. Visual is an editable Markdown document, and Split keeps both panes editable and synchronized. Switching views preserves source until an actual visual edit serializes the document.
 
 The editor uses MIT-licensed Lezer and Tiptap. The visual bundle loads on demand from Literalo. Visual edits can normalize Markdown syntax through serialization. The Chrome smoke test checks actual token color, toolbar formatting, synchronized Split edits, safe paste, and persisted replies. `npm run check` passed.
+
+## Rich Markdown content
+
+Support fenced code highlighting for all bundled Highlight.js grammars and aliases. Unknown grammars display as plain code. Keep nested lists and tables editable. Generate a collapsible table of contents from headings with unique section anchors and smooth scrolling when motion is enabled. Render GitHub-style NOTE, TIP, IMPORTANT, WARNING and CAUTION alerts. Keep links scoped to the current post for fragment navigation.
+
+The TOC is collapsed by default and opens through its *Table of contents* control. Repeated heading names receive numbered anchors. The focused browser test covers code colors in Raw, Visual and the saved thread, nested lists, tables, duplicate-heading navigation, safe links, and GitHub-style alerts after a visual edit.
